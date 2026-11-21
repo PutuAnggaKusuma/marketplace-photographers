@@ -24,6 +24,25 @@
   $isDeadlinePassed = $contract->expired_at ? $contract->expired_at->isPast() : false;
   $isOrderExpired = $isContractCancelled || ($isSessionPassed && !$isPendingVerification) || ($isDeadlinePassed && !$isPendingVerification);
   $expiredAt = $contract->expired_at ?? $contract->calculatePaymentDeadline();
+  $latestRejection = null;
+  $hasRejectionNotice = false;
+  $rejectionReason = '';
+  if (!$isPendingVerification && !$isOrderExpired && $payment && !$payment->bukti_transfer) {
+    $latestRejection = \App\Models\ActivityLog::where('subject_type', \App\Models\Contract::class)
+      ->where('subject_id', $contract->id)
+      ->where('log_name', 'payment_rejected_admin')
+      ->latest()
+      ->first();
+
+    if ($latestRejection) {
+      $hasRejectionNotice = true;
+      $rejectionReason = $latestRejection->properties['alasan'] ?? null;
+      if (!$rejectionReason && $latestRejection->description) {
+        $parts = explode(':', $latestRejection->description, 2);
+        $rejectionReason = isset($parts[1]) ? trim($parts[1]) : 'Bukti transfer tidak valid atau nominal tidak sesuai.';
+      }
+    }
+  }
   $orderCode = $payment->external_id ?? ('KTRK-' . str_pad($contract->id, 5, '0', STR_PAD_LEFT));
   $bankAccount = config('app.escrow_account_number', '8840-1928-3746');
   $bankAccountClean = str_replace(['-', ' '], '', $bankAccount);
@@ -290,6 +309,10 @@
               <span class="text-xs font-bold text-amber-600 dark:text-amber-400">
                 Menunggu Verifikasi Admin
               </span>
+            @elseif($hasRejectionNotice)
+              <span class="text-xs font-bold text-rose-600 dark:text-rose-400">
+                Bukti Ditolak
+              </span>
             @endif
           </div>
 
@@ -322,6 +345,18 @@
 
           <!-- Form Unggah Bukti Transfer Baru (Atau Form Unggah Ulang) -->
           <div x-show="{{ $isPendingVerification ? 'reuploadOpen' : 'true' }}" x-cloak>
+            @if($hasRejectionNotice)
+              <div class="mb-4 p-4 rounded-2xl bg-rose-50/70 dark:bg-rose-950/20 border border-rose-200/80 dark:border-rose-800/50 text-xs text-rose-900 dark:text-rose-200 space-y-1">
+                <span class="font-bold block">Bukti Transfer Sebelumnya Ditolak Admin</span>
+                <p class="text-rose-700 dark:text-rose-300">
+                  {{ $rejectionReason }}
+                </p>
+                <p class="text-[11px] text-rose-600 dark:text-rose-400 mt-0.5">
+                  Batas waktu pembayaran diperpanjang 24 jam. Silakan unggah bukti transfer yang valid.
+                </p>
+              </div>
+            @endif
+
             <form action="{{ route('booking.pay.confirm', $contract->id) }}" 
                   method="POST" 
                   enctype="multipart/form-data" 

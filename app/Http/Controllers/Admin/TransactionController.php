@@ -342,8 +342,9 @@ class TransactionController extends Controller
             ]);
         }
 
-        // Perpanjang tenggat pembayaran 24 jam agar pesanan tidak langsung kadaluarsa otomatis
+        // Pastikan status kontrak pending_payment dan perpanjang tenggat pembayaran 24 jam agar pesanan tidak langsung kadaluarsa otomatis
         $contract->update([
+            'status_contract' => 'pending_payment',
             'expired_at' => now()->addHours(24),
         ]);
 
@@ -362,7 +363,8 @@ class TransactionController extends Controller
         \App\Models\ActivityLog::record(
             'payment_rejected_admin',
             "Admin menolak bukti transfer sesi {$code}: {$alasan}",
-            $contract
+            $contract,
+            ['alasan' => $alasan]
         );
 
         return redirect()->back()->with('success', "Bukti transfer sesi {$code} berhasil ditolak. Klien diminta untuk mengunggah ulang.");
