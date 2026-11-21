@@ -556,15 +556,26 @@ class ContestController extends Controller
         $bannerUrl = $contest->banner_url;
 
         if ($request->hasFile('banner_file')) {
-
+            if ($contest->banner_url) {
+                if (str_contains($contest->banner_url, '/storage/contest_banners/')) {
+                    $oldBanner = str_replace(asset('storage/'), '', $contest->banner_url);
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete(ltrim($oldBanner, '/'));
+                } elseif (str_starts_with($contest->banner_url, 'contest_banners/') && \Illuminate\Support\Facades\Storage::disk('public')->exists($contest->banner_url)) {
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete($contest->banner_url);
+                }
+            }
             $path = $request->file('banner_file')->store('contest_banners', 'public');
-
             $bannerUrl = asset('storage/' . $path);
-
         } elseif ($request->filled('banner_url')) {
-
+            if ($contest->banner_url && $contest->banner_url !== $request->banner_url) {
+                if (str_contains($contest->banner_url, '/storage/contest_banners/')) {
+                    $oldBanner = str_replace(asset('storage/'), '', $contest->banner_url);
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete(ltrim($oldBanner, '/'));
+                } elseif (str_starts_with($contest->banner_url, 'contest_banners/') && \Illuminate\Support\Facades\Storage::disk('public')->exists($contest->banner_url)) {
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete($contest->banner_url);
+                }
+            }
             $bannerUrl = $request->banner_url;
-
         }
 
 

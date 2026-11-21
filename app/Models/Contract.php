@@ -42,12 +42,12 @@ class Contract extends Model
 
     public function client()
     {
-        return $this->belongsTo(RoleClient::class, 'id_client');
+        return $this->belongsTo(RoleClient::class, 'id_client')->withTrashed();
     }
 
     public function photographer()
     {
-        return $this->belongsTo(RolePhotographer::class, 'id_photographer');
+        return $this->belongsTo(RolePhotographer::class, 'id_photographer')->withTrashed();
     }
 
     public function bookingDetail()

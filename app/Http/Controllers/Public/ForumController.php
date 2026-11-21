@@ -344,6 +344,9 @@ class ForumController extends Controller
         }
 
         $comment->replies()->delete();
+        \App\Models\ForumCommentReport::where('id_comment', $comment->id)
+            ->where('status', 'pending')
+            ->update(['status' => 'dismissed']);
         $comment->delete();
         return redirect()->back()->with('success', 'Komentar Anda berhasil dihapus.');
     }

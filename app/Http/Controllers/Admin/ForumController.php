@@ -65,7 +65,7 @@ class ForumController extends Controller
         }
 
         $reportedComments = $reportedQuery->orderByDesc('pending_reports_count')->orderByDesc('created_at')->paginate($perPage, ['*'], 'reports_page')->withQueryString();
-        $pendingReportsCount = \App\Models\ForumCommentReport::where('status', 'pending')->count();
+        $pendingReportsCount = \App\Models\ForumCommentReport::where('status', 'pending')->whereHas('comment')->count();
 
         return view('admin.forum.index', compact(
             'posts', 

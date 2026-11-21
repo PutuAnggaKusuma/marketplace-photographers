@@ -36,7 +36,7 @@ class NotificationController extends Controller
                     'data' => $n->data,
                     'is_read' => $n->is_read,
                     'created_at' => $n->created_at->diffForHumans(),
-                    'url' => isset($n->data['url']) ? $n->data['url'] : null,
+                    'url' => isset($n->data['url']) ? $n->data['url'] : ($n->data['target_url'] ?? null),
                 ];
             });
 
@@ -64,7 +64,7 @@ class NotificationController extends Controller
             return response()->json(['success' => true]);
         }
 
-        $targetUrl = isset($notification->data['url']) ? $notification->data['url'] : url('/');
+        $targetUrl = $notification->data['url'] ?? $notification->data['target_url'] ?? url('/');
         return redirect($targetUrl);
     }
 

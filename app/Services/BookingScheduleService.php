@@ -690,6 +690,7 @@ class BookingScheduleService
             'message' => $message,
             'data' => [
                 'contract_id' => $contractId,
+                'url' => $targetUrl,
                 'target_url' => $targetUrl,
             ],
             'is_read' => false,
