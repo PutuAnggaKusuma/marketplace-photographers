@@ -121,7 +121,7 @@ class TransactionController extends Controller
         $totalEscrowHolding = $allContracts->where('status_payout', 'holding')->where('status_contract', '!=', 'cancelled')->filter(fn($c) => $c->payments->where('payment_status', 'completed')->isNotEmpty())->sum('payout_amount');
         $totalEscrowReady = $allContracts->where('status_payout', 'ready')->filter(fn($c) => $c->payments->where('payment_status', 'completed')->isNotEmpty())->sum('payout_amount');
         $totalPayoutPaid = $allContracts->where('status_payout', 'paid')->sum('payout_amount');
-        $totalMarketplaceFee = $settledContracts->sum('fee_marketplace');
+        $totalMarketplaceFee = $settledContracts->sum(fn($c) => (float) ($c->fee_marketplace > 0 ? $c->fee_marketplace : ($c->jumlah * 0.10)));
         $totalPlatformRevenue = $totalMarketplaceFee + $totalElearningRevenue + $totalContestRevenue;
 
         // Query Elearning Transactions

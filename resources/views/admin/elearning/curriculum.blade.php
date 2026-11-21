@@ -475,7 +475,7 @@
 
 
 
-        <div class="px-6 py-4 bg-gray-50/50 dark:bg-gray-900/30 flex items-center justify-center gap-3 shrink-0">
+        <div class="px-6 py-4 bg-gray-50/50 dark:bg-gray-900/30 flex items-center justify-end gap-3 shrink-0">
 
           <button type="button" @click="showModuleModal = false" class="px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-bold text-xs hover:bg-gray-50 dark:hover:bg-gray-750 transition cursor-pointer">
 
@@ -485,7 +485,7 @@
 
           <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-gray-900 font-extrabold text-xs shadow-xs transition cursor-pointer">
 
-            <span x-text="moduleMode === 'create' ? 'Tambah Data' : 'Perbaharui Data'"></span>
+            <span x-text="moduleMode === 'create' ? 'Simpan Data' : 'Perbaharui Data'"></span>
 
           </button>
 
@@ -878,7 +878,7 @@
 
         <!-- Footer -->
 
-        <div class="px-6 py-4 bg-gray-50/50 dark:bg-gray-900/30 flex items-center justify-center gap-3 shrink-0">
+        <div class="px-6 py-4 bg-gray-50/50 dark:bg-gray-900/30 flex items-center justify-end gap-3 shrink-0">
 
           <button type="button" @click="showLessonModal = false" class="px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-bold text-xs hover:bg-gray-50 dark:hover:bg-gray-750 transition cursor-pointer">
 
@@ -888,7 +888,7 @@
 
           <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-gray-900 font-extrabold text-xs shadow-xs transition cursor-pointer">
 
-            <span x-text="lessonMode === 'create' ? 'Tambah Data' : 'Perbaharui Data'"></span>
+            <span x-text="lessonMode === 'create' ? 'Simpan Data' : 'Perbaharui Data'"></span>
 
           </button>
 

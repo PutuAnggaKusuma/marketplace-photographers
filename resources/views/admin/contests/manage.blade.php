@@ -1699,7 +1699,7 @@
 
                 <!-- Modal Footer (No divider line) -->
 
-                <div class="p-6 pt-2 flex items-center justify-center gap-3 shrink-0">
+                <div class="p-6 pt-2 flex items-center justify-end gap-3 shrink-0">
 
                     <button type="button" @click="participantModal = false" class="px-5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-50 transition cursor-pointer">
 
@@ -1709,7 +1709,7 @@
 
                     <button type="submit" class="px-6 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-gray-950 font-extrabold text-xs shadow-sm transition active:scale-95 cursor-pointer">
 
-                        Simpan Data
+                        Perbaharui Data
 
                     </button>
 
@@ -1999,7 +1999,7 @@
 
                     <!-- Modal Actions -->
 
-                    <div class="flex items-center justify-center gap-3">
+                    <div class="flex items-center justify-end gap-3">
 
                         <button type="button" @click="submissionModal = false" class="px-5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-50 transition cursor-pointer">
 
@@ -2009,7 +2009,7 @@
 
                         <button type="submit" class="px-6 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-gray-950 font-extrabold text-xs shadow-sm transition active:scale-95 cursor-pointer">
 
-                            Simpan Data
+                            Perbaharui Data
 
                         </button>
 

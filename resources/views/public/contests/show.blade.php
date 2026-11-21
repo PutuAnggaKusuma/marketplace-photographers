@@ -84,19 +84,19 @@
         </span>
 
         @if($contest->status === 'buka')
-          @if($stage === 'registration')
+          @if($stage === 'pendaftaran')
             <span class="px-3.5 py-1 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 text-xs font-bold rounded-xl">
               Pendaftaran Dibuka
             </span>
-          @elseif($stage === 'submission')
+          @elseif($stage === 'pengumpulan_karya')
             <span class="px-3.5 py-1 bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200/80 text-xs font-bold rounded-xl">
               Pengumpulan Karya
             </span>
-          @elseif($stage === 'judging')
+          @elseif($stage === 'penjurian')
             <span class="px-3.5 py-1 bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 text-xs font-bold rounded-xl">
               Tahap Penjurian
             </span>
-          @elseif($stage === 'completed')
+          @elseif($stage === 'selesai')
             <span class="px-3.5 py-1 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 text-xs font-bold rounded-xl">
               Pemenang Diumumkan
             </span>
@@ -203,7 +203,7 @@
               <div class="space-y-0.5 min-w-0">
                 <div class="flex items-center gap-2">
                   <h4 class="text-xs font-bold text-gray-900 dark:text-white">Pendaftaran Calon Peserta</h4>
-                  @if($stage === 'registration')
+                  @if($stage === 'pendaftaran')
                     <span class="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-black">Aktif Sekarang</span>
                   @endif
                 </div>
@@ -220,7 +220,7 @@
               <div class="space-y-0.5 min-w-0">
                 <div class="flex items-center gap-2">
                   <h4 class="text-xs font-bold text-gray-900 dark:text-white">Pengumpulan Karya</h4>
-                  @if($stage === 'submission')
+                  @if($stage === 'pengumpulan_karya')
                     <span class="px-2 py-0.5 rounded-md bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 text-[10px] font-black">Aktif Sekarang</span>
                   @endif
                 </div>
@@ -237,7 +237,7 @@
               <div class="space-y-0.5 min-w-0">
                 <div class="flex items-center gap-2">
                   <h4 class="text-xs font-bold text-gray-900 dark:text-white">Penjurian Karya</h4>
-                  @if($stage === 'judging')
+                  @if($stage === 'penjurian')
                     <span class="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 text-[10px] font-black">Aktif Sekarang</span>
                   @endif
                 </div>
@@ -254,6 +254,9 @@
               <div class="space-y-0.5 min-w-0">
                 <div class="flex items-center gap-2">
                   <h4 class="text-xs font-bold text-gray-900 dark:text-white">Pengumuman Pemenang</h4>
+                  @if($stage === 'selesai')
+                    <span class="px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-[10px] font-black">Aktif Sekarang</span>
+                  @endif
                 </div>
                 <p class="text-[11px] text-gray-500 dark:text-gray-400">
                   {{ $contest->announcement_date ? $contest->announcement_date->translatedFormat('d M Y') : 'TBA' }}
