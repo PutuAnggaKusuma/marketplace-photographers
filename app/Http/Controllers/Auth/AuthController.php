@@ -210,24 +210,25 @@ class AuthController extends Controller
                     $intended = null;
                 } else {
                     // Validasi apakah intended URL sesuai dengan role pengguna saat ini
+                    $path = '/' . ltrim(parse_url($intended, PHP_URL_PATH) ?? '', '/');
                     $isAllowed = true;
                     if (in_array($user->role, ['super_admin', 'admin'])) {
-                        if (str_contains($intended, '/photographer') || 
-                            str_contains($intended, '/client') || 
-                            str_contains($intended, '/booking') || 
-                            str_contains($intended, '/pembayaran')) {
+                        if (str_starts_with($path, '/photographer') || 
+                            str_starts_with($path, '/client') || 
+                            str_starts_with($path, '/booking') || 
+                            str_starts_with($path, '/pembayaran')) {
                             $isAllowed = false;
                         }
                     } elseif ($user->role === 'photographer') {
-                        if (str_contains($intended, '/admin') || 
-                            str_contains($intended, '/client') || 
-                            str_contains($intended, '/booking') || 
-                            str_contains($intended, '/pembayaran')) {
+                        if (str_starts_with($path, '/admin') || 
+                            str_starts_with($path, '/client') || 
+                            str_starts_with($path, '/booking') || 
+                            str_starts_with($path, '/pembayaran')) {
                             $isAllowed = false;
                         }
                     } elseif ($user->role === 'client') {
-                        if (str_contains($intended, '/admin') || 
-                            str_contains($intended, '/photographer')) {
+                        if (str_starts_with($path, '/admin') || 
+                            str_starts_with($path, '/photographer')) {
                             $isAllowed = false;
                         }
                     }

@@ -325,6 +325,14 @@ class ElearningController extends Controller
             $progress->completed_at = null;
             $progress->save();
 
+            // Sinkronkan status ke seluruh tahapan belajar
+            \App\Models\ElearningLessonProgress::where('id_user', Auth::id())
+                ->where('id_elearning', $course->id)
+                ->update([
+                    'is_completed' => false,
+                    'completed_at' => null,
+                ]);
+
             $isCompleted = false;
             $message = 'Status materi diubah menjadi sedang dipelajari.';
         } else {
@@ -333,6 +341,22 @@ class ElearningController extends Controller
             $progress->progress_percentage = 100;
             $progress->completed_at = now();
             $progress->save();
+
+            // Sinkronkan ke seluruh tahapan belajar agar sertifikat dapat diterbitkan
+            $lessons = $course->lessons()->get();
+            foreach ($lessons as $lesson) {
+                \App\Models\ElearningLessonProgress::updateOrCreate(
+                    [
+                        'id_user' => Auth::id(),
+                        'id_lesson' => $lesson->id,
+                        'id_elearning' => $course->id,
+                    ],
+                    [
+                        'is_completed' => true,
+                        'completed_at' => now(),
+                    ]
+                );
+            }
 
             $isCompleted = true;
             $message = 'Selamat! Materi berhasil ditandai telah selesai dipelajari.';

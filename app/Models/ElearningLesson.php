@@ -57,6 +57,14 @@ class ElearningLesson extends Model
     }
 
     /**
+     * Alias fail-safe untuk method progresses().
+     */
+    public function progress()
+    {
+        return $this->progresses();
+    }
+
+    /**
      * Cek apakah user telah menyelesaikan tahapan ini.
      */
     public function isCompletedByUser(?int $userId): bool

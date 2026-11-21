@@ -18,12 +18,12 @@
     $timeStr = $bookingDetail->jam_mulai ? substr($bookingDetail->jam_mulai, 0, 5) : '08:00';
     $sessionStart = \Carbon\Carbon::parse($bookingDetail->booking_date . ' ' . $timeStr);
   }
+  $isPendingVerification = $payment && $payment->bukti_transfer && $payment->payment_status === 'pending';
   $isSessionPassed = $sessionStart && $sessionStart->isPast();
   $isContractCancelled = $contract->status_contract === 'cancelled';
   $isDeadlinePassed = $contract->expired_at ? $contract->expired_at->isPast() : false;
-  $isOrderExpired = $isContractCancelled || $isSessionPassed || $isDeadlinePassed;
+  $isOrderExpired = $isContractCancelled || ($isSessionPassed && !$isPendingVerification) || ($isDeadlinePassed && !$isPendingVerification);
   $expiredAt = $contract->expired_at ?? $contract->calculatePaymentDeadline();
-  $isPendingVerification = $payment && $payment->bukti_transfer && $payment->payment_status === 'pending';
   $orderCode = $payment->external_id ?? ('KTRK-' . str_pad($contract->id, 5, '0', STR_PAD_LEFT));
   $bankAccount = config('app.escrow_account_number', '8840-1928-3746');
   $bankAccountClean = str_replace(['-', ' '], '', $bankAccount);

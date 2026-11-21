@@ -405,7 +405,7 @@ class ElearningController extends Controller
     {
         $lesson = \App\Models\ElearningLesson::findOrFail($id);
         $courseId = $lesson->id_elearning;
-        $lesson->progress()->delete();
+        $lesson->progresses()->delete();
         $lesson->delete();
 
         return redirect()->route('admin.elearning.curriculum', $courseId)->with('success', 'Tahapan materi berhasil dihapus.');
