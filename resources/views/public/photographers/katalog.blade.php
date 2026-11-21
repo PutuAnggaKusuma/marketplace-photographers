@@ -476,7 +476,7 @@
                 <div class="flex items-center flex-wrap gap-x-2 gap-y-1 mt-2.5 text-xs text-gray-500 dark:text-gray-400 font-medium">
                   @foreach($metrics as $idx => $m)
                     @if($idx > 0)
-                      <span class="text-gray-300 dark:text-gray-600 select-none">•</span>
+                      <span class="text-gray-300 dark:text-gray-600 select-none">|</span>
                     @endif
                     @if($m['type'] === 'rating')
                       <span class="font-bold text-gray-900 dark:text-white flex items-center gap-1">

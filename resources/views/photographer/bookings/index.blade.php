@@ -855,7 +855,7 @@
 
 
 
-                                                    <span class="block text-xs text-gray-600 dark:text-gray-400">Jadwal baru: {{ \Carbon\Carbon::parse($detail->reschedule_date)->translatedFormat('d F Y') }} • {{ substr($detail->reschedule_time, 0, 5) }} WIB</span>
+                                                    <span class="block text-xs text-gray-600 dark:text-gray-400">Jadwal baru: {{ $detail->reschedule_date ? \Carbon\Carbon::parse($detail->reschedule_date)->translatedFormat('d F Y') : '-' }} | {{ $detail->reschedule_time ? substr($detail->reschedule_time, 0, 5) . ' WIB' : '-' }}</span>
 
 
 
@@ -883,7 +883,7 @@
 
 
 
-                                                        <span class="font-black text-gray-900 dark:text-white block mt-0.5">{{ \Carbon\Carbon::parse($detail->reschedule_date)->translatedFormat('d F Y') }} • {{ substr($detail->reschedule_time, 0, 5) }} WIB</span>
+                                                        <span class="font-black text-gray-900 dark:text-white block mt-0.5">{{ $detail->reschedule_date ? \Carbon\Carbon::parse($detail->reschedule_date)->translatedFormat('d F Y') : '-' }} | {{ $detail->reschedule_time ? substr($detail->reschedule_time, 0, 5) . ' WIB' : '-' }}</span>
 
 
 

@@ -329,7 +329,7 @@
                           $cStart = $detail?->jam_mulai ? substr($detail->jam_mulai, 0, 5) : null;
                           $cEnd = $detail?->jam_selesai ? substr($detail->jam_selesai, 0, 5) : null;
                         @endphp
-                        {{ $detail ? $detail->date_range_label : '-' }} • {{ $cStart ? ($cEnd ? "{$cStart} - {$cEnd} WIB" : "{$cStart} WIB") : '-' }} ({{ $detail ? $detail->effective_duration_hours : 1 }} Jam)
+                        {{ $detail ? $detail->date_range_label : '-' }} | {{ $cStart ? ($cEnd ? "{$cStart} - {$cEnd} WIB" : "{$cStart} WIB") : '-' }} ({{ $detail ? $detail->effective_duration_hours : 1 }} Jam)
 
                       </div>
 
@@ -393,7 +393,7 @@
 
                           <span class="font-bold block text-amber-900 dark:text-amber-200">Pengajuan Jadwal Ulang Dikirim</span>
 
-                          <span class="block text-xs text-gray-600 dark:text-gray-400">Jadwal baru: {{ \Carbon\Carbon::parse($detail->reschedule_date)->translatedFormat('d F Y') }} • {{ substr($detail->reschedule_time, 0, 5) }} WIB</span>
+                          <span class="block text-xs text-gray-600 dark:text-gray-400">Jadwal baru: {{ $detail->reschedule_date ? \Carbon\Carbon::parse($detail->reschedule_date)->translatedFormat('d F Y') : '-' }} | {{ $detail->reschedule_time ? substr($detail->reschedule_time, 0, 5) . ' WIB' : '-' }}</span>
 
                           <span class="block text-xs text-gray-500 italic">"{{ $detail->reschedule_reason }}"</span>
 
@@ -407,7 +407,7 @@
 
                             <span class="font-bold block text-blue-900 dark:text-blue-200">Fotografer Mengajukan Jadwal Baru:</span>
 
-                            <span class="font-black text-gray-900 dark:text-white block mt-0.5">{{ \Carbon\Carbon::parse($detail->reschedule_date)->translatedFormat('d F Y') }} • {{ substr($detail->reschedule_time, 0, 5) }} WIB</span>
+                            <span class="font-black text-gray-900 dark:text-white block mt-0.5">{{ $detail->reschedule_date ? \Carbon\Carbon::parse($detail->reschedule_date)->translatedFormat('d F Y') : '-' }} | {{ $detail->reschedule_time ? substr($detail->reschedule_time, 0, 5) . ' WIB' : '-' }}</span>
 
                             <span class="text-xs text-gray-600 dark:text-gray-400 block mt-0.5">Alasan: "{{ $detail->reschedule_reason }}"</span>
 

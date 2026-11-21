@@ -471,7 +471,7 @@
                     <h4 class="text-sm sm:text-base font-extrabold text-gray-900 dark:text-white">Pendaftaran Calon Peserta Sedang Dibuka!</h4>
                   </div>
                   <p class="text-xs text-gray-600 dark:text-gray-300">
-                    Lengkapi data diri dan portofolio kualifikasi Anda. Data Anda akan dikurasi oleh admin sebelum pengumpulan karya dimulai.
+                    Lengkapi data diri dan portofolio kualifikasi Anda. Data Anda akan direview oleh admin sebelum pengumpulan karya dimulai.
                   </p>
                 </div>
                 @if($isHoldPhotographer)
@@ -641,7 +641,7 @@
                   <svg class="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                 </span>
                 <div>
-                  <h4 class="text-base font-extrabold text-gray-900 dark:text-white">Formulir Pendaftaran Anda Sedang Dikurasi</h4>
+                  <h4 class="text-base font-extrabold text-gray-900 dark:text-white">Formulir Pendaftaran Anda Sedang Direview</h4>
                   <p class="text-xs text-gray-500 dark:text-gray-400">Pengajuan calon peserta Anda atas nama <span class="font-bold text-gray-900 dark:text-white">{{ $userRegistration->nama_lengkap }}</span> telah diterima dan sedang direview oleh admin.</p>
                 </div>
               </div>

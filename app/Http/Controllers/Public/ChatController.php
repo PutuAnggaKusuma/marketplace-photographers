@@ -829,7 +829,16 @@ class ChatController extends Controller
 
         $startMin = BookingScheduleService::parseTimeToMinutes($startTime);
         $endMin = BookingScheduleService::parseEndTimeToMinutes($endTime);
-        if ($startMin === null || $endMin === null || $startMin >= $endMin) {
+        if ($startMin === null || $endMin === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Format jam mulai atau jam selesai tidak valid.',
+                'errors' => ['jam_selesai' => ['Format jam tidak valid.']],
+            ], 422);
+        }
+
+        // Jika pemotretan pada hari yang sama, jam selesai wajib lebih besar dari jam mulai
+        if ($startDate === $endDate && $startMin >= $endMin) {
             return response()->json([
                 'success' => false,
                 'message' => 'Jam selesai harus lebih akhir daripada jam mulai.',
