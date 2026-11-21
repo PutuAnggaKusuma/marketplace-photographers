@@ -575,9 +575,9 @@
                            class="absolute right-0 {{ $isDropup ? 'bottom-full mb-1.5 origin-bottom-right' : 'top-full mt-1.5 origin-top-right' }} w-40 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-100 dark:border-gray-700 z-50 text-left overflow-hidden" 
                            style="display: none;">
                         
-                        <!-- Lihat Invoice -->
+                        <!-- Invoice -->
                         <a href="{{ route('booking.invoice', ['id' => $c->id, 'view' => 'invoice', 'from' => 'bookings']) }}" class="w-full px-4 py-2.5 text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-amber-50 dark:hover:bg-amber-950/40 hover:text-amber-600 transition block">
-                          Lihat Invoice
+                          Lihat
                         </a>
 
                         @if($c->status_contract === 'pending_payment' || ($c->is_validated_photographer && in_array($c->status_contract, ['approved', 'pending_payment'])))

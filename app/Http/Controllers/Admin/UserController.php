@@ -7,6 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\ContestRegistration;
 use App\Models\Contract;
 use App\Models\ELearningProgress;
+use App\Models\ElearningTransaction;
 use App\Models\Notification;
 use App\Models\Testimonial;
 use App\Models\User;
@@ -262,9 +263,11 @@ class UserController extends Controller
         $clientId = $user->roleClient?->id;
 
         $hasContracts = $clientId ? Contract::where('id_client', $clientId)->exists() : false;
+        $hasElearning = ElearningTransaction::where('id_user', $user->id)->exists();
+        $hasContest = ContestRegistration::where('id_user', $user->id)->exists();
 
-        if ($hasContracts) {
-            return redirect()->back()->with('error', "Akun klien '{$user->nama}' tidak dapat dihapus karena memiliki riwayat transaksi/booking. Anda dapat menggunakan aksi 'Bekukan Akun' untuk menonaktifkannya.");
+        if ($hasContracts || $hasElearning || $hasContest) {
+            return redirect()->back()->with('error', "Akun klien '{$user->nama}' tidak dapat dihapus karena memiliki riwayat transaksi finansial (booking sesi, kursus e-learning, atau pendaftaran lomba). Anda dapat menggunakan fitur 'Bekukan Akun' untuk menonaktifkannya.");
         }
 
         ActivityLog::record(

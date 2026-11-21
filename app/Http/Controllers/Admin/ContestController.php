@@ -20,6 +20,8 @@ use Illuminate\Support\Facades\Auth;
 
 use Illuminate\Support\Facades\DB;
 
+use Illuminate\Support\Facades\Storage;
+
 
 
 class ContestController extends Controller
@@ -640,6 +642,48 @@ class ContestController extends Controller
         $hasPaidRegistrations = $contest->registrations()->where('status_pembayaran', 'lunas')->exists();
         if ($hasPaidRegistrations && $contest->status === 'buka') {
             return redirect()->back()->with('error', 'Lomba ini tidak dapat dihapus karena sedang berlangsung dan memiliki peserta yang telah membayar biaya pendaftaran.');
+        }
+
+        // Hapus poster banner lomba dari storage jika tersimpan di disk lokal
+        if ($contest->banner_url) {
+            if (str_contains($contest->banner_url, '/storage/contest_banners/')) {
+                $oldBanner = str_replace(asset('storage/'), '', $contest->banner_url);
+                Storage::disk('public')->delete(ltrim($oldBanner, '/'));
+            } elseif (str_starts_with($contest->banner_url, 'contest_banners/') && Storage::disk('public')->exists($contest->banner_url)) {
+                Storage::disk('public')->delete($contest->banner_url);
+            }
+        }
+
+        // Hapus file submissions (karya foto peserta) dari storage
+        foreach ($contest->submissions as $submission) {
+            if ($submission->image_url) {
+                if (str_contains($submission->image_url, '/storage/contest_submissions/')) {
+                    $oldImage = str_replace(asset('storage/'), '', $submission->image_url);
+                    Storage::disk('public')->delete(ltrim($oldImage, '/'));
+                } elseif (str_starts_with($submission->image_url, 'contest_submissions/') && Storage::disk('public')->exists($submission->image_url)) {
+                    Storage::disk('public')->delete($submission->image_url);
+                }
+            }
+        }
+
+        // Hapus file registrasi (CV/portofolio dan bukti transfer) dari storage
+        foreach ($contest->registrations as $reg) {
+            if ($reg->cv_portfolio_file) {
+                if (str_contains($reg->cv_portfolio_file, '/storage/contest_registrations_cv/')) {
+                    $oldCv = str_replace(asset('storage/'), '', $reg->cv_portfolio_file);
+                    Storage::disk('public')->delete(ltrim($oldCv, '/'));
+                } elseif (str_starts_with($reg->cv_portfolio_file, 'contest_registrations_cv/') && Storage::disk('public')->exists($reg->cv_portfolio_file)) {
+                    Storage::disk('public')->delete($reg->cv_portfolio_file);
+                }
+            }
+            if ($reg->bukti_transfer) {
+                if (str_contains($reg->bukti_transfer, '/storage/contest_payment_proofs/')) {
+                    $oldProof = str_replace(asset('storage/'), '', $reg->bukti_transfer);
+                    Storage::disk('public')->delete(ltrim($oldProof, '/'));
+                } elseif (str_starts_with($reg->bukti_transfer, 'contest_payment_proofs/') && Storage::disk('public')->exists($reg->bukti_transfer)) {
+                    Storage::disk('public')->delete($reg->bukti_transfer);
+                }
+            }
         }
 
         $contest->submissions()->delete();
