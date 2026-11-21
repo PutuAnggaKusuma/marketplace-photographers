@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Contract;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class TransactionController extends Controller
 {
@@ -336,6 +337,15 @@ class TransactionController extends Controller
 
         $alasan = $request->input('alasan', 'Bukti transfer tidak valid atau nominal tidak sesuai.');
         if ($payment) {
+            if ($payment->bukti_transfer) {
+                if (str_contains($payment->bukti_transfer, '/storage/booking_payment_proofs/')) {
+                    $oldPath = str_replace(asset('storage/'), '', $payment->bukti_transfer);
+                    Storage::disk('public')->delete(ltrim($oldPath, '/'));
+                } elseif (str_starts_with($payment->bukti_transfer, 'booking_payment_proofs/') && Storage::disk('public')->exists($payment->bukti_transfer)) {
+                    Storage::disk('public')->delete($payment->bukti_transfer);
+                }
+            }
+
             $payment->update([
                 'payment_status' => 'pending',
                 'bukti_transfer' => null, // reset agar klien dapat mengunggah ulang

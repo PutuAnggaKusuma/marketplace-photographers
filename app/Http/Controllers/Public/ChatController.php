@@ -13,6 +13,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class ChatController extends Controller
 {
@@ -724,9 +725,20 @@ class ChatController extends Controller
             if ((int) $msg->id_sender !== (int) $user->id) {
                 return response()->json(['success' => false, 'message' => 'Hanya pengirim yang dapat menarik pesan untuk semua orang.'], 403);
             }
+
+            if ($msg->attachment_url) {
+                if (str_contains($msg->attachment_url, '/storage/chat_attachments/')) {
+                    $oldPath = str_replace(asset('storage/'), '', $msg->attachment_url);
+                    Storage::disk('public')->delete(ltrim($oldPath, '/'));
+                } elseif (str_starts_with($msg->attachment_url, 'chat_attachments/') && Storage::disk('public')->exists($msg->attachment_url)) {
+                    Storage::disk('public')->delete($msg->attachment_url);
+                }
+            }
+
             $msg->update([
                 'deleted_for_all' => true,
                 'message' => 'Pesan ini telah dihapus',
+                'attachment_url' => null,
             ]);
         } else {
             // for_me: append to deleted_by_users array

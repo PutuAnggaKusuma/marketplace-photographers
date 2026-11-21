@@ -290,8 +290,9 @@ function headerNotifApp() {
                 }
             })
             .then(() => {
-                if (notif.url) {
-                    window.location.href = notif.url;
+                const targetUrl = notif.url || (notif.data && notif.data.url);
+                if (targetUrl) {
+                    window.location.href = targetUrl;
                 }
             });
         }

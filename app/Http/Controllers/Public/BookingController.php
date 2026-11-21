@@ -21,6 +21,7 @@ use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravolt\Indonesia\Models\Province;
 
@@ -717,6 +718,15 @@ class BookingController extends Controller
         $buktiUrl = asset('storage/' . $path);
 
         if ($payment) {
+            if ($payment->bukti_transfer) {
+                if (str_contains($payment->bukti_transfer, '/storage/booking_payment_proofs/')) {
+                    $oldProof = str_replace(asset('storage/'), '', $payment->bukti_transfer);
+                    Storage::disk('public')->delete(ltrim($oldProof, '/'));
+                } elseif (str_starts_with($payment->bukti_transfer, 'booking_payment_proofs/') && Storage::disk('public')->exists($payment->bukti_transfer)) {
+                    Storage::disk('public')->delete($payment->bukti_transfer);
+                }
+            }
+
             $payment->update([
                 'payment_status' => 'pending',
                 'bukti_transfer' => $buktiUrl,

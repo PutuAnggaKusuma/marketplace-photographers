@@ -28,6 +28,7 @@ class RealtimeNotificationSent implements ShouldBroadcastNow
             'message' => $notification->message,
             'type' => $notification->type,
             'data' => $notification->data,
+            'url' => isset($notification->data['url']) ? $notification->data['url'] : null,
             'is_read' => $notification->is_read,
             'created_at' => $notification->created_at ? $notification->created_at->diffForHumans() : 'Baru saja',
         ];

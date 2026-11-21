@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\ActivityLog;
 use App\Models\Contract;
 use App\Models\ContractCancellation;
+use App\Models\Notification;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -133,11 +134,35 @@ class BookingExpirationService
                 ]
             );
 
+            $code = 'KTRK-' . str_pad($contract->id, 5, '0', STR_PAD_LEFT);
+
             ActivityLog::record(
                 'booking_expired',
-                "Reservasi KTRK-" . str_pad($contract->id, 5, '0', STR_PAD_LEFT) . " otomatis dibatalkan sistem karena {$reason}",
+                "Reservasi {$code} otomatis dibatalkan sistem karena {$reason}",
                 $contract
             );
+
+            // Kirim notifikasi ke Klien
+            if ($contract->client && $contract->client->id_user) {
+                Notification::send(
+                    $contract->client->id_user,
+                    'Pesanan Kadaluarsa',
+                    "Pesanan sesi {$code} telah otomatis dibatalkan oleh sistem karena {$reason}.",
+                    'booking_cancelled',
+                    route('client.bookings')
+                );
+            }
+
+            // Kirim notifikasi ke Fotografer
+            if ($contract->photographer && $contract->photographer->id_user) {
+                Notification::send(
+                    $contract->photographer->id_user,
+                    'Pesanan Kadaluarsa',
+                    "Pesanan sesi {$code} telah otomatis dibatalkan oleh sistem karena {$reason}.",
+                    'booking_cancelled',
+                    route('photographer.bookings')
+                );
+            }
         });
 
         return true;

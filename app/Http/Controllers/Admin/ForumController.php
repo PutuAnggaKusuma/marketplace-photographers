@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ForumPost;
 use App\Models\ForumComment;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class ForumController extends Controller
 {
@@ -82,7 +83,14 @@ class ForumController extends Controller
 
     public function destroy($id)
     {
-        $post = ForumPost::findOrFail($id);
+        $post = ForumPost::with('medias')->findOrFail($id);
+
+        foreach ($post->medias as $media) {
+            if ($media->foto && Storage::disk('public')->exists($media->foto)) {
+                Storage::disk('public')->delete($media->foto);
+            }
+        }
+
         $post->medias()->delete();
         $post->comments()->delete();
         $post->delete();
