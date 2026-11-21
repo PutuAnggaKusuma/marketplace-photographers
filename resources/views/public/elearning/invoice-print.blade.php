@@ -76,7 +76,7 @@ Academy & E-Learning
 </span>
 </div>
 <p class="text-xs text-gray-500">Pusat Sertifikasi & Kursus Fotografi Digital Profesional</p>
-<p class="text-[11px] text-gray-400">Website: lensmatch.id • Dukungan: academy@lensmatch.id</p>
+<p class="text-[11px] text-gray-400">Website: lensmatch.id | Dukungan: academy@lensmatch.id</p>
 </div>
 <div class="text-left sm:text-right space-y-1">
 <h1 class="text-2xl font-black text-gray-900 tracking-tight">Invoice</h1>

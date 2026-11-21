@@ -345,7 +345,7 @@
                     </div>
                   </div>
                   <div class="px-3.5 py-2 flex items-center justify-between gap-2 border-t border-gray-100 dark:border-gray-700/80">
-                    <span class="text-[11px] font-bold text-gray-700 dark:text-gray-300 truncate" x-text="fileName + (fileSizeText ? ' • ' + fileSizeText : '')"></span>
+                    <span class="text-[11px] font-bold text-gray-700 dark:text-gray-300 truncate" x-text="fileName + (fileSizeText ? ' | ' + fileSizeText : '')"></span>
                     <button type="button" @click="clearFile()" class="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline shrink-0 cursor-pointer">Hapus</button>
                   </div>
                 </div>

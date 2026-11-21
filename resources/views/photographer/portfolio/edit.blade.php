@@ -144,7 +144,7 @@
                 <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                     @foreach($portfolio->medias as $med)
                         <div class="rounded-xl overflow-hidden bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-2xs flex flex-col">
-                            <div @click="openDirectLightbox(@js($med->media), @js(($loop->iteration == 1 ? 'Utama' : 'Foto ' . $loop->iteration) . ' • Foto saat ini'))"
+                            <div @click="openDirectLightbox(@js($med->media), @js(($loop->iteration == 1 ? 'Utama' : 'Foto ' . $loop->iteration) . ' | Foto saat ini'))"
                                  class="relative aspect-[4/3] w-full overflow-hidden bg-gray-100 dark:bg-gray-900 cursor-pointer group">
                                 <img src="{{ $med->media }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" alt="Foto Portofolio {{ $loop->iteration }}">
                                 <div class="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
@@ -191,7 +191,7 @@
                                         </div>
                                         <div class="px-3 py-2 flex items-center justify-between gap-2 bg-white dark:bg-gray-800 border-t border-gray-100 dark:border-gray-700/80">
                                             <span class="text-[11px] font-bold text-gray-700 dark:text-gray-300 truncate"
-                                                  x-text="'Foto ' + (existingCount + idx + 1) + ' • ' + item.sizeText"></span>
+                                                  x-text="'Foto ' + (existingCount + idx + 1) + ' | ' + item.sizeText"></span>
                                             <button type="button"
                                                     @click.stop="removeFile(idx)"
                                                     class="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline shrink-0 cursor-pointer">
@@ -373,7 +373,7 @@ function portfolioEditApp() {
             const item = this.selectedFiles[idx];
             if (!item) return;
             this.lightboxUrl = item.url;
-            this.lightboxCaption = `${item.name} • Foto Tambahan ${idx + 1}`;
+            this.lightboxCaption = `${item.name} | Foto Tambahan ${idx + 1}`;
             this.lightboxOpen = true;
         },
         selectCategory(id, name) {

@@ -519,32 +519,22 @@ class ClientBookingController extends Controller
 
 
 
-        // Validasi Kebijakan Pembatalan: Maksimal 24 jam sebelum jadwal sesi foto
+        // Cek apakah pembayaran sudah dilakukan (escrow aktif)
+        $payment = $contract->payments->where('payment_status', 'completed')->first();
+        $isPaid = $payment !== null || in_array($contract->status_payout, ['holding', 'ready']);
 
-        if ($contract->bookingDetail && $contract->bookingDetail->booking_date) {
-
+        // Validasi Kebijakan Pembatalan untuk pesanan terkonfirmasi/lunas: Maksimal 24 jam sebelum jadwal sesi foto
+        if ($isPaid && $contract->bookingDetail && $contract->bookingDetail->booking_date) {
             $timeStr = $contract->bookingDetail->jam_mulai ?? $contract->bookingDetail->booking_time ?? '00:00:00';
+            $sessionTime = null;
             try {
                 $sessionTime = \Carbon\Carbon::parse($contract->bookingDetail->booking_date . ' ' . $timeStr);
             } catch (\Exception $e) {}
 
-
-
-            if ($sessionTime->isPast() || now()->diffInHours($sessionTime, false) < 24) {
-
+            if ($sessionTime && ($sessionTime->isPast() || now()->diffInHours($sessionTime, false) < 24)) {
                 return redirect()->back()->with('error', 'Pembatalan mandiri hanya dapat diajukan maksimal 24 jam sebelum jadwal sesi pemotretan. Silakan hubungi fotografer atau admin untuk bantuan lebih lanjut.');
-
             }
-
         }
-
-
-
-        // Cek apakah pembayaran sudah dilakukan (escrow aktif)
-
-        $payment = $contract->payments->where('payment_status', 'completed')->first();
-
-        $isPaid = $payment !== null || in_array($contract->status_payout, ['holding', 'ready']);
 
 
 

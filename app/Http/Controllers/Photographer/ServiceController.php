@@ -263,7 +263,7 @@ class ServiceController extends Controller
 
         $hasActiveBookings = \App\Models\ContractBooking::where('id_service', $service->id)
             ->whereIn('status_booking', ['pending', 'confirmed'])
-            ->whereHas('contract', fn($c) => !in_array($c->status_contract, ['cancelled', 'completed']))
+            ->whereHas('contract', fn($c) => $c->whereNotIn('status_contract', ['cancelled', 'completed']))
             ->exists();
 
         if ($hasActiveBookings) {

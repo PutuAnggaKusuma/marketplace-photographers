@@ -115,6 +115,7 @@ class PhotographerController extends Controller
         $query->withAvg(['testimonials as testimonials_avg_rating' => fn($q) => $q->where('is_hidden', false)], 'rating')
               ->withCount(['testimonials as testimonials_count' => fn($q) => $q->where('is_hidden', false)])
               ->withCount(['contracts as contracts_count' => fn($q) => $q->whereIn('status_contract', ['active', 'completed'])])
+              ->withCount(['contracts as completed_contracts_count' => fn($q) => $q->where('status_contract', 'completed')->where('is_validated_client', true)])
               ->withMin(['services' => function ($sq) {
                   $sq->whereNotNull('tarif_harga')
                      ->where('tarif_harga', '>', 0)

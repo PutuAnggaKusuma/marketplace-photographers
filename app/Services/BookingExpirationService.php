@@ -67,6 +67,16 @@ class BookingExpirationService
      */
     protected function processExpiration(Contract $contract, Carbon $now): bool
     {
+        // Jangan batalkan otomatis jika klien telah mengunggah bukti transfer yang sedang menunggu verifikasi admin
+        $hasPendingVerification = $contract->payments()
+            ->whereNotNull('bukti_transfer')
+            ->where('payment_status', 'pending')
+            ->exists();
+
+        if ($hasPendingVerification) {
+            return false;
+        }
+
         $booking = $contract->relationLoaded('bookingDetail') ? $contract->bookingDetail : $contract->bookingDetail()->first();
         $isExpired = false;
         $reason = '';

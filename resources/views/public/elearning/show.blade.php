@@ -827,7 +827,7 @@
                             <span>Unduh</span>
                           </button>
                         </div>
-                        <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{{ $file['type'] }} • {{ $file['size'] }}</p>
+                        <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{{ $file['type'] }} | {{ $file['size'] }}</p>
                       </div>
                     </div>
                   @endforeach

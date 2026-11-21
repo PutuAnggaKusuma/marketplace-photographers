@@ -310,7 +310,7 @@
                     Lens<span class="text-amber-500">Match</span>
                 </span>
                 <p class="text-xs text-gray-500 dark:text-gray-400">Platform Marketplace Fotografi Indonesia</p>
-                <p class="text-[11px] text-gray-400 dark:text-gray-500">Website: lensmatch.id • Dukungan: support@lensmatch.id</p>
+                <p class="text-[11px] text-gray-400 dark:text-gray-500">Website: lensmatch.id | Dukungan: support@lensmatch.id</p>
             </div>
 
             <div class="text-left sm:text-right space-y-1">

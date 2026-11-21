@@ -80,7 +80,7 @@
                     <span class="text-base font-black tracking-wider uppercase text-gray-900">LENSMATCH INDONESIA</span>
                 </div>
                 <p class="text-[11px] text-gray-600 font-medium">Platform Marketplace & Layanan Rekening Bersama Fotografi</p>
-                <p class="text-[10px] text-gray-400 font-mono">PT LensMatch Digital Solusindo • finance@lensmatch.com • www.lensmatch.com</p>
+                <p class="text-[10px] text-gray-400 font-mono">PT LensMatch Digital Solusindo | finance@lensmatch.com | www.lensmatch.com</p>
             </div>
 
             <div class="sm:text-right space-y-0.5">
@@ -94,7 +94,7 @@
                     No: STMT/{{ $selectedYear }}/{{ str_pad($photographer->id, 4, '0', STR_PAD_LEFT) }}
                 </p>
                 <p class="text-[10px] text-gray-500">
-                    Periode: <strong class="font-bold text-gray-800">Tahun Buku {{ $selectedYear }}</strong> • Diterbitkan: {{ date('d/m/Y H:i') }} WIB
+                    Periode: <strong class="font-bold text-gray-800">Tahun Buku {{ $selectedYear }}</strong> | Diterbitkan: {{ date('d/m/Y H:i') }} WIB
                 </p>
             </div>
         </header>
@@ -106,7 +106,7 @@
                 <p class="font-extrabold text-sm text-gray-900 tracking-tight">{{ $photographer->nama }}</p>
                 <p class="text-gray-600 leading-relaxed">{{ $photographer->alamat ?? 'Alamat operasional studio tidak dicantumkan' }}</p>
                 <p class="text-gray-500 font-mono text-[11px]">
-                    {{ $photographer->city->name ?? '-' }}{{ $photographer->province ? ', ' . $photographer->province->name : '' }} • {{ $photographer->nomor_telepon ?? '-' }}
+                    {{ $photographer->city->name ?? '-' }}{{ $photographer->province ? ', ' . $photographer->province->name : '' }} | {{ $photographer->nomor_telepon ?? '-' }}
                 </p>
             </div>
 
@@ -281,7 +281,7 @@
                     </div>
                     <div class="space-y-0.5 border-t border-gray-300 pt-2">
                         <p class="font-black text-gray-900 uppercase">PT LensMatch Digital Solusindo</p>
-                        <p class="text-[10px] text-gray-400 font-mono">Digital Signature • Verified Timestamp ID</p>
+                        <p class="text-[10px] text-gray-400 font-mono">Digital Signature | Verified Timestamp ID</p>
                     </div>
                 </div>
 

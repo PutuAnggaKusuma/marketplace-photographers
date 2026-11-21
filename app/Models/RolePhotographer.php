@@ -320,13 +320,40 @@ class RolePhotographer extends Model
      */
     public function getEditorialMetricsAttribute(): array
     {
-        $reviewCount = $this->visibleTestimonials()->count();
-        $rawAvg = $this->visibleTestimonials()->avg('rating');
-        $avgRating = $rawAvg !== null ? round((float) $rawAvg, 1) : 0.0;
-        $completedSessions = $this->contracts()
-            ->where('status_contract', 'completed')
-            ->where('is_validated_client', true)
-            ->count();
+        if ($this->testimonials_count !== null) {
+            $reviewCount = (int) $this->testimonials_count;
+        } elseif ($this->relationLoaded('visibleTestimonials')) {
+            $reviewCount = $this->visibleTestimonials->count();
+        } elseif ($this->relationLoaded('testimonials')) {
+            $reviewCount = $this->testimonials->where('is_hidden', false)->count();
+        } else {
+            $reviewCount = $this->visibleTestimonials()->count();
+        }
+
+        if ($this->testimonials_avg_rating !== null) {
+            $avgRating = round((float) $this->testimonials_avg_rating, 1);
+        } elseif ($this->relationLoaded('visibleTestimonials')) {
+            $avgRating = round((float) ($this->visibleTestimonials->avg('rating') ?? 0), 1);
+        } elseif ($this->relationLoaded('testimonials')) {
+            $avgRating = round((float) ($this->testimonials->where('is_hidden', false)->avg('rating') ?? 0), 1);
+        } else {
+            $rawAvg = $this->visibleTestimonials()->avg('rating');
+            $avgRating = $rawAvg !== null ? round((float) $rawAvg, 1) : 0.0;
+        }
+
+        if ($this->completed_contracts_count !== null) {
+            $completedSessions = (int) $this->completed_contracts_count;
+        } elseif ($this->relationLoaded('contracts')) {
+            $completedSessions = $this->contracts
+                ->where('status_contract', 'completed')
+                ->where('is_validated_client', true)
+                ->count();
+        } else {
+            $completedSessions = $this->contracts()
+                ->where('status_contract', 'completed')
+                ->where('is_validated_client', true)
+                ->count();
+        }
 
         $responseStats = $this->getClientResponseStats();
         $isFastResponse = $responseStats['is_fast_response'];

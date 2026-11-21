@@ -292,11 +292,11 @@
 
                   <p class="text-[11px] text-gray-400 mt-0.5">
 
-                    <span class="capitalize">{{ $lesson->tipe }}</span> • {{ $lesson->durasi_menit }} Menit
+                    <span class="capitalize">{{ $lesson->tipe }}</span> | {{ $lesson->durasi_menit }} Menit
 
                     @if($lesson->media_url || $lesson->media_path)
 
-                      • <span class="text-amber-600 dark:text-amber-400 font-medium">Media Terlampir</span>
+                      | <span class="text-amber-600 dark:text-amber-400 font-medium">Media Terlampir</span>
 
                     @endif
 

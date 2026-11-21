@@ -168,7 +168,7 @@
                                     <div>{{ $srv->deskripsi_layanan ?: '-' }}</div>
                                     @if($srv->spare_time_enabled && ($srv->spare_before_minutes > 0 || $srv->spare_after_minutes > 0))
                                         <div class="text-xs text-gray-500 dark:text-gray-400 font-semibold">
-                                            Spare time: {{ $srv->spare_summary }}{{ $srv->allow_same_location_bypass ? ' • Sambung 1 lokasi (500 m)' : '' }}
+                                            Spare time: {{ $srv->spare_summary }}{{ $srv->allow_same_location_bypass ? ' | Sambung 1 lokasi (500 m)' : '' }}
                                         </div>
                                     @endif
                                 </td>

@@ -606,7 +606,7 @@
                     </div>
 
                     <div x-show="cvFileName" x-cloak class="px-4 py-2.5 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 flex items-center justify-between gap-3 shadow-2xs">
-                      <span class="text-xs font-bold text-gray-700 dark:text-gray-300 truncate" x-text="cvFileName + (cvFileSize ? ' • ' + cvFileSize : '')"></span>
+                      <span class="text-xs font-bold text-gray-700 dark:text-gray-300 truncate" x-text="cvFileName + (cvFileSize ? ' | ' + cvFileSize : '')"></span>
                       <button type="button" @click="removeCvFile()" class="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline shrink-0 cursor-pointer">Hapus</button>
                     </div>
 
@@ -813,7 +813,7 @@
                           </div>
                         </div>
                         <div class="px-3 py-2 flex items-center justify-between gap-2 bg-white dark:bg-gray-800 border-t border-gray-100 dark:border-gray-700/80">
-                          <span class="text-[11px] font-bold text-gray-700 dark:text-gray-300 truncate" x-text="transferFileName + (transferFileSize ? ' • ' + transferFileSize : '')"></span>
+                          <span class="text-[11px] font-bold text-gray-700 dark:text-gray-300 truncate" x-text="transferFileName + (transferFileSize ? ' | ' + transferFileSize : '')"></span>
                           <button type="button"
                                   @click.stop="removeTransferFile(); touched = true; error = 'File struk / bukti transfer wajib dipilih.'"
                                   class="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline shrink-0 cursor-pointer">
@@ -878,7 +878,7 @@
                   <div>
                     <h4 class="text-base font-extrabold text-emerald-950 dark:text-emerald-200">Anda Resmi Terdaftar sebagai Peserta!</h4>
                     <p class="text-xs text-emerald-700 dark:text-emerald-400">
-                      Nama Peserta: <span class="font-bold">{{ $userRegistration->nama_lengkap }}</span> • Kuota Karya: <span class="font-bold">{{ $userSubmissions->count() }} / {{ $contest->max_submissions ?? 2 }} Terunggah</span>
+                      Nama Peserta: <span class="font-bold">{{ $userRegistration->nama_lengkap }}</span> | Kuota Karya: <span class="font-bold">{{ $userSubmissions->count() }} / {{ $contest->max_submissions ?? 2 }} Terunggah</span>
                     </p>
                   </div>
                 </div>
@@ -1089,7 +1089,7 @@
                               </div>
                             </div>
                             <div class="px-3 py-2 flex items-center justify-between gap-2 bg-white dark:bg-gray-800 border-t border-gray-100 dark:border-gray-700/80">
-                              <span class="text-[11px] font-bold text-gray-700 dark:text-gray-300 truncate" x-text="fileName + (fileSize ? ' • ' + fileSize : '')"></span>
+                              <span class="text-[11px] font-bold text-gray-700 dark:text-gray-300 truncate" x-text="fileName + (fileSize ? ' | ' + fileSize : '')"></span>
                               <button type="button"
                                       @click.stop="removeKaryaFile(); touched.foto = true; validateFoto()"
                                       class="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline shrink-0 cursor-pointer">

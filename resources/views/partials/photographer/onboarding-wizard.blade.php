@@ -14,7 +14,7 @@
           <span class="text-xs font-black uppercase tracking-wider text-rose-600 dark:text-rose-400">
             Profil Belum Lengkap
           </span>
-          <span class="text-xs text-gray-400 font-bold">•</span>
+          <span class="text-xs text-gray-400 font-bold">|</span>
           <span class="text-xs font-bold text-gray-500 dark:text-gray-400">
             Belum Tayang di Katalog Publik
           </span>

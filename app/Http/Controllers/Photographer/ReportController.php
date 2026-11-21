@@ -79,7 +79,7 @@ class ReportController extends Controller
         $monthlyBookings = array_fill(1, 12, 0);
 
         foreach ($settledContracts as $c) {
-            if ($c->created_at->format('Y') == $selectedYear) {
+            if ($c->created_at && $c->created_at->format('Y') == $selectedYear) {
                 $m = (int) $c->created_at->format('n');
                 $monthlyRevenue[$m] += $c->payout_amount > 0 ? $c->payout_amount : ($c->jumlah * 0.9);
                 $monthlyBookings[$m] += 1;

@@ -1002,7 +1002,7 @@
 
                                 <span class="font-bold text-gray-900 dark:text-white block">{{ $cr->nama_lengkap }}</span>
 
-                                <span class="text-xs text-gray-500">{{ $cr->email }} • {{ $cr->no_wa }}</span>
+                                <span class="text-xs text-gray-500">{{ $cr->email }} | {{ $cr->no_wa }}</span>
 
                             </td>
 

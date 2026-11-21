@@ -180,7 +180,7 @@
                                             <h4 class="text-xs font-extrabold text-gray-900 dark:text-white truncate">{{ $usr->nama }}</h4>
                                         </div>
                                         <p class="text-xs text-gray-400 truncate">
-                                            {{ $usr->email }} • {{ $usr->roleClient?->nomor_telepon ?: '-' }}
+                                            {{ $usr->email }} | {{ $usr->roleClient?->nomor_telepon ?: '-' }}
                                         </p>
                                         @if($usr->isActivationRequested())
                                             <span class="inline-block mt-1 text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 border border-amber-200/80 dark:border-amber-900/60 px-2 py-0.5 rounded-full">

@@ -133,18 +133,18 @@
                 <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg>
                 <span class="font-bold text-gray-900 dark:text-white">{{ $photographer->city ? ucwords(strtolower($photographer->city->name)) : ($photographer->alamat ?: 'Indonesia') }}</span>
               </div>
-              <span class="text-gray-300 dark:text-gray-700 select-none">&bull;</span>
+              <span class="text-gray-300 dark:text-gray-700 select-none">|</span>
               <div class="flex items-center gap-1">
                 <span class="{{ $totalReviews > 0 ? 'text-amber-400' : 'text-gray-300 dark:text-gray-600' }} text-sm">★</span>
                 <span class="font-black text-gray-900 dark:text-white">{{ $avgRating }}</span>
                 <span class="text-gray-400">({{ $totalReviews }} ulasan)</span>
               </div>
-              <span class="text-gray-300 dark:text-gray-700 select-none">&bull;</span>
+              <span class="text-gray-300 dark:text-gray-700 select-none">|</span>
               <div>
                 <span class="font-bold text-gray-900 dark:text-white">{{ $completedSessionsCount ?? 0 }}</span>
                 <span class="text-gray-500">Sesi Selesai</span>
               </div>
-              <span class="text-gray-300 dark:text-gray-700 select-none">&bull;</span>
+              <span class="text-gray-300 dark:text-gray-700 select-none">|</span>
               <div>
                 <span class="font-bold text-gray-900 dark:text-white">{{ $photographer->portfolios->count() }}</span>
                 <span class="text-gray-500">Portofolio Karya</span>
@@ -542,7 +542,7 @@
                     
                     <!-- Watermark Hak Cipta Murni Tipografi (Anti-AI Slop: Zero Badge, Zero Box) -->
                     <div class="absolute bottom-3 right-3.5 select-none pointer-events-none text-xs sm:text-sm font-semibold tracking-wider text-white/75 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] z-10">
-                      &copy; LensMatch &bull; {{ $photographer->nama }}
+                      &copy; LensMatch | {{ $photographer->nama }}
                     </div>
 
                     <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
@@ -571,7 +571,7 @@
                         
                         <!-- Watermark Hak Cipta Murni Tipografi (Anti-AI Slop: Zero Badge, Zero Box) -->
                         <div class="absolute bottom-3 right-3.5 select-none pointer-events-none text-xs sm:text-sm font-semibold tracking-wider text-white/75 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] z-10">
-                          &copy; LensMatch &bull; {{ $photographer->nama }}
+                          &copy; LensMatch | {{ $photographer->nama }}
                         </div>
 
                         <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
@@ -873,7 +873,7 @@
                     <p>Status: <span class="text-blue-600 dark:text-blue-400 font-bold">Terisi Sesi</span> &mdash; Tanggal ini telah terisi oleh jadwal sesi pemotretan aktif:</p>
                     <template x-for="bk in selectedDateInfo.bookedInfo" :key="bk.time_formatted">
                       <div class="flex items-center gap-1.5 font-bold text-gray-800 dark:text-gray-200 pl-2">
-                        <span>&bull;</span>
+                        <span>-</span>
                         <span x-text="bk.service_name + ' (' + bk.time_formatted + ')'"></span>
                       </div>
                     </template>
@@ -1170,7 +1170,7 @@
         
         <!-- Watermark Hak Cipta Murni Tipografi (Anti-AI Slop: Zero Badge, Zero Box) -->
         <div class="absolute bottom-3 right-3.5 select-none pointer-events-none text-xs sm:text-sm font-semibold tracking-wider text-white/75 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] z-10">
-          &copy; LensMatch &bull; {{ $photographer->nama }}
+          &copy; LensMatch | {{ $photographer->nama }}
         </div>
       </div>
       

@@ -722,6 +722,15 @@ class BookingController extends Controller
                 'bukti_transfer' => $buktiUrl,
                 'payment_type' => 'transfer',
             ]);
+        } else {
+            $payment = $contract->payments()->create([
+                'payment_amount' => $contract->jumlah ?? 0,
+                'payment_status' => 'pending',
+                'contract_payment_type' => $contract->payment_type ?? 'full',
+                'bukti_transfer' => $buktiUrl,
+                'payment_type' => 'transfer',
+                'external_id' => 'INV-LM-' . date('Y') . '-' . str_pad($contract->id, 4, '0', STR_PAD_LEFT),
+            ]);
         }
 
         $contract->update([

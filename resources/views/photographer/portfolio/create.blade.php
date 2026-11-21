@@ -131,7 +131,7 @@
                     </label>
                     <span class="text-xs font-semibold"
                           :class="fileCount >= 4 ? 'text-emerald-600 dark:text-emerald-400' : (touched.foto && errors.foto ? 'text-red-500' : 'text-gray-500 dark:text-gray-400')"
-                          x-text="fileCount > 0 ? (fileCount + ' foto dipilih' + (fileCount >= 4 ? ' • Minimal terpenuhi' : ' (kurang ' + (4 - fileCount) + ' lagi)')) : 'Minimal 4 foto'"></span>
+                          x-text="fileCount > 0 ? (fileCount + ' foto dipilih' + (fileCount >= 4 ? ' | Minimal terpenuhi' : ' (kurang ' + (4 - fileCount) + ' lagi)')) : 'Minimal 4 foto'"></span>
                 </div>
 
                 <div class="space-y-4">
@@ -149,7 +149,7 @@
                                     </div>
                                     <div class="px-3 py-2 flex items-center justify-between gap-2 bg-white dark:bg-gray-800 border-t border-gray-100 dark:border-gray-700/80">
                                         <span class="text-[11px] font-bold text-gray-700 dark:text-gray-300 truncate"
-                                              x-text="(idx === 0 ? 'Utama' : 'Foto ' + (idx + 1)) + ' • ' + item.sizeText"></span>
+                                              x-text="(idx === 0 ? 'Utama' : 'Foto ' + (idx + 1)) + ' | ' + item.sizeText"></span>
                                         <button type="button"
                                                 @click.stop="removeFile(idx)"
                                                 class="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline shrink-0 cursor-pointer">
@@ -354,7 +354,7 @@ function portfolioFormApp() {
             const item = this.selectedFiles[this.lightboxIdx];
             if (!item) return;
             this.lightboxUrl = item.url;
-            this.lightboxCaption = `${item.name} • Foto ${this.lightboxIdx + 1} dari ${this.selectedFiles.length}`;
+            this.lightboxCaption = `${item.name} | Foto ${this.lightboxIdx + 1} dari ${this.selectedFiles.length}`;
         },
         selectCategory(id, name) {
             this.form.id_kategori = id;
