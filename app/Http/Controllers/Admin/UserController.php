@@ -145,7 +145,7 @@ class UserController extends Controller
             'alamat' => $roleClient?->alamat ?: 'Belum diisi',
             'avatar_url' => $user->avatar_url,
             'initials' => $user->initials,
-            'joined_at' => $user->created_at->format('d M Y'),
+            'joined_at' => $user->created_at ? $user->created_at->format('d M Y') : '-',
             'email_verified' => !is_null($user->email_verified_at),
             'email_verified_at' => $user->email_verified_at ? $user->email_verified_at->format('d M Y H:i') : null,
             'is_suspended' => (bool) $user->is_suspended,

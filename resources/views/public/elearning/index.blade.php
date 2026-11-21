@@ -266,7 +266,7 @@
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div class="space-y-2 max-w-xl">
             <h2 class="text-3xl sm:text-4xl font-black text-gray-900 dark:text-white tracking-tight leading-tight">
-              Key <span class="text-amber-500 dark:text-amber-400">Benefits</span>
+              Keunggulan <span class="text-amber-500 dark:text-amber-400">Pembelajaran</span>
             </h2>
           </div>
 
@@ -330,10 +330,10 @@
             </div>
             <div class="space-y-2">
               <h3 class="font-extrabold text-lg sm:text-xl text-gray-900 dark:text-white group-hover:text-amber-500 transition">
-                100% Gratis Tanpa Biaya
+                Akses Modul Fleksibel
               </h3>
               <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
-                Seluruh panduan materi E-Learning dapat diakses secara penuh tanpa biaya langganan tambahan bagi seluruh anggota komunitas fotografer LensMatch.
+                Tersedia modul panduan dasar gratis serta kelas spesialisasi terarah dengan akses seumur hidup tanpa biaya langganan bulanan.
               </p>
             </div>
           </div>

@@ -596,35 +596,20 @@ class ClientBookingController extends Controller
 
 
         // Notifikasi ke Klien
-
         \App\Models\Notification::send(
-
             auth()->id(),
-
             'Pembatalan Reservasi Berhasil',
-
-            "Pengajuan pembatalan untuk pesanan {$code} telah diproses." . ($isPaid ? " Pengembalian dana (refund) sebesar Rp " . number_format($contract->jumlah, 0, ',', '.') . " sedang ditinjau oleh Admin." : ""),
-
+            "Pengajuan pembatalan untuk pesanan {$code} telah diproses." . ($isPaid ? " Pengembalian dana (refund) sebesar Rp " . number_format($refundAmount, 0, ',', '.') . " sedang ditinjau oleh Admin." : ""),
             'booking_cancelled',
-
             url('/client/bookings')
-
         );
 
-
-
         // Record Activity Log
-
         \App\Models\ActivityLog::record(
-
             'booking_cancelled',
-
             "Klien {$clientProfile->nama} membatalkan reservasi sesi {$code}. Alasan: {$request->alasan}",
-
             $contract,
-
-            ['alasan' => $request->alasan, 'refund_amount' => $isPaid ? $contract->jumlah : 0]
-
+            ['alasan' => $request->alasan, 'refund_amount' => $isPaid ? $refundAmount : 0]
         );
 
 

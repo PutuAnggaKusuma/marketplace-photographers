@@ -177,7 +177,7 @@ class TransactionController extends Controller
         $data = [
             'id' => $contract->id,
             'contract_code' => 'KTRK-' . str_pad($contract->id, 5, '0', STR_PAD_LEFT),
-            'created_at' => $contract->created_at->format('d M Y, H:i'),
+            'created_at' => $contract->created_at ? $contract->created_at->format('d M Y, H:i') : '-',
             'status_contract' => $contract->status_contract,
             'status_payout' => $contract->status_payout ?? 'holding',
             'payout_at' => $contract->payout_at ? $contract->payout_at->format('d M Y, H:i') : null,
@@ -527,7 +527,7 @@ class TransactionController extends Controller
             'refund_processed',
             "Admin menyetujui pengembalian dana (refund) sebesar {$formattedAmount} ke klien {$clientName} untuk sesi KTRK-" . str_pad($contract->id, 5, '0', STR_PAD_LEFT),
             $contract,
-            ['refund_amount' => $contract->jumlah, 'notes' => $notes]
+            ['refund_amount' => $refundAmount, 'notes' => $notes]
         );
 
         return redirect()->back()->with('success', "Dana transaksi sebesar {$formattedAmount} berhasil direfund ke akun {$clientName}.");
