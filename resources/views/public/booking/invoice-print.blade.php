@@ -320,7 +320,7 @@
                             <label class="block text-xs font-bold text-gray-700 mb-1.5">Alasan Penolakan</label>
                             <textarea name="alasan" rows="3" required placeholder="Masukkan alasan penolakan bukti transfer..." class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-400 bg-gray-50 resize-none font-medium"></textarea>
                         </div>
-                        <div class="flex items-center justify-center gap-2 pt-2 border-t border-gray-100">
+                        <div class="flex items-center justify-end gap-3 pt-2 border-t border-gray-100">
                             <button type="button" @click="rejectModalOpen = false" class="px-4 py-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-700 transition cursor-pointer">
                                 Batal
                             </button>
@@ -372,7 +372,7 @@
                             <label class="block text-xs font-bold text-gray-700 mb-1.5">Unggah Bukti Transfer Bank (Opsional)</label>
                             <input type="file" name="bukti_transfer_payout" accept="image/jpeg,image/png,image/webp" class="w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-gray-100 file:text-gray-800 hover:file:bg-gray-200 cursor-pointer">
                         </div>
-                        <div class="flex items-center justify-center gap-2 pt-2 border-t border-gray-100">
+                        <div class="flex items-center justify-end gap-3 pt-2 border-t border-gray-100">
                             <button type="button" @click="payoutModalOpen = false" class="px-4 py-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-700 transition cursor-pointer">
                                 Batal
                             </button>
@@ -403,7 +403,7 @@
                             <label class="block text-xs font-bold text-gray-700 mb-1.5">Catatan Refund (Opsional)</label>
                             <input type="text" name="refund_notes" placeholder="Catatan pengembalian dana..." class="w-full px-3.5 py-2 text-xs rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-400 bg-gray-50 font-medium">
                         </div>
-                        <div class="flex items-center justify-center gap-2 pt-2 border-t border-gray-100">
+                        <div class="flex items-center justify-end gap-3 pt-2 border-t border-gray-100">
                             <button type="button" @click="refundModalOpen = false" class="px-4 py-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-700 transition cursor-pointer">
                                 Batal
                             </button>

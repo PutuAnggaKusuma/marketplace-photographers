@@ -556,7 +556,7 @@ class ProfileController extends Controller
 
             $totalCompletedBookings = Contract::where('id_client', $client->id)
 
-                ->where('status_contract', 'selesai')
+                ->where('status_contract', 'completed')
 
                 ->count();
 

@@ -604,6 +604,21 @@ class ClientBookingController extends Controller
             url('/client/bookings')
         );
 
+        // Notifikasi ke Admin jika pesanan yang dibatalkan membutuhkan peninjauan refund
+        if ($isPaid) {
+            $admins = \App\Models\User::whereIn('role', ['super_admin', 'admin'])->get();
+            $formattedRefund = 'Rp ' . number_format($refundAmount, 0, ',', '.');
+            foreach ($admins as $adm) {
+                \App\Models\Notification::send(
+                    $adm->id,
+                    'Pengajuan Refund Pembatalan Sesi',
+                    "Klien {$clientProfile->nama} membatalkan pesanan lunas {$code}. Menunggu peninjauan refund sebesar {$formattedRefund}.",
+                    'refund_request',
+                    route('admin.transactions', ['search' => $code])
+                );
+            }
+        }
+
         // Record Activity Log
         \App\Models\ActivityLog::record(
             'booking_cancelled',

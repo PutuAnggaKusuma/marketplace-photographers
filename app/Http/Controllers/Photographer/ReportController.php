@@ -71,7 +71,7 @@ class ReportController extends Controller
             ->sum('payout_amount');
         $completedCount = $allContracts->where('status_contract', 'completed')->count();
         $avgRevenuePerSession = $completedCount > 0 ? ($totalNetIncome / $completedCount) : 0;
-        $totalMarketplaceFee = $settledContracts->sum('fee_marketplace');
+        $totalMarketplaceFee = $settledContracts->sum(fn($c) => (float) ($c->fee_marketplace > 0 ? $c->fee_marketplace : ($c->jumlah * 0.10)));
 
         // Monthly Revenue Calculation for Chart (Current Year)
         $months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -132,7 +132,7 @@ class ReportController extends Controller
         $totalEscrowPending = $contracts->whereIn('status_payout', ['holding', 'ready'])
             ->filter(fn($c) => $c->payments->where('payment_status', 'completed')->isNotEmpty())
             ->sum('payout_amount');
-        $totalMarketplaceFee = $settledContracts->sum('fee_marketplace');
+        $totalMarketplaceFee = $settledContracts->sum(fn($c) => (float) ($c->fee_marketplace > 0 ? $c->fee_marketplace : ($c->jumlah * 0.10)));
         $totalGrossVolume = $settledContracts->sum('jumlah');
 
         return view('photographer.reports.export', compact(

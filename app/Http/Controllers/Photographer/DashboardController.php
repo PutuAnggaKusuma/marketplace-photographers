@@ -87,9 +87,16 @@ class DashboardController extends Controller
         // 3. Monthly Net Revenue Chart (12 Months - 100% Dynamic Real Data)
         $months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
         $monthlyRevenue = array_fill(0, 12, 0);
-        $allContracts = Contract::where('id_photographer', $photographerId)->get();
+        $settledContracts = Contract::where('id_photographer', $photographerId)
+            ->where('status_contract', '!=', 'cancelled')
+            ->with('payments')
+            ->get()
+            ->filter(fn($c) => 
+                $c->payments->where('payment_status', 'completed')->isNotEmpty() || 
+                (in_array($c->status_contract, ['active', 'completed']) && $c->status_payout !== null)
+            );
 
-        foreach ($allContracts as $c) {
+        foreach ($settledContracts as $c) {
             if ($c->created_at && $c->created_at->format('Y') == date('Y')) {
                 $mIdx = (int) $c->created_at->format('n') - 1;
                 $net = $c->payout_amount > 0 ? $c->payout_amount : ($c->jumlah * 0.9);
