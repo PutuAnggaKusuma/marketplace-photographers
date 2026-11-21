@@ -911,9 +911,23 @@
                           @if($mySub->media_link)
                             <a href="{{ $mySub->media_link }}" target="_blank" class="text-[10px] text-blue-500 font-bold hover:underline block truncate">Tautan Media Eksternal</a>
                           @endif
-                          <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                            Tercatat di Sistem
-                          </span>
+                          @if(in_array($mySub->status_submission, ['winner_1', 'winner_2', 'winner_3']))
+                            <span class="text-amber-600 dark:text-amber-400 font-bold text-xs">
+                              {{ $mySub->status_submission === 'winner_1' ? 'Juara 1' : ($mySub->status_submission === 'winner_2' ? 'Juara 2' : 'Juara 3') }}
+                            </span>
+                          @elseif($mySub->status_submission === 'verified')
+                            <span class="text-emerald-600 dark:text-emerald-400 font-bold text-xs">
+                              Terverifikasi
+                            </span>
+                          @elseif(in_array($mySub->status_submission, ['rejected', 'disqualified']))
+                            <span class="text-rose-600 dark:text-rose-400 font-bold text-xs">
+                              {{ $mySub->status_submission === 'rejected' ? 'Ditolak' : 'Didiskualifikasi' }}
+                            </span>
+                          @else
+                            <span class="text-amber-600 dark:text-amber-400 font-bold text-xs">
+                              Menunggu Penilaian
+                            </span>
+                          @endif
                         </div>
                       </div>
                     @endforeach
@@ -1231,7 +1245,7 @@
 
       <!-- Section Galeri Karya Peserta Lainnya -->
       @php
-        $otherSubmissions = $submissions->whereNotIn('status_submission', ['winner_1', 'winner_2', 'winner_3']);
+        $otherSubmissions = $submissions->where('status_submission', 'verified');
       @endphp
       @if($otherSubmissions->count() > 0)
         <div class="bg-white dark:bg-gray-800 p-8 sm:p-14 lg:p-16 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-xs space-y-8">

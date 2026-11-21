@@ -626,16 +626,16 @@ class BookingController extends Controller
 
         // Opsi 2 (Standar Traveloka / Tiket.com):
         // Jika request secara eksplisit meminta pratinjau invoice (?view=invoice)
-        // atau kontrak telah lunas (completed)
+        // atau semua tagihan pembayaran telah lunas (tidak ada tagihan pending)
         // atau kontrak masih draft menunggu persetujuan fotografer: tampilkan lembar dokumen Invoice formal A4.
         $wantsInvoiceView = $request->query('view') === 'invoice';
-        $isCompleted = $contract->status_contract === 'completed' || ($payment && $payment->payment_status === 'completed');
+        $hasPendingPayment = $contract->payments->where('payment_status', 'pending')->isNotEmpty();
         $isDraftWaitingApproval = $contract->status_contract === 'draft' && !$contract->is_validated_photographer;
         $isCancelled = $contract->status_contract === 'cancelled';
 
-        // Jika meminta invoice, sudah lunas, masih draft, atau pesanan telah kadaluarsa / dibatalkan:
+        // Jika meminta invoice eksplisit, semua pembayaran sudah lunas (tidak ada pending), masih draft, atau dibatalkan:
         // Tampilkan dokumen invoice formal (read-only tanpa form pembayaran)
-        if ($wantsInvoiceView || $isCompleted || $isDraftWaitingApproval || $isCancelled) {
+        if ($wantsInvoiceView || !$hasPendingPayment || $isDraftWaitingApproval || $isCancelled) {
             return view('public.booking.invoice', compact('contract', 'payment', 'dpPayment', 'fullPayment'));
         }
 

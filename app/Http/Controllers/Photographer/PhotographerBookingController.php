@@ -444,8 +444,9 @@ class PhotographerBookingController extends Controller
             'status_booking' => 'completed',
         ]);
 
+        $hasPendingBills = $contract->payments()->where('payment_status', 'pending')->exists();
         $contractUpdates = [
-            'status_contract' => 'completed',
+            'status_contract' => $hasPendingBills ? 'active' : 'completed',
             'is_validated_client' => false,
         ];
 
