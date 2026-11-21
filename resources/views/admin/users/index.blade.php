@@ -315,7 +315,7 @@
                                                             method: 'POST'
                                                         })"
                                                         class="w-full px-4 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-left cursor-pointer transition block border-t border-gray-100 dark:border-gray-700/60">
-                                                    Hapus Akun
+                                                    Hapus
                                                 </button>
                                             @else
                                                 <div class="px-4 py-2 text-gray-400 dark:text-gray-500 text-[11px] font-semibold border-t border-gray-100 dark:border-gray-700/60 cursor-not-allowed select-none">

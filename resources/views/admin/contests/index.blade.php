@@ -224,6 +224,8 @@
 
                     curTable.innerHTML = newTable.innerHTML;
 
+                    if (window.Alpine) window.Alpine.initTree(curTable);
+
                 }
 
                 history.pushState(null, '', url);

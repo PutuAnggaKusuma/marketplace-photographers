@@ -67,17 +67,17 @@
                                 <span class="text-emerald-600 dark:text-emerald-400 font-bold text-xs tracking-wide">
                                     Klien Terdaftar
                                 </span>
-                                <span class="text-gray-300 dark:text-gray-600">•</span>
+                                <span class="text-gray-300 dark:text-gray-600 select-none">|</span>
                                 <span class="text-xs text-gray-500 dark:text-gray-400 font-medium">
                                     Bergabung sejak {{ $joinedAt }}
                                 </span>
                             </div>
                         </div>
 
-                        <!-- Status Badge -->
-                        <div class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/40 text-xs font-semibold self-center sm:self-start">
-                            <span>Akun Aktif & Terverifikasi</span>
-                        </div>
+                        <!-- Status Teks Murni (Rule #14 Standard) -->
+                        <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400 self-center sm:self-start">
+                            Terverifikasi
+                        </span>
                     </div>
 
                     <!-- Client Trust & Engagement Highlights -->

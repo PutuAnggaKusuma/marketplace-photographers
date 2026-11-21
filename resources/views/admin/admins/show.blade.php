@@ -79,7 +79,7 @@
 
                         @if(auth()->id() === $admin->id)
                             <span class="text-[11px] font-bold text-blue-600 dark:text-blue-400">
-                                • Akun Anda
+                                (Akun Anda)
                             </span>
                         @endif
                     </div>

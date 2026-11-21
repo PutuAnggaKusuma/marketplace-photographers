@@ -1064,6 +1064,8 @@ function forumSectionApp() {
 
           currentContainer.innerHTML = newContainer.innerHTML;
 
+          if (window.Alpine) window.Alpine.initTree(currentContainer);
+
         }
 
 

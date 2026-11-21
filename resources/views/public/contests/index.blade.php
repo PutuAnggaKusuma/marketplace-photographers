@@ -340,6 +340,7 @@ function contestSectionApp() {
                 const newContent = doc.getElementById('contest-ajax-container');
                 if (newContent && container) {
                     container.innerHTML = newContent.innerHTML;
+                    if (window.Alpine) window.Alpine.initTree(container);
                     container.style.opacity = '1';
                 }
                 history.pushState(null, '', url);

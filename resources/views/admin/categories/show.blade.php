@@ -35,6 +35,7 @@
                 let curTable = document.querySelector('#dashboard-table-container');
                 if (newTable && curTable) {
                     curTable.innerHTML = newTable.innerHTML;
+                    if (window.Alpine) window.Alpine.initTree(curTable);
                 }
                 history.pushState(null, '', url);
                 this.isLoading = false;
