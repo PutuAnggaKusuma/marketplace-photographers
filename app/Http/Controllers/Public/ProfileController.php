@@ -23,6 +23,7 @@ use App\Models\Testimonial;
 use Illuminate\Http\Request;
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 
 use Illuminate\Support\Facades\Hash;
 
@@ -230,6 +231,10 @@ class ProfileController extends Controller
 
 
                 if ($request->hasFile('foto_file')) {
+                    if ($photographer->foto && str_contains($photographer->foto, '/storage/photographer_avatars/')) {
+                        $oldAvatar = str_replace(asset('storage/'), '', $photographer->foto);
+                        Storage::disk('public')->delete(ltrim($oldAvatar, '/'));
+                    }
 
                     $path = $request->file('foto_file')->store('photographer_avatars', 'public');
 
@@ -245,6 +250,10 @@ class ProfileController extends Controller
 
 
                 if ($request->hasFile('foto_sampul_file')) {
+                    if ($photographer->foto_sampul && str_contains($photographer->foto_sampul, '/storage/photographer_covers/')) {
+                        $oldCover = str_replace(asset('storage/'), '', $photographer->foto_sampul);
+                        Storage::disk('public')->delete(ltrim($oldCover, '/'));
+                    }
 
                     $path = $request->file('foto_sampul_file')->store('photographer_covers', 'public');
 
@@ -334,6 +343,10 @@ class ProfileController extends Controller
 
 
                 if ($request->hasFile('foto_file')) {
+                    if ($client->foto && str_contains($client->foto, '/storage/client_avatars/')) {
+                        $oldAvatar = str_replace(asset('storage/'), '', $client->foto);
+                        Storage::disk('public')->delete(ltrim($oldAvatar, '/'));
+                    }
 
                     $path = $request->file('foto_file')->store('client_avatars', 'public');
 
@@ -368,6 +381,10 @@ class ProfileController extends Controller
                 ];
 
                 if ($request->hasFile('foto_file')) {
+                    if ($admin->foto && str_contains($admin->foto, '/storage/admin_avatars/')) {
+                        $oldAvatar = str_replace(asset('storage/'), '', $admin->foto);
+                        Storage::disk('public')->delete(ltrim($oldAvatar, '/'));
+                    }
 
                     $path = $request->file('foto_file')->store('admin_avatars', 'public');
 

@@ -7,6 +7,7 @@ use App\Models\PhotoContest;
 use App\Models\ContestSubmission;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 
 class ContestController extends Controller
 {
@@ -251,6 +252,15 @@ class ContestController extends Controller
             'bukti_transfer.mimes' => 'Format bukti transfer harus JPG, PNG, atau WEBP.',
             'bukti_transfer.max' => 'Ukuran file bukti transfer maksimal 5 MB.',
         ]);
+
+        if ($registration->bukti_transfer) {
+            if (str_contains($registration->bukti_transfer, '/storage/contest_payment_proofs/')) {
+                $oldProof = str_replace(asset('storage/'), '', $registration->bukti_transfer);
+                Storage::disk('public')->delete(ltrim($oldProof, '/'));
+            } elseif (str_starts_with($registration->bukti_transfer, 'contest_payment_proofs/') && Storage::disk('public')->exists($registration->bukti_transfer)) {
+                Storage::disk('public')->delete($registration->bukti_transfer);
+            }
+        }
 
         $path = $request->file('bukti_transfer')->store('contest_payment_proofs', 'public');
         $buktiUrl = asset('storage/' . $path);

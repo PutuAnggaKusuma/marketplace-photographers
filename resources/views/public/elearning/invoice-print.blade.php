@@ -47,10 +47,29 @@ page-break-inside: avoid;
 <body class="bg-gray-100/80 text-gray-900 min-h-screen py-8 px-4 sm:px-6 antialiased">
 
 <!-- Top Action Toolbar (Hidden during print) -->
+@php
+    $currentUser = auth()->user();
+    $isAdminUser = $currentUser && (in_array($currentUser->role, ['admin', 'super_admin']) || $currentUser->roleAdmin()->exists());
+    $isPhotographerUser = $currentUser && ($currentUser->role === 'photographer' || $currentUser->rolePhotographer()->exists());
+
+    if ($isAdminUser) {
+        $backUrl = route('admin.elearning');
+        $backLabel = 'Kembali ke Manajemen E-Learning';
+    } elseif ($isPhotographerUser) {
+        $backUrl = route('photographer.dashboard');
+        $backLabel = 'Kembali ke Dashboard';
+    } elseif ($currentUser && $currentUser->role === 'client') {
+        $backUrl = route('client.invoices');
+        $backLabel = 'Kembali ke Daftar Invoice';
+    } else {
+        $backUrl = route('public.elearning.show', $transaction->elearning->slug ?? '');
+        $backLabel = 'Kembali ke Kursus';
+    }
+@endphp
 <div class="no-print max-w-4xl mx-auto mb-6 bg-white rounded-2xl p-4 shadow-xs border border-gray-200/90 flex flex-col sm:flex-row items-center justify-between gap-4">
 <div class="flex items-center gap-3">
-<a href="{{ route('client.invoices') }}" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-xs transition inline-flex items-center gap-1.5">
-<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg><span>Kembali ke Daftar Invoice</span>
+<a href="{{ $backUrl }}" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg><span>{{ $backLabel }}</span>
 </a>
 <span class="text-xs text-gray-500 font-medium">Pratinjau Struk Pembelian Kursus E-Learning</span>
 </div>

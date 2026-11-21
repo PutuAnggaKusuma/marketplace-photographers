@@ -38,6 +38,6 @@ class Testimonial extends Model
 
     public function contract()
     {
-        return $this->belongsTo(ContractBooking::class, 'id_contract', 'id');
+        return $this->belongsTo(Contract::class, 'id_contract');
     }
 }

@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 class AdminStaffController extends Controller
 {
@@ -240,6 +241,15 @@ class AdminStaffController extends Controller
         // Jangan izinkan menghapus akun terlindungi
         if ($user->is_protected || $user->role === 'super_admin') {
             return redirect()->back()->with('error', 'Akun Super Admin terlindungi dan tidak dapat dihapus.');
+        }
+
+        if ($user->roleAdmin?->foto) {
+            if (str_contains($user->roleAdmin->foto, '/storage/admin_avatars/')) {
+                $oldAvatar = str_replace(asset('storage/'), '', $user->roleAdmin->foto);
+                Storage::disk('public')->delete(ltrim($oldAvatar, '/'));
+            } elseif (str_starts_with($user->roleAdmin->foto, 'admin_avatars/') && Storage::disk('public')->exists($user->roleAdmin->foto)) {
+                Storage::disk('public')->delete($user->roleAdmin->foto);
+            }
         }
 
         $user->roleAdmin?->delete();
