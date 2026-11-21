@@ -144,6 +144,10 @@ class ElearningController extends Controller
 
         $thumbnailUrl = $material->thumbnail_url;
         if ($request->hasFile('thumbnail')) {
+            if ($material->thumbnail_url && str_contains($material->thumbnail_url, '/storage/elearning_thumbnails/')) {
+                $oldThumb = str_replace(asset('storage/'), '', $material->thumbnail_url);
+                Storage::disk('public')->delete(ltrim($oldThumb, '/'));
+            }
             $thumbnailPath = $request->file('thumbnail')->store('elearning_thumbnails', 'public');
             $thumbnailUrl = asset('storage/' . $thumbnailPath);
         }
@@ -385,6 +389,9 @@ class ElearningController extends Controller
         $mediaType = $lesson->media_type;
 
         if ($request->hasFile('media_file')) {
+            if ($lesson->media_path && Storage::disk('public')->exists($lesson->media_path)) {
+                Storage::disk('public')->delete($lesson->media_path);
+            }
             $mediaPath = $request->file('media_file')->store('elearning_media', 'public');
             $mediaType = 'upload';
         } elseif ($request->media_url) {
@@ -418,6 +425,11 @@ class ElearningController extends Controller
     {
         $lesson = \App\Models\ElearningLesson::findOrFail($id);
         $courseId = $lesson->id_elearning;
+
+        if ($lesson->media_path && Storage::disk('public')->exists($lesson->media_path)) {
+            Storage::disk('public')->delete($lesson->media_path);
+        }
+
         $lesson->progresses()->delete();
         $lesson->delete();
 

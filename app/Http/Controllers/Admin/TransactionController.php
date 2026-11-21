@@ -391,8 +391,8 @@ class TransactionController extends Controller
         ]);
 
         $feeRate = 0.10; // 10%
-        $feeMarketplace = $contract->jumlah * $feeRate;
-        $payoutAmount = $contract->jumlah - $feeMarketplace;
+        $feeMarketplace = (float) ($contract->fee_marketplace > 0 ? $contract->fee_marketplace : ($contract->jumlah * $feeRate));
+        $payoutAmount = (float) ($contract->payout_amount > 0 ? $contract->payout_amount : ($contract->jumlah - $feeMarketplace));
 
         $adminNote = $request->input('payout_notes') ?: 'Pencairan disetujui Admin.';
         $notes = $contract->payout_notes ? $contract->payout_notes . " | [Pencairan: {$adminNote}]" : $adminNote;

@@ -314,8 +314,8 @@ class PhotographerBookingController extends Controller
 
 
             $message = 'Pesanan booking telah ditolak / dibatalkan.';
-
-
+            $code = 'KTRK-' . str_pad($contract->id, 5, '0', STR_PAD_LEFT);
+            $clientRefundInfo = $isPaid ? " Pengembalian dana (refund) sebesar Rp " . number_format($refundAmount, 0, ',', '.') . " sedang ditinjau oleh Admin." : "";
 
             if ($contract->client && $contract->client->id_user) {
 
@@ -327,7 +327,7 @@ class PhotographerBookingController extends Controller
 
                     'title' => 'Jadwal Booking Dibatalkan',
 
-                    'message' => "Pesanan booking KTRK-" . str_pad($contract->id, 5, '0', STR_PAD_LEFT) . " telah ditolak / dibatalkan oleh fotografer. Alasan: {$alasan}",
+                    'message' => "Pesanan booking {$code} telah ditolak / dibatalkan oleh fotografer. Alasan: {$alasan}.{$clientRefundInfo}",
 
                     'data' => [
 
@@ -341,6 +341,21 @@ class PhotographerBookingController extends Controller
 
                 ]);
 
+            }
+
+            // Notifikasi ke seluruh Admin jika pesanan yang dibatalkan membutuhkan peninjauan refund
+            if ($isPaid) {
+                $admins = \App\Models\User::whereIn('role', ['super_admin', 'admin'])->get();
+                $formattedRefund = 'Rp ' . number_format($refundAmount, 0, ',', '.');
+                foreach ($admins as $adm) {
+                    \App\Models\Notification::send(
+                        $adm->id,
+                        'Pengajuan Refund Pembatalan Sesi',
+                        "Fotografer {$photographer->nama} membatalkan pesanan lunas {$code}. Menunggu peninjauan refund sebesar {$formattedRefund}.",
+                        'refund_request',
+                        route('admin.transactions', ['search' => $code])
+                    );
+                }
             }
 
             // Model Hybrid: Beritahukan penolakan di thread chat

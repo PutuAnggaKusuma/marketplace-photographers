@@ -522,7 +522,7 @@
             <!-- Full-Width Action Button -->
             <div class="pt-0.5">
               <a href="{{ url('/fotografer/' . $photographer->id) }}" class="inline-flex items-center justify-center gap-1.5 w-full text-center py-3 bg-[#222222] dark:bg-gray-700 text-white hover:bg-amber-400 hover:text-gray-900 rounded-xl text-xs font-extrabold transition duration-200 shadow-xs">
-                <span>Lihat Profil</span>
+                <span>Lihat</span>
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
               </a>
             </div>

@@ -8,6 +8,7 @@ use App\Models\PortfolioMedia;
 use App\Models\RolePhotographer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class PortfolioController extends Controller
@@ -265,8 +266,20 @@ class PortfolioController extends Controller
         $user = Auth::user();
         $photographer = RolePhotographer::firstOrCreate(['id_user' => $user->id], ['nama' => $user->nama]);
 
-        $portfolio = PhotographerPortfolio::where('id_photographer', $photographer->id)->findOrFail($id);
-        PortfolioMedia::where('id_portofolio', $portfolio->id)->delete();
+        $portfolio = PhotographerPortfolio::with('medias')->where('id_photographer', $photographer->id)->findOrFail($id);
+
+        foreach ($portfolio->medias as $pm) {
+            if ($pm->media) {
+                if (str_contains($pm->media, '/storage/portfolios/')) {
+                    $oldPath = str_replace(asset('storage/'), '', $pm->media);
+                    Storage::disk('public')->delete(ltrim($oldPath, '/'));
+                } elseif (str_starts_with($pm->media, 'portfolios/') && Storage::disk('public')->exists($pm->media)) {
+                    Storage::disk('public')->delete($pm->media);
+                }
+            }
+        }
+
+        $portfolio->medias()->delete();
         $portfolio->delete();
 
         $downgraded = $photographer->fresh()->syncStorefrontIntegrity();
