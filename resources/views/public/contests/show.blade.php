@@ -64,7 +64,7 @@
       <nav class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
         <a href="{{ $contestBackUrl }}" class="hover:text-amber-500 transition">Informasi Lomba</a>
         <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
-        <span class="text-gray-900 dark:text-white font-bold truncate max-w-md">{{ $contest->judul_lomba }}</span>
+        <span class="text-gray-400 dark:text-gray-500 font-bold truncate max-w-md">{{ $contest->judul_lomba }}</span>
       </nav>
       <div>
         <a href="{{ $contestBackUrl }}" class="text-xs font-bold text-gray-500 hover:text-amber-500 transition inline-flex items-center gap-1.5 cursor-pointer">
@@ -91,6 +91,10 @@
           @elseif($stage === 'pengumpulan_karya')
             <span class="px-3.5 py-1 bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200/80 text-xs font-bold rounded-xl">
               Pengumpulan Karya
+            </span>
+          @elseif($stage === 'verifikasi')
+            <span class="px-3.5 py-1 bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200/80 text-xs font-bold rounded-xl">
+              Tahap Verifikasi
             </span>
           @elseif($stage === 'penjurian')
             <span class="px-3.5 py-1 bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 text-xs font-bold rounded-xl">

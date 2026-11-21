@@ -12,7 +12,7 @@
             <nav class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 mb-1.5">
                 <a href="{{ route('photographer.portfolio') }}" class="hover:text-amber-500 transition">Portofolio</a>
                 <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
-                <span class="text-gray-900 dark:text-white font-bold">Edit Portofolio</span>
+                <span class="text-gray-400 dark:text-gray-500 font-bold">Edit Portofolio</span>
             </nav>
             <h1 class="text-lg sm:text-xl font-black text-gray-900 dark:text-white tracking-tight">
                 Edit Portofolio

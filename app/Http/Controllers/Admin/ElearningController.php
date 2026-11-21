@@ -182,6 +182,19 @@ class ElearningController extends Controller
             return redirect()->back()->with('error', 'Materi e-learning tidak dapat dihapus karena sudah memiliki siswa terdaftar yang telah menyelesaikan pembayaran.');
         }
 
+        // Hapus thumbnail dari storage jika tersimpan lokal
+        if ($material->thumbnail_url && str_contains($material->thumbnail_url, '/storage/elearning_thumbnails/')) {
+            $oldThumb = str_replace(asset('storage/'), '', $material->thumbnail_url);
+            \Illuminate\Support\Facades\Storage::disk('public')->delete(ltrim($oldThumb, '/'));
+        }
+
+        // Hapus berkas media tahapan (lesson) yang diunggah jika ada
+        foreach ($material->lessons as $lesson) {
+            if ($lesson->media_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($lesson->media_path)) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($lesson->media_path);
+            }
+        }
+
         \App\Models\ElearningLessonProgress::where('id_elearning', $material->id)->delete();
         $material->lessons()->delete();
         $material->modules()->delete();

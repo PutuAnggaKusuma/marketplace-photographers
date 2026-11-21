@@ -514,16 +514,38 @@ class ElearningController extends Controller
         $course = Elearning::with(['modules.lessons', 'lessons'])->where('slug', $slug)->firstOrFail();
         $user = Auth::user();
 
+        // Validasi hak akses kepemilikan kursus berbayar
+        $isPurchased = ($course->harga == 0 || !$course->is_premium);
+        if (!$isPurchased) {
+            $isPurchased = \App\Models\ElearningTransaction::where('id_user', $user->id)
+                ->where('id_e_learning', $course->id)
+                ->where('payment_status', 'completed')
+                ->exists();
+            if (!$isPurchased) {
+                $isPurchased = session()->get("elearning_purchased_{$course->id}", false);
+            }
+        }
+
+        if (!$isPurchased) {
+            return redirect()->route('public.elearning.checkout', $course->slug)
+                ->with('warning', 'Silakan selesaikan pembayaran kursus terlebih dahulu untuk mengakses sertifikat kelulusan.');
+        }
+
         // Cek apakah progress user sudah 100%
         $totalLessons = $course->lessons()->count();
+        if ($totalLessons === 0) {
+            return redirect()->route('public.elearning.show', $course->slug)
+                ->with('error', 'Kursus ini belum memiliki materi kurikulum yang dapat diselesaikan.');
+        }
+
         $completedLessonsCount = \App\Models\ElearningLessonProgress::where('id_user', $user->id)
             ->where('id_elearning', $course->id)
             ->where('is_completed', true)
             ->count();
 
-        $percentage = $totalLessons > 0 ? min(100, (int) round(($completedLessonsCount / $totalLessons) * 100)) : 100;
+        $percentage = min(100, (int) round(($completedLessonsCount / $totalLessons) * 100));
 
-        if ($percentage < 100 && $totalLessons > 0) {
+        if ($percentage < 100) {
             return redirect()->route('public.elearning.show', $course->slug)
                 ->with('error', 'Selesaikan seluruh materi kurikulum pembelajaran terlebih dahulu untuk menerbitkan sertifikat kelulusan.');
         }

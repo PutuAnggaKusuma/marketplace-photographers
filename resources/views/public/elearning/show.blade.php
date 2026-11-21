@@ -717,7 +717,7 @@
             <span class="hover:text-amber-500 transition truncate max-w-[150px]">{{ $course->judul }}</span>
             @if($currentLesson)
               <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
-              <span class="text-gray-900 dark:text-white font-bold truncate max-w-[150px]">{{ $currentLesson->judul }}</span>
+              <span class="text-gray-400 dark:text-gray-500 font-bold truncate max-w-[150px]">{{ $currentLesson->judul }}</span>
             @endif
           </nav>
           <h1 class="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white tracking-tight leading-snug">
