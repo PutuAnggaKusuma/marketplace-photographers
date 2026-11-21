@@ -11,7 +11,7 @@
     $isTomorrow = $urgentSession->is_tomorrow;
 
     $jamMulai = substr($urgentSession->jam_mulai, 0, 5) . ' WIB';
-    $statusText = $isToday ? "HARI INI • {$jamMulai}" : ($isTomorrow ? "BESOK • {$jamMulai}" : \Carbon\Carbon::parse($urgentSession->booking_date)->translatedFormat('d M Y') . " • {$jamMulai}");
+    $statusText = $isToday ? "HARI INI | {$jamMulai}" : ($isTomorrow ? "BESOK | {$jamMulai}" : \Carbon\Carbon::parse($urgentSession->booking_date)->translatedFormat('d M Y') . " | {$jamMulai}");
 
     $timeLabel = $isToday ? 'hari ini' : ($isTomorrow ? 'besok' : 'pada ' . \Carbon\Carbon::parse($urgentSession->booking_date)->translatedFormat('d M Y'));
     $locationPart = $urgentSession->lokasi ? " di {$urgentSession->lokasi}" : '';

@@ -128,7 +128,7 @@
           </p>
         </div>
         <div class="shrink-0">
-          <span class="text-xs font-bold text-rose-700 dark:text-rose-300 bg-rose-100 dark:bg-rose-900/40 px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800">
+          <span class="text-xs font-bold text-rose-600 dark:text-rose-400">
             Pesanan Kadaluarsa
           </span>
         </div>
@@ -188,7 +188,7 @@
             </div>
           </template>
           <template x-if="isExpired">
-            <span class="text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800">
+            <span class="text-xs font-bold text-rose-600 dark:text-rose-400">
               Waktu Pembayaran Berakhir
             </span>
           </template>
@@ -287,7 +287,7 @@
               <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Unggah foto struk transfer atau tangkapan layar m-banking Anda.</p>
             </div>
             @if($isPendingVerification)
-              <span class="text-[11px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 px-2.5 py-1 rounded-lg border border-blue-200 dark:border-blue-800">
+              <span class="text-xs font-bold text-amber-600 dark:text-amber-400">
                 Menunggu Verifikasi Admin
               </span>
             @endif
@@ -413,7 +413,7 @@
                       </div>
                     </div>
                     <div class="px-3.5 py-2 flex items-center justify-between gap-2 border-t border-gray-100 dark:border-gray-700/80">
-                      <span class="text-[11px] font-bold text-gray-700 dark:text-gray-300 truncate" x-text="fileName + (fileSizeText ? ' • ' + fileSizeText : '')"></span>
+                      <span class="text-[11px] font-bold text-gray-700 dark:text-gray-300 truncate" x-text="fileName + (fileSizeText ? ' | ' + fileSizeText : '')"></span>
                       <button type="button" @click="clearFile()" class="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline shrink-0 cursor-pointer">Hapus</button>
                     </div>
                   </div>

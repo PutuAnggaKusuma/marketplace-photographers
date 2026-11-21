@@ -58,30 +58,28 @@
                 </h3>
                 <p class="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-2">
                   <span>Diajukan: {{ $contest->created_at->translatedFormat('d M Y, H:i') }}</span>
-                  <span>•</span>
+                  <span>|</span>
                   <span>Hadiah: <strong class="text-gray-900 dark:text-white">{{ $contest->hadiah }}</strong></span>
                 </p>
               </div>
             </div>
 
-            <!-- Status Badges -->
-            <div class="shrink-0">
+            <!-- Status Text Pure Colored (Rule #14) -->
+            <div class="shrink-0 text-right">
               @if($contest->status === 'pending_review')
-                <span class="px-3.5 py-1.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-extrabold text-xs inline-flex items-center gap-1.5 border border-amber-300/80 dark:border-amber-800">
-                  <span>Menunggu Verifikasi Admin</span>
+                <span class="text-xs font-bold text-amber-600 dark:text-amber-400">
+                  Menunggu Verifikasi Admin
                 </span>
               @elseif($contest->status === 'buka')
-                <span class="px-3.5 py-1.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-extrabold text-xs inline-flex items-center gap-1.5 border border-emerald-300/80 dark:border-emerald-800">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
-                  <span>Disetujui & Tayang di Publik</span>
+                <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                  Disetujui & Tayang di Publik
                 </span>
               @elseif($contest->status === 'ditolak')
-                <span class="px-3.5 py-1.5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 font-extrabold text-xs inline-flex items-center gap-1.5 border border-rose-300/80 dark:border-rose-800">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
-                  <span>Ditolak / Perlu Revisi</span>
+                <span class="text-xs font-bold text-rose-600 dark:text-rose-400">
+                  Ditolak / Perlu Revisi
                 </span>
               @else
-                <span class="px-3.5 py-1.5 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 font-extrabold text-xs">
+                <span class="text-xs font-bold text-gray-500 dark:text-gray-400">
                   {{ ucfirst($contest->status) }}
                 </span>
               @endif

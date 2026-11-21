@@ -92,36 +92,58 @@
         </div>
 
         @php
-          $h0 = $heroCourses->firstWhere('level', 'pemula') ?? ($heroCourses[0] ?? null);
-          $h1 = $heroCourses->firstWhere('level', 'menengah') ?? ($heroCourses[1] ?? null);
-          $h2 = $heroCourses->firstWhere('level', 'mahir') ?? ($heroCourses[2] ?? null);
+          $h0 = $heroCourses->first(fn($c) => strtolower($c->level ?? '') === 'pemula') ?? ($heroCourses[0] ?? null);
+          $h1 = $heroCourses->first(fn($c) => strtolower($c->level ?? '') === 'menengah') ?? ($heroCourses[1] ?? null);
+          $h2 = $heroCourses->first(fn($c) => strtolower($c->level ?? '') === 'mahir') ?? ($heroCourses[2] ?? null);
 
           $card0Thumb = !empty($h0?->thumbnail_url) ? $h0->thumbnail_url : asset('images/e-learning/lighting-portrait.jpg');
           $card0Level = !empty($h0?->level) ? strtoupper($h0->level) : 'PEMULA';
           $card0Title = !empty($h0?->judul) ? $h0->judul : 'Teknik Lighting Portrait';
-          $card0Link  = $h0 ? route('public.elearning.show', $h0->slug) : route('public.elearning.katalog', ['level' => 'pemula']);
+          $card0Link  = $h0 ? route('public.elearning.show', $h0->slug) : route('public.elearning.katalog', ['category' => 'Pemula']);
 
           $card1Thumb = !empty($h1?->thumbnail_url) ? $h1->thumbnail_url : asset('images/e-learning/color-grading.jpg');
           $card1Level = !empty($h1?->level) ? strtoupper($h1->level) : 'MENENGAH';
           $card1Title = !empty($h1?->judul) ? $h1->judul : 'Mastering Color Grading';
-          $card1Link  = $h1 ? route('public.elearning.show', $h1->slug) : route('public.elearning.katalog', ['level' => 'menengah']);
+          $card1Link  = $h1 ? route('public.elearning.show', $h1->slug) : route('public.elearning.katalog', ['category' => 'Menengah']);
 
           $card2Thumb = !empty($h2?->thumbnail_url) ? $h2->thumbnail_url : asset('images/e-learning/bisnis-studio.jpg');
           $card2Level = !empty($h2?->level) ? strtoupper($h2->level) : 'MAHIR';
           $card2Title = !empty($h2?->judul) ? $h2->judul : 'Bisnis Studio & Keuangan';
-          $card2Link  = $h2 ? route('public.elearning.show', $h2->slug) : route('public.elearning.katalog', ['level' => 'mahir']);
+          $card2Link  = $h2 ? route('public.elearning.show', $h2->slug) : route('public.elearning.katalog', ['category' => 'Mahir']);
         @endphp
 
         <!-- Floating Card 1 (Top-Left Mini Course Card) -->
-        <a href="{{ $card0Link }}" class="hidden lg:block absolute -left-4 xl:-left-8 top-6 w-52 bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700/80 overflow-hidden z-20 transform -rotate-6 animate-float-1 group hover:scale-105 hover:shadow-2xl transition-all duration-300">
-          <div class="aspect-[16/10] bg-gray-100 overflow-hidden">
-            <img src="{{ $card0Thumb }}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500" alt="{{ $card0Title }}" />
+        @if($isHoldPhotographer)
+          <div @click="openPhotographerHoldModal('mengakses materi E-Learning')" class="hidden lg:block absolute -left-4 xl:-left-8 top-6 w-52 bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700/80 overflow-hidden z-20 transform -rotate-6 animate-float-1 group hover:scale-105 hover:shadow-2xl transition-all duration-300 cursor-pointer text-left">
+            <div class="aspect-[16/10] bg-gray-100 overflow-hidden">
+              <img src="{{ $card0Thumb }}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500" alt="{{ $card0Title }}" />
+            </div>
+            <div class="p-3.5 space-y-1 text-left">
+              <span class="px-2 py-0.5 bg-amber-400 text-gray-900 font-black text-[9px] rounded-md uppercase">{{ $card0Level }}</span>
+              <h4 class="font-bold text-xs text-gray-900 dark:text-white truncate group-hover:text-amber-500 transition-colors">{{ $card0Title }}</h4>
+            </div>
           </div>
-          <div class="p-3.5 space-y-1 text-left">
-            <span class="px-2 py-0.5 bg-amber-400 text-gray-900 font-black text-[9px] rounded-md uppercase">{{ $card0Level }}</span>
-            <h4 class="font-bold text-xs text-gray-900 dark:text-white truncate group-hover:text-amber-500 transition-colors">{{ $card0Title }}</h4>
+        @elseif(auth()->check())
+          <a href="{{ $card0Link }}" class="hidden lg:block absolute -left-4 xl:-left-8 top-6 w-52 bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700/80 overflow-hidden z-20 transform -rotate-6 animate-float-1 group hover:scale-105 hover:shadow-2xl transition-all duration-300">
+            <div class="aspect-[16/10] bg-gray-100 overflow-hidden">
+              <img src="{{ $card0Thumb }}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500" alt="{{ $card0Title }}" />
+            </div>
+            <div class="p-3.5 space-y-1 text-left">
+              <span class="px-2 py-0.5 bg-amber-400 text-gray-900 font-black text-[9px] rounded-md uppercase">{{ $card0Level }}</span>
+              <h4 class="font-bold text-xs text-gray-900 dark:text-white truncate group-hover:text-amber-500 transition-colors">{{ $card0Title }}</h4>
+            </div>
+          </a>
+        @else
+          <div @click="openGuestLoginModal('{{ $card0Link }}', '{{ addslashes($card0Title) }}')" class="hidden lg:block absolute -left-4 xl:-left-8 top-6 w-52 bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700/80 overflow-hidden z-20 transform -rotate-6 animate-float-1 group hover:scale-105 hover:shadow-2xl transition-all duration-300 cursor-pointer text-left">
+            <div class="aspect-[16/10] bg-gray-100 overflow-hidden">
+              <img src="{{ $card0Thumb }}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500" alt="{{ $card0Title }}" />
+            </div>
+            <div class="p-3.5 space-y-1 text-left">
+              <span class="px-2 py-0.5 bg-amber-400 text-gray-900 font-black text-[9px] rounded-md uppercase">{{ $card0Level }}</span>
+              <h4 class="font-bold text-xs text-gray-900 dark:text-white truncate group-hover:text-amber-500 transition-colors">{{ $card0Title }}</h4>
+            </div>
           </div>
-        </a>
+        @endif
 
         <!-- Floating Card 2 (Bottom-Left Course Overview Card) -->
         <div class="hidden lg:block absolute -left-8 xl:-left-12 bottom-4 w-56 bg-white dark:bg-gray-800 p-4 rounded-2xl shadow-xl border border-gray-200/80 dark:border-gray-700/80 space-y-2.5 z-20 text-left transform -rotate-3 animate-float-2">
@@ -141,26 +163,70 @@
         </div>
 
         <!-- Floating Card 3 (Top-Right Mini Course Card) -->
-        <a href="{{ $card1Link }}" class="hidden lg:block absolute -right-4 xl:-right-8 top-4 w-52 bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700/80 overflow-hidden z-20 transform rotate-6 animate-float-3 group hover:scale-105 hover:shadow-2xl transition-all duration-300">
-          <div class="aspect-[16/10] bg-gray-100 overflow-hidden">
-            <img src="{{ $card1Thumb }}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500" alt="{{ $card1Title }}" />
+        @if($isHoldPhotographer)
+          <div @click="openPhotographerHoldModal('mengakses materi E-Learning')" class="hidden lg:block absolute -right-4 xl:-right-8 top-4 w-52 bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700/80 overflow-hidden z-20 transform rotate-6 animate-float-3 group hover:scale-105 hover:shadow-2xl transition-all duration-300 cursor-pointer text-left">
+            <div class="aspect-[16/10] bg-gray-100 overflow-hidden">
+              <img src="{{ $card1Thumb }}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500" alt="{{ $card1Title }}" />
+            </div>
+            <div class="p-3.5 space-y-1 text-left">
+              <span class="px-2 py-0.5 bg-amber-400 text-gray-900 font-black text-[9px] rounded-md uppercase">{{ $card1Level }}</span>
+              <h4 class="font-bold text-xs text-gray-900 dark:text-white truncate group-hover:text-amber-500 transition-colors">{{ $card1Title }}</h4>
+            </div>
           </div>
-          <div class="p-3.5 space-y-1 text-left">
-            <span class="px-2 py-0.5 bg-amber-400 text-gray-900 font-black text-[9px] rounded-md uppercase">{{ $card1Level }}</span>
-            <h4 class="font-bold text-xs text-gray-900 dark:text-white truncate group-hover:text-amber-500 transition-colors">{{ $card1Title }}</h4>
+        @elseif(auth()->check())
+          <a href="{{ $card1Link }}" class="hidden lg:block absolute -right-4 xl:-right-8 top-4 w-52 bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700/80 overflow-hidden z-20 transform rotate-6 animate-float-3 group hover:scale-105 hover:shadow-2xl transition-all duration-300">
+            <div class="aspect-[16/10] bg-gray-100 overflow-hidden">
+              <img src="{{ $card1Thumb }}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500" alt="{{ $card1Title }}" />
+            </div>
+            <div class="p-3.5 space-y-1 text-left">
+              <span class="px-2 py-0.5 bg-amber-400 text-gray-900 font-black text-[9px] rounded-md uppercase">{{ $card1Level }}</span>
+              <h4 class="font-bold text-xs text-gray-900 dark:text-white truncate group-hover:text-amber-500 transition-colors">{{ $card1Title }}</h4>
+            </div>
+          </a>
+        @else
+          <div @click="openGuestLoginModal('{{ $card1Link }}', '{{ addslashes($card1Title) }}')" class="hidden lg:block absolute -right-4 xl:-right-8 top-4 w-52 bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700/80 overflow-hidden z-20 transform rotate-6 animate-float-3 group hover:scale-105 hover:shadow-2xl transition-all duration-300 cursor-pointer text-left">
+            <div class="aspect-[16/10] bg-gray-100 overflow-hidden">
+              <img src="{{ $card1Thumb }}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500" alt="{{ $card1Title }}" />
+            </div>
+            <div class="p-3.5 space-y-1 text-left">
+              <span class="px-2 py-0.5 bg-amber-400 text-gray-900 font-black text-[9px] rounded-md uppercase">{{ $card1Level }}</span>
+              <h4 class="font-bold text-xs text-gray-900 dark:text-white truncate group-hover:text-amber-500 transition-colors">{{ $card1Title }}</h4>
+            </div>
           </div>
-        </a>
+        @endif
 
         <!-- Floating Card 4 (Bottom-Right Mini Course Card) -->
-        <a href="{{ $card2Link }}" class="hidden lg:block absolute -right-8 xl:-right-12 bottom-6 w-56 bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700/80 overflow-hidden z-20 transform -rotate-3 animate-float-1 group hover:scale-105 hover:shadow-2xl transition-all duration-300">
-          <div class="aspect-[16/10] bg-gray-100 overflow-hidden">
-            <img src="{{ $card2Thumb }}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500" alt="{{ $card2Title }}" />
+        @if($isHoldPhotographer)
+          <div @click="openPhotographerHoldModal('mengakses materi E-Learning')" class="hidden lg:block absolute -right-8 xl:-right-12 bottom-6 w-56 bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700/80 overflow-hidden z-20 transform -rotate-3 animate-float-1 group hover:scale-105 hover:shadow-2xl transition-all duration-300 cursor-pointer text-left">
+            <div class="aspect-[16/10] bg-gray-100 overflow-hidden">
+              <img src="{{ $card2Thumb }}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500" alt="{{ $card2Title }}" />
+            </div>
+            <div class="p-3.5 space-y-1 text-left">
+              <span class="px-2 py-0.5 bg-amber-400 text-gray-900 font-black text-[9px] rounded-md uppercase">{{ $card2Level }}</span>
+              <h4 class="font-bold text-xs text-gray-900 dark:text-white truncate group-hover:text-amber-500 transition-colors">{{ $card2Title }}</h4>
+            </div>
           </div>
-          <div class="p-3.5 space-y-1 text-left">
-            <span class="px-2 py-0.5 bg-amber-400 text-gray-900 font-black text-[9px] rounded-md uppercase">{{ $card2Level }}</span>
-            <h4 class="font-bold text-xs text-gray-900 dark:text-white truncate group-hover:text-amber-500 transition-colors">{{ $card2Title }}</h4>
+        @elseif(auth()->check())
+          <a href="{{ $card2Link }}" class="hidden lg:block absolute -right-8 xl:-right-12 bottom-6 w-56 bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700/80 overflow-hidden z-20 transform -rotate-3 animate-float-1 group hover:scale-105 hover:shadow-2xl transition-all duration-300">
+            <div class="aspect-[16/10] bg-gray-100 overflow-hidden">
+              <img src="{{ $card2Thumb }}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500" alt="{{ $card2Title }}" />
+            </div>
+            <div class="p-3.5 space-y-1 text-left">
+              <span class="px-2 py-0.5 bg-amber-400 text-gray-900 font-black text-[9px] rounded-md uppercase">{{ $card2Level }}</span>
+              <h4 class="font-bold text-xs text-gray-900 dark:text-white truncate group-hover:text-amber-500 transition-colors">{{ $card2Title }}</h4>
+            </div>
+          </a>
+        @else
+          <div @click="openGuestLoginModal('{{ $card2Link }}', '{{ addslashes($card2Title) }}')" class="hidden lg:block absolute -right-8 xl:-right-12 bottom-6 w-56 bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700/80 overflow-hidden z-20 transform -rotate-3 animate-float-1 group hover:scale-105 hover:shadow-2xl transition-all duration-300 cursor-pointer text-left">
+            <div class="aspect-[16/10] bg-gray-100 overflow-hidden">
+              <img src="{{ $card2Thumb }}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500" alt="{{ $card2Title }}" />
+            </div>
+            <div class="p-3.5 space-y-1 text-left">
+              <span class="px-2 py-0.5 bg-amber-400 text-gray-900 font-black text-[9px] rounded-md uppercase">{{ $card2Level }}</span>
+              <h4 class="font-bold text-xs text-gray-900 dark:text-white truncate group-hover:text-amber-500 transition-colors">{{ $card2Title }}</h4>
+            </div>
           </div>
-        </a>
+        @endif
 
       </div>
 
@@ -454,18 +520,11 @@
               <span>Lihat Lebih Banyak Modul</span>
               <svg class="w-4 h-4 transition-transform group-hover:translate-x-1.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"></path></svg>
             </button>
-          @elseif(auth()->check())
+          @else
             <a href="{{ route('public.elearning.katalog') }}" class="inline-flex items-center justify-center gap-2.5 px-9 py-4 bg-amber-400 hover:bg-amber-500 text-gray-900 font-extrabold text-sm rounded-2xl shadow-md hover:shadow-xl transition duration-300 transform hover:-translate-y-0.5 group">
               <span>Lihat Lebih Banyak Modul</span>
               <svg class="w-4 h-4 transition-transform group-hover:translate-x-1.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"></path></svg>
             </a>
-          @else
-            <button type="button" 
-                    @click="openGuestLoginModal('{{ route('public.elearning.katalog') }}', 'Katalog Modul Edukasi')"
-                    class="inline-flex items-center justify-center gap-2.5 px-9 py-4 bg-amber-400 hover:bg-amber-500 text-gray-900 font-extrabold text-sm rounded-2xl shadow-md hover:shadow-xl transition duration-300 transform hover:-translate-y-0.5 group cursor-pointer">
-              <span>Lihat Lebih Banyak Modul</span>
-              <svg class="w-4 h-4 transition-transform group-hover:translate-x-1.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"></path></svg>
-            </button>
           @endif
         </div>
       @endif

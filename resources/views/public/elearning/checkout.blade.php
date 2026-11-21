@@ -38,10 +38,10 @@
               </h3>
               <div class="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400 pt-0.5">
                 <span>{{ $course->modules->count() }} Modul</span>
-                <span>•</span>
+                <span>|</span>
                 <span>{{ $course->modules->flatMap->lessons->count() }} Materi</span>
                 @if($course->level)
-                  <span>•</span>
+                  <span>|</span>
                   <span class="capitalize">{{ $course->level }}</span>
                 @endif
               </div>

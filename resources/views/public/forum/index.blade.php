@@ -378,7 +378,7 @@
 
                   <h4 class="font-extrabold text-xs sm:text-sm text-gray-900 dark:text-white line-clamp-1">{{ $post->user->nama ?? ($post->user->email ?? 'Pengguna') }}</h4>
 
-                  <p class="text-[10px] text-gray-400 font-medium mt-0.5">{{ $post->created_at->format('Y-m-d') }} • {{ $post->created_at->format('H:i') }}</p>
+                  <p class="text-[10px] text-gray-400 font-medium mt-0.5">{{ $post->created_at->translatedFormat('d M Y, H:i') }} WIB</p>
 
                 </div>
 
@@ -622,7 +622,7 @@
                       </div>
                       <div class="px-2.5 py-2 flex items-center justify-between gap-2 bg-white dark:bg-gray-800 border-t border-gray-100 dark:border-gray-700/80">
                         <span class="text-[11px] font-bold text-gray-700 dark:text-gray-300 truncate"
-                              x-text="'Foto ' + (index + 1) + ' • ' + p.size"></span>
+                              x-text="'Foto ' + (index + 1) + ' | ' + p.size"></span>
                         <button type="button"
                                 @click.stop="removePhoto(index)"
                                 class="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline shrink-0 cursor-pointer">
@@ -1014,7 +1014,7 @@ function forumSectionApp() {
 
       this.forumLightboxUrl = item.url;
 
-      this.forumLightboxCaption = (item.name || ('Foto ' + (this.forumLightboxIdx + 1))) + ' • Foto ' + (this.forumLightboxIdx + 1) + ' dari ' + this.forumLightboxItems.length;
+      this.forumLightboxCaption = (item.name || ('Foto ' + (this.forumLightboxIdx + 1))) + ' | Foto ' + (this.forumLightboxIdx + 1) + ' dari ' + this.forumLightboxItems.length;
 
     },
 

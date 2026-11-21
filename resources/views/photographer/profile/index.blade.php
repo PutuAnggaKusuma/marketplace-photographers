@@ -611,7 +611,7 @@
         
         <div x-show="imagePreviewTitle" class="px-4 py-1.5 rounded-full bg-black/60 text-white/90 text-xs font-semibold backdrop-blur-sm border border-white/10 flex items-center gap-2">
           <span x-text="imagePreviewTitle"></span>
-          <span class="text-white/40">•</span>
+          <span class="text-white/40">|</span>
           <span class="text-white/60 text-[11px]">Tekan Esc atau klik di luar untuk menutup</span>
         </div>
       </div>

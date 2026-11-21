@@ -150,9 +150,9 @@
                   <div class="space-y-2">
                     <div class="flex items-center gap-2 text-[11px] text-gray-500 dark:text-gray-400 font-medium">
                       <span>{{ ucfirst($course->level ?? 'Pemula') }}</span>
-                      <span>•</span>
+                      <span>|</span>
                       <span>{{ $course->durasi ?? '1 Jam' }}</span>
-                      <span>•</span>
+                      <span>|</span>
                       <span>{{ $course->lessons_count ?? $course->lessons->count() }} Materi</span>
                     </div>
 
@@ -434,7 +434,7 @@
            class="max-w-full max-h-[80vh] object-contain rounded-2xl shadow-2xl select-none border border-white/10">
       <div class="px-4 py-1.5 rounded-full bg-black/60 text-white/90 text-xs font-semibold backdrop-blur-sm border border-white/10 flex items-center gap-2">
         <span x-text="lightboxTitle"></span>
-        <span class="text-white/40">•</span>
+        <span class="text-white/40">|</span>
         <span class="text-white/60 text-[11px]">Tekan Esc untuk menutup</span>
       </div>
     </div>
