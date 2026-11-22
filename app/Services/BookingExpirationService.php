@@ -98,7 +98,7 @@ class BookingExpirationService
             $deadline = Carbon::parse($contract->expired_at);
             if ($deadline->lte($now)) {
                 $isExpired = true;
-                $reason = 'Batas waktu pembayaran telah berakhir';
+                $reason = 'Batas waktu pembayaran telah kadaluarsa';
             }
         }
 

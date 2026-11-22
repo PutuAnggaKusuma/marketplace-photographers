@@ -395,6 +395,10 @@ class ElearningController extends Controller
             $mediaPath = $request->file('media_file')->store('elearning_media', 'public');
             $mediaType = 'upload';
         } elseif ($request->media_url) {
+            if ($lesson->media_path && Storage::disk('public')->exists($lesson->media_path)) {
+                Storage::disk('public')->delete($lesson->media_path);
+            }
+            $mediaPath = null;
             if (str_contains($request->media_url, 'youtube.com') || str_contains($request->media_url, 'youtu.be')) {
                 $mediaType = 'youtube';
             } else {

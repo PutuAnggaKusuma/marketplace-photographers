@@ -450,6 +450,14 @@ class PhotographerVerificationController extends Controller
 
         $user = $photographer->user;
 
+        $hasPaidHistory = Contract::where('id_photographer', $photographer->id)->where('status_payout', 'paid')->exists();
+        $hasElearning = $user ? \App\Models\ElearningTransaction::where('id_user', $user->id)->exists() : false;
+        $hasContest = $user ? \App\Models\ContestRegistration::where('id_user', $user->id)->exists() : false;
+
+        if ($hasPaidHistory || $hasElearning || $hasContest) {
+            return redirect()->back()->with('error', "Fotografer '{$photographer->nama}' tidak dapat dihapus karena memiliki riwayat transaksi finansial yang sah (payout sesi foto, kursus e-learning, atau pendaftaran lomba). Anda dapat menggunakan fitur 'Cabut Etalase' atau 'Bekukan Akun' untuk menonaktifkannya demi kepatuhan audit keuangan.");
+        }
+
         // Simpan alasan sebelum soft delete
         $photographer->update([
             'kategori_penghapusan' => $request->kategori_penghapusan,
