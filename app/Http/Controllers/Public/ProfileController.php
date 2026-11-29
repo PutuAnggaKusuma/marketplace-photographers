@@ -20,6 +20,8 @@ use App\Models\ForumPost;
 
 use App\Models\Testimonial;
 
+use App\Rules\UniquePhoneNumber;
+
 use Illuminate\Http\Request;
 
 use Illuminate\Support\Facades\Auth;
@@ -108,7 +110,7 @@ class ProfileController extends Controller
 
             'foto_sampul_file' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:20480',
 
-            'nomor_telepon' => 'nullable|string|max:20',
+            'nomor_telepon' => ['nullable', 'string', 'regex:/^[0-9+\-\s()]+$/', 'min:9', 'max:20', new UniquePhoneNumber($user->id)],
 
             'link_sosmed' => 'nullable|string|max:255',
 
@@ -137,6 +139,12 @@ class ProfileController extends Controller
             'email.required' => 'Alamat email wajib diisi.',
 
             'email.unique' => 'Alamat email sudah digunakan oleh pengguna lain.',
+
+            'nomor_telepon.regex' => 'Format nomor WhatsApp tidak valid.',
+
+            'nomor_telepon.min' => 'Nomor WhatsApp minimal 9 digit.',
+
+            'nomor_telepon.max' => 'Nomor WhatsApp maksimal 20 digit.',
 
             'foto.url' => 'Format URL foto avatar tidak valid.',
 

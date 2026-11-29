@@ -14,6 +14,10 @@ return new class extends Migration
             $table->string('nama_layanan', 100)->nullable();
             $table->string('tarif_harga', 100)->nullable();
             $table->text('deskripsi_layanan')->nullable();
+            $table->boolean('spare_time_enabled')->default(false);
+            $table->unsignedSmallInteger('spare_before_minutes')->default(0);
+            $table->unsignedSmallInteger('spare_after_minutes')->default(0);
+            $table->boolean('allow_same_location_bypass')->default(false);
             $table->timestamps();
             $table->softDeletes();
         });

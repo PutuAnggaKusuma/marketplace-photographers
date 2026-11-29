@@ -22,7 +22,7 @@ class PhotographerController extends Controller
     public function index(Request $request)
     {
         // Pure dynamic database categories with photos and descriptions
-        $categories = Category::all();
+        $categories = Category::popularOrdered();
         
         // Top 4 fotografer pilihan bulan ini berdasarkan performa sesi & ulasan (dengan fallback rating/ulasan/sesi)
         $featuredPhotographers = RolePhotographer::featuredThisMonth()->with([
@@ -70,7 +70,7 @@ class PhotographerController extends Controller
      */
     public function katalog(Request $request)
     {
-        $categories = Category::all();
+        $categories = Category::popularOrdered();
         $provinces = Province::orderBy('name', 'asc')->get();
 
         $selectedProvince = $request->input('province');

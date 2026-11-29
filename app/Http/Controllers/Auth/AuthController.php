@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\RoleClient;
 use App\Models\RolePhotographer;
 use App\Models\User;
+use App\Rules\UniquePhoneNumber;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -107,7 +108,7 @@ class AuthController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8'],
             'role' => ['required', 'in:client,photographer'],
-            'nomor_telepon' => ['required', 'string', 'regex:/^[0-9+\-\s()]+$/', 'min:9', 'max:20'],
+            'nomor_telepon' => ['required', 'string', 'regex:/^[0-9+\-\s()]+$/', 'min:9', 'max:20', new UniquePhoneNumber()],
         ], [
             'nama.required' => 'Nama lengkap wajib diisi.',
             'email.required' => 'Alamat email wajib diisi.',

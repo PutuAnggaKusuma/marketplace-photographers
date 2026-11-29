@@ -11,6 +11,7 @@ return new class extends Migration
         Schema::create('photographer_portofolios', function (Blueprint $table) {
             $table->id();
             $table->foreignId('id_photographer')->nullable()->constrained('role_photographers')->onDelete('cascade');
+            $table->foreignId('id_kategori')->nullable()->constrained('categories')->nullOnDelete();
             $table->string('judul', 100)->nullable();
             $table->text('deskripsi')->nullable();
             $table->timestamps();

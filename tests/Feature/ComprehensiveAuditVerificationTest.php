@@ -367,4 +367,68 @@ class ComprehensiveAuditVerificationTest extends TestCase
         $ids = $res->viewData('photographers')->pluck('id')->all();
         $this->assertNotContains($photographer->id, $ids);
     }
+
+    public function test_categories_popular_ordered_ranks_by_bookings_then_photographers(): void
+    {
+        $catLess = Category::create([
+            'nama_kategori' => 'Cat Less ' . uniqid(),
+            'slug' => 'cat-less-' . uniqid(),
+        ]);
+        $catMore = Category::create([
+            'nama_kategori' => 'Cat More ' . uniqid(),
+            'slug' => 'cat-more-' . uniqid(),
+        ]);
+
+        [, $photoMore] = $this->makeVerifiedPhotographer();
+        $photoMore->categories()->sync([$catMore->id]);
+
+        [, $client] = $this->makeClient();
+        [$contract] = $this->makeDraftContract($client, $photoMore);
+        $contract->update(['status_contract' => 'active']);
+
+        $ordered = Category::popularOrdered();
+        $posMore = $ordered->search(fn($c) => $c->id === $catMore->id);
+        $posLess = $ordered->search(fn($c) => $c->id === $catLess->id);
+
+        $this->assertNotFalse($posMore);
+        $this->assertNotFalse($posLess);
+        $this->assertLessThan($posLess, $posMore);
+    }
+
+    public function test_phone_number_must_be_unique_across_all_roles(): void
+    {
+        $clientPhone = '0819' . random_int(10000000, 99999999);
+        [, $client] = $this->makeClient();
+        $client->update(['nomor_telepon' => $clientPhone]);
+
+        // 1. Register photographer using same phone in +62 format must fail
+        $plus62 = '+62 ' . substr($clientPhone, 1);
+        $regRes = $this->post('/register', [
+            'nama' => 'Foto Duplikat',
+            'email' => 'dup_phone_' . uniqid() . '@example.test',
+            'password' => 'Password123!',
+            'role' => 'photographer',
+            'nomor_telepon' => $plus62,
+        ]);
+        $regRes->assertSessionHasErrors(['nomor_telepon']);
+
+        // 2. Profile update using another user's phone must fail, using own phone must pass
+        [$photoUser, $photographer] = $this->makeVerifiedPhotographer();
+        $ownPhone = '0821' . random_int(10000000, 99999999);
+        $photographer->update(['nomor_telepon' => $ownPhone]);
+
+        $updFail = $this->actingAs($photoUser)->post(route('profile.update'), [
+            'nama' => $photoUser->nama,
+            'email' => $photoUser->email,
+            'nomor_telepon' => $clientPhone,
+        ]);
+        $updFail->assertSessionHasErrors(['nomor_telepon']);
+
+        $updOk = $this->actingAs($photoUser)->post(route('profile.update'), [
+            'nama' => $photoUser->nama,
+            'email' => $photoUser->email,
+            'nomor_telepon' => $ownPhone,
+        ]);
+        $updOk->assertSessionHasNoErrors();
+    }
 }

@@ -15,10 +15,11 @@ return new class extends Migration
             $table->foreignId('id_registration')->nullable()->constrained('contest_registrations')->nullOnDelete();
             $table->string('judul_karya', 255);
             $table->text('deskripsi_karya')->nullable();
-            $table->string('image_url', 255);
-            $table->string('media_link', 255)->nullable();
-            $table->enum('status_submission', ['pending', 'verified', 'winner_1', 'winner_2', 'winner_3', 'rejected'])->default('verified');
+            $table->string('image_url', 255)->nullable();
+            $table->text('media_link')->nullable();
+            $table->enum('status_submission', ['pending', 'verified', 'winner_1', 'winner_2', 'winner_3', 'rejected', 'disqualified'])->default('verified');
             $table->text('catatan_juri')->nullable();
+            $table->text('disqualification_reason')->nullable();
             $table->timestamps();
             $table->softDeletes();
         });

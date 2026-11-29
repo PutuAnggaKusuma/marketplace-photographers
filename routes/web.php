@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Route;
 */
 Route::get('/', function () {
     $testimonials = \App\Models\Testimonial::where('is_hidden', false)->with(['client.user', 'photographer'])->latest()->take(10)->get();
-    $categories = \App\Models\Category::all();
+    $categories = \App\Models\Category::popularOrdered();
     $featuredPhotographers = \App\Models\RolePhotographer::featuredThisMonth()->with([
         'user', 'province', 'city', 'categories', 'services', 'portfolios.medias',
         'testimonials' => fn($q) => $q->where('is_hidden', false),

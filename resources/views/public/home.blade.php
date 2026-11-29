@@ -172,7 +172,7 @@
           <img src="{{ $cat->icon_url }}" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500" alt="{{ $cat->nama_kategori }}" />
           
           <div class="relative z-20 space-y-2.5">
-            @if($index === 0)
+            @if($index === 0 && (($cat->bookings_count ?? 0) > 0 || ($cat->published_photographers_count ?? 0) > 0))
               <span class="px-3 py-1 bg-amber-400 text-gray-900 text-[10px] font-black rounded-md inline-block uppercase tracking-wider">POPULER #1</span>
             @endif
             <h3 class="text-xl font-extrabold text-white leading-snug">{{ $cat->nama_kategori }}</h3>

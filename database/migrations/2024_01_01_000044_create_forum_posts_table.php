@@ -15,6 +15,7 @@ return new class extends Migration
             $table->text('deskripsi')->nullable();
             $table->string('kategori', 50)->default('lainnya');
             $table->unsignedBigInteger('views')->default(0);
+            $table->unsignedBigInteger('likes')->default(0);
             $table->timestamps();
             $table->softDeletes();
         });

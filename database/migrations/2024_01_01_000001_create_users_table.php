@@ -13,12 +13,16 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('nama', 100)->nullable();
+            $table->string('nama', 255)->nullable();
             $table->string('email', 100)->unique();
             $table->timestamp('email_verified_at')->nullable();
+            $table->timestamp('activation_requested_at')->nullable();
+            $table->text('activation_request_note')->nullable();
             $table->string('password');
             $table->enum('role', ['super_admin', 'admin', 'client', 'photographer'])->default('client');
             $table->boolean('is_protected')->default(false);
+            $table->boolean('is_suspended')->default(false);
+            $table->string('suspension_reason')->nullable();
             $table->timestamp('last_seen_at')->nullable();
             $table->rememberToken();
             $table->timestamps();

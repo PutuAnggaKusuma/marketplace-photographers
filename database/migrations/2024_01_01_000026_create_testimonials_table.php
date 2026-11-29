@@ -13,7 +13,7 @@ return new class extends Migration
             $table->foreignId('id_client')->nullable()->constrained('role_clients')->onDelete('cascade');
             $table->foreignId('id_photographer')->nullable()->constrained('role_photographers')->onDelete('cascade');
             $table->foreignId('id_contract')->nullable()->constrained('contracts')->onDelete('cascade');
-            $table->string('deskripsi_review', 255)->nullable();
+            $table->text('deskripsi_review')->nullable();
             $table->tinyInteger('rating')->nullable();
             $table->boolean('is_hidden')->default(false);
             $table->timestamps();

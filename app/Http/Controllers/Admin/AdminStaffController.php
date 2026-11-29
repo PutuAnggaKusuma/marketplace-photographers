@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\RoleAdmin;
 use App\Models\User;
+use App\Rules\UniquePhoneNumber;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -102,7 +103,7 @@ class AdminStaffController extends Controller
         $validated = $request->validate([
             'nama' => 'required|string|min:3|max:255',
             'email' => 'required|email|max:255|unique:users,email',
-            'no_hp' => 'nullable|string|max:20',
+            'no_hp' => ['nullable', 'string', 'regex:/^[0-9+\-\s()]+$/', 'min:9', 'max:20', new UniquePhoneNumber()],
             'password' => 'required|string|min:8',
         ], [
             'nama.required' => 'Nama lengkap admin wajib diisi.',
@@ -185,7 +186,7 @@ class AdminStaffController extends Controller
         $validated = $request->validate([
             'nama' => 'required|string|min:3|max:255',
             'email' => 'required|email|max:255|unique:users,email,' . $user->id,
-            'no_hp' => 'nullable|string|max:20',
+            'no_hp' => ['nullable', 'string', 'regex:/^[0-9+\-\s()]+$/', 'min:9', 'max:20', new UniquePhoneNumber($user->id)],
             'password' => 'nullable|string|min:8',
         ], [
             'nama.required' => 'Nama lengkap admin wajib diisi.',

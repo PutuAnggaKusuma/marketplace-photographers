@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('jumlah_dp', 100)->nullable();
             $table->decimal('fee_marketplace', 12, 2)->default(0.00);
             $table->decimal('payout_amount', 12, 2)->default(0.00);
-            $table->enum('status_payout', ['holding', 'ready', 'paid', 'refunded'])->default('holding');
+            $table->enum('status_payout', ['holding', 'ready', 'paid', 'refunded'])->nullable()->default(null);
             $table->timestamp('payout_at')->nullable();
             $table->timestamp('payout_requested_at')->nullable();
             $table->text('payout_notes')->nullable();

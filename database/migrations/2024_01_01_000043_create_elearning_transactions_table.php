@@ -15,6 +15,7 @@ return new class extends Migration
             $table->string('invoice_code', 100)->unique();
             $table->decimal('nominal', 12, 2)->default(0.00);
             $table->enum('payment_method', ['qris', 'bank', 'ewallet'])->default('qris');
+            $table->string('bukti_transfer', 255)->nullable();
             $table->enum('payment_status', ['pending', 'completed', 'failed'])->default('completed');
             $table->timestamp('paid_at')->nullable();
             $table->timestamps();

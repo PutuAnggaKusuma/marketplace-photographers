@@ -19,9 +19,11 @@ return new class extends Migration
             $table->string('judul_penawaran');
             $table->text('deskripsi')->nullable();
             $table->date('booking_date')->nullable();
+            $table->date('booking_end_date')->nullable();
             $table->time('booking_time')->nullable();
+            $table->time('jam_selesai')->nullable();
             $table->integer('durasi_jam')->default(2);
-            $table->string('lokasi')->nullable();
+            $table->string('lokasi', 500)->nullable();
             $table->decimal('harga', 14, 2);
             $table->enum('status', ['pending', 'accepted', 'rejected', 'expired'])->default('pending');
             $table->foreignId('id_contract')->nullable()->constrained('contracts')->nullOnDelete();

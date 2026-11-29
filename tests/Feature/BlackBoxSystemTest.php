@@ -68,7 +68,7 @@ class BlackBoxSystemTest extends TestCase
         $goodReg = $this->post('/register', [
             'nama' => 'Client BlackBox',
             'role' => 'client',
-            'nomor_telepon' => '081234567890',
+            'nomor_telepon' => '0819' . random_int(10000000, 99999999),
             'email' => $email,
             'password' => 'Password123!',
         ]);

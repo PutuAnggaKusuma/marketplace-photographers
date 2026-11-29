@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('role_clients', function (Blueprint $table) {
             $table->id();
             $table->foreignId('id_user')->nullable()->constrained('users')->onDelete('cascade');
-            $table->string('nama', 100)->nullable();
+            $table->string('nama', 255)->nullable();
             $table->string('nomor_telepon', 20)->nullable();
             $table->text('alamat')->nullable();
             $table->string('foto', 100)->nullable();

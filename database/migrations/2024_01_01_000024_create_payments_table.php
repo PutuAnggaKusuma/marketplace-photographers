@@ -14,8 +14,8 @@ return new class extends Migration
             $table->string('payment_amount', 100)->nullable();
             $table->enum('payment_status', ['pending', 'completed', 'failed'])->nullable();
             $table->enum('contract_payment_type', ['dp', 'full'])->nullable();
-            $table->string('payment_link', 100)->nullable();
-            $table->string('bukti_transfer', 100)->nullable();
+            $table->string('payment_link', 255)->nullable();
+            $table->string('bukti_transfer', 255)->nullable();
             $table->enum('payment_type', ['payment gateway', 'transfer'])->nullable();
             $table->string('external_id', 255)->nullable();
             $table->timestamps();

@@ -11,9 +11,9 @@ return new class extends Migration
         Schema::create('role_photographers', function (Blueprint $table) {
             $table->id();
             $table->foreignId('id_user')->nullable()->constrained('users')->onDelete('cascade');
-            $table->string('nama', 100)->nullable();
+            $table->string('nama', 255)->nullable();
             $table->string('nomor_telepon', 20)->nullable();
-            $table->string('link_sosmed', 100)->nullable();
+            $table->string('link_sosmed', 255)->nullable();
             $table->string('foto', 100)->nullable();
             $table->string('foto_sampul', 255)->nullable();
             $table->text('alamat')->nullable();
@@ -24,6 +24,15 @@ return new class extends Migration
             $table->string('nomor_rekening', 50)->nullable();
             $table->string('atas_nama_rekening', 100)->nullable();
             $table->boolean('is_verified')->default(false);
+            $table->enum('status_verifikasi', ['menunggu', 'terverifikasi', 'ditolak'])->default('menunggu');
+            $table->text('catatan_penolakan')->nullable();
+            $table->enum('status_etalase', ['belum_diajukan', 'menunggu', 'disetujui', 'ditolak'])->default('belum_diajukan');
+            $table->text('catatan_penolakan_etalase')->nullable();
+            $table->boolean('jadwal_dikonfirmasi')->default(false);
+            $table->timestamp('etalase_diajukan_at')->nullable();
+            $table->timestamp('etalase_disetujui_at')->nullable();
+            $table->string('kategori_penghapusan')->nullable();
+            $table->text('alasan_penghapusan')->nullable();
             $table->boolean('is_onboarded')->default(false);
             $table->timestamps();
             $table->softDeletes();

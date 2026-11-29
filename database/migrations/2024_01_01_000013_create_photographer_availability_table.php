@@ -15,7 +15,7 @@ return new class extends Migration
             $table->time('jam_mulai')->nullable();
             $table->time('jam_selesai')->nullable();
             $table->enum('status', ['blocked'])->default('blocked');
-            $table->string('keterangan', 255)->nullable();
+            $table->text('keterangan')->nullable();
             $table->timestamps();
             $table->softDeletes();
         });
