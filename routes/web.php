@@ -82,17 +82,18 @@ Route::get('/elearning/{slug}', [\App\Http\Controllers\Public\ElearningControlle
 Route::get('/elearning/{slug}/certificate', [\App\Http\Controllers\Public\ElearningController::class, 'certificate'])->name('public.elearning.certificate')->middleware(['auth', 'photographer.verified']);
 Route::get('/elearning/{slug}/checkout', [\App\Http\Controllers\Public\ElearningController::class, 'checkout'])->name('public.elearning.checkout')->middleware('photographer.verified');
 Route::post('/elearning/{slug}/checkout', [\App\Http\Controllers\Public\ElearningController::class, 'processCheckout'])->name('public.elearning.checkout.process')->middleware('photographer.verified');
-Route::post('/elearning/{id}/toggle-progress', [\App\Http\Controllers\Public\ElearningController::class, 'toggleProgress'])->name('public.elearning.toggle-progress')->middleware(['auth', 'photographer.verified']);
 Route::post('/elearning/lesson/{id}/toggle', [\App\Http\Controllers\Public\ElearningController::class, 'toggleLessonProgress'])->name('public.elearning.lesson.toggle')->middleware(['auth', 'photographer.verified']);
 
 Route::get('/forum', [\App\Http\Controllers\Public\ForumController::class, 'index'])->name('public.forum.index');
 Route::get('/forum/{id}', [\App\Http\Controllers\Public\ForumController::class, 'show'])->name('public.forum.show');
 Route::post('/forum/store', [\App\Http\Controllers\Public\ForumController::class, 'storePost'])->name('public.forum.store')->middleware(['auth', 'photographer.verified']);
 Route::post('/forum/{id}/comment', [\App\Http\Controllers\Public\ForumController::class, 'storeComment'])->name('public.forum.comment')->middleware(['auth', 'photographer.verified']);
+Route::post('/forum/{id}/like', [\App\Http\Controllers\Public\ForumController::class, 'likePost'])->name('public.forum.like')->middleware(['auth']);
 Route::post('/forum/comment/{id}/like', [\App\Http\Controllers\Public\ForumController::class, 'likeComment'])->name('public.forum.comment.like')->middleware(['auth']);
 Route::post('/forum/comment/{id}/dislike', [\App\Http\Controllers\Public\ForumController::class, 'dislikeComment'])->name('public.forum.comment.dislike')->middleware(['auth']);
 Route::post('/forum/comment/{id}/report', [\App\Http\Controllers\Public\ForumController::class, 'reportComment'])->name('public.forum.comment.report')->middleware(['auth']);
 Route::post('/forum/comment/{id}/user-delete', [\App\Http\Controllers\Public\ForumController::class, 'deleteComment'])->name('public.forum.comment.delete')->middleware(['auth']);
+Route::post('/forum/{id}/user-delete', [\App\Http\Controllers\Public\ForumController::class, 'deletePost'])->name('public.forum.post.delete')->middleware(['auth']);
 
 // Public Photo Contest Routes
 Route::get('/lomba', [\App\Http\Controllers\Public\ContestController::class, 'index'])->name('public.contests.index');
@@ -102,7 +103,13 @@ Route::post('/lomba/{id}/payment', [\App\Http\Controllers\Public\ContestControll
 Route::post('/lomba/{id}/submit', [\App\Http\Controllers\Public\ContestController::class, 'submit'])->name('public.contests.submit')->middleware(['auth', 'photographer.verified']);
 Route::get('/lomba-pengajuan/buat', [\App\Http\Controllers\Public\ContestProposalController::class, 'create'])->name('public.contests.propose.create')->middleware(['auth', 'photographer.verified']);
 Route::post('/lomba-pengajuan/simpan', [\App\Http\Controllers\Public\ContestProposalController::class, 'store'])->name('public.contests.propose.store')->middleware(['auth', 'photographer.verified']);
+Route::get('/lomba-pengajuan/{id}/edit', [\App\Http\Controllers\Public\ContestProposalController::class, 'edit'])->name('public.contests.propose.edit')->middleware(['auth', 'photographer.verified']);
+Route::post('/lomba-pengajuan/{id}/update', [\App\Http\Controllers\Public\ContestProposalController::class, 'update'])->name('public.contests.propose.update')->middleware(['auth', 'photographer.verified']);
 Route::get('/lomba-pengajuan/riwayat', [\App\Http\Controllers\Public\ContestProposalController::class, 'myProposals'])->name('public.contests.propose.history')->middleware(['auth', 'photographer.verified']);
+Route::get('/lomba-kelola/{id}', [\App\Http\Controllers\Public\ContestOrganizerController::class, 'manage'])->name('public.contests.manage')->middleware(['auth', 'photographer.verified']);
+Route::post('/lomba-kelola/peserta/{registrationId}/approve', [\App\Http\Controllers\Public\ContestOrganizerController::class, 'approveParticipant'])->name('public.contests.organizer.approve_participant')->middleware(['auth', 'photographer.verified']);
+Route::post('/lomba-kelola/peserta/{registrationId}/reject', [\App\Http\Controllers\Public\ContestOrganizerController::class, 'rejectParticipant'])->name('public.contests.organizer.reject_participant')->middleware(['auth', 'photographer.verified']);
+Route::post('/lomba-kelola/karya/{submissionId}/winner', [\App\Http\Controllers\Public\ContestOrganizerController::class, 'setWinner'])->name('public.contests.organizer.set_winner')->middleware(['auth', 'photographer.verified']);
 
 /*
 |--------------------------------------------------------------------------
@@ -123,13 +130,14 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
+Route::get('/logout', [AuthController::class, 'logout']);
 
 Route::middleware('auth')->group(function () {
     Route::get('/chat/unread-count', [\App\Http\Controllers\Public\ChatController::class, 'getUnreadCount'])->name('chat.unread-count');
     Route::post('/chat/typing', [\App\Http\Controllers\Public\ChatController::class, 'setTyping'])->name('chat.typing');
     Route::patch('/chat/messages/{id}', [\App\Http\Controllers\Public\ChatController::class, 'updateMessage'])->name('chat.message.update');
     Route::delete('/chat/messages/{id}', [\App\Http\Controllers\Public\ChatController::class, 'deleteMessage'])->name('chat.message.delete');
-    Route::post('/chat/custom-offer', [\App\Http\Controllers\Public\ChatController::class, 'storeCustomOffer'])->name('chat.custom_offer.store');
+    Route::post('/chat/custom-offer', [\App\Http\Controllers\Public\ChatController::class, 'storeCustomOffer'])->name('chat.custom_offer.store')->middleware('photographer.verified');
     Route::post('/chat/custom-offer/{id}/accept', [\App\Http\Controllers\Public\ChatController::class, 'acceptCustomOffer'])->name('chat.custom_offer.accept');
     Route::post('/chat/custom-offer/{id}/reject', [\App\Http\Controllers\Public\ChatController::class, 'rejectCustomOffer'])->name('chat.custom_offer.reject');
     Route::get('/notifications/unread', [\App\Http\Controllers\Public\NotificationController::class, 'getUnread'])->name('notifications.unread');
@@ -162,6 +170,9 @@ Route::get('/admin', fn() => redirect()->route('admin.dashboard'));
 Route::get('/photographer', fn() => redirect()->route('photographer.dashboard'));
 Route::get('/client', fn() => redirect('/'));
 
+// Midtrans Webhook Notification Handler (Public & CSRF-exempted)
+Route::post('/midtrans/webhook', [\App\Http\Controllers\Public\BookingPaymentController::class, 'handleWebhook'])->name('midtrans.webhook');
+
 /*
 |--------------------------------------------------------------------------
 | Printable Official Invoice Documents (Multi-Role: Admin, Client, Photographer)
@@ -184,6 +195,8 @@ Route::middleware(['auth', 'role:client'])->group(function () {
     Route::post('/booking/store', [BookingController::class, 'store'])->name('booking.store');
     Route::post('/booking/custom-request', [BookingController::class, 'sendCustomPlanRequest'])->name('booking.custom-request');
     Route::post('/pembayaran/{id}/konfirmasi', [BookingController::class, 'confirmPayment'])->name('booking.pay.confirm');
+    Route::post('/pembayaran/{id}/midtrans-token', [\App\Http\Controllers\Public\BookingPaymentController::class, 'getSnapToken'])->name('booking.midtrans.token');
+    Route::post('/pembayaran/{id}/sync-status', [\App\Http\Controllers\Public\BookingPaymentController::class, 'syncStatus'])->name('booking.midtrans.sync');
 
     // Client Dashboard & Order History
     Route::get('/client/bookings', [ClientBookingController::class, 'index'])->name('client.bookings');
@@ -263,6 +276,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin,ad
     Route::post('/transactions/{id}/reject-payment', [\App\Http\Controllers\Admin\TransactionController::class, 'rejectPayment'])->name('transactions.reject-payment');
     Route::post('/transactions/{id}/release-payout', [\App\Http\Controllers\Admin\TransactionController::class, 'releasePayout'])->name('transactions.release-payout');
     Route::post('/transactions/{id}/refund', [\App\Http\Controllers\Admin\TransactionController::class, 'processRefund'])->name('transactions.refund');
+    Route::post('/transactions/elearning/{id}/verify', [\App\Http\Controllers\Admin\TransactionController::class, 'verifyElearningPayment'])->name('transactions.elearning.verify');
+    Route::post('/transactions/elearning/{id}/reject', [\App\Http\Controllers\Admin\TransactionController::class, 'rejectElearningPayment'])->name('transactions.elearning.reject');
 
     // Admin Activity Logs & Audit Trail Routes
     Route::get('/activity-logs', [\App\Http\Controllers\Admin\ActivityLogController::class, 'index'])->name('activity_logs');
@@ -285,6 +300,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin,ad
     Route::post('/contests/participant/{id}/verify-payment', [\App\Http\Controllers\Admin\ContestController::class, 'verifyPayment'])->name('contests.participant.verify_payment');
     Route::get('/contests/{id}/submissions', [\App\Http\Controllers\Admin\ContestController::class, 'submissions'])->name('contests.submissions');
     Route::post('/contests/submission/{id}/winner', [\App\Http\Controllers\Admin\ContestController::class, 'setWinner'])->name('contests.submission.winner');
+    Route::post('/contests/{id}/force-close', [\App\Http\Controllers\Admin\ContestController::class, 'forceClose'])->name('contests.force_close');
+    Route::post('/contests/submission/{id}/disqualify', [\App\Http\Controllers\Admin\ContestController::class, 'disqualifySubmission'])->name('contests.submission.disqualify');
+    Route::post('/contests/submission/{id}/revoke-winner', [\App\Http\Controllers\Admin\ContestController::class, 'revokeWinner'])->name('contests.submission.revoke_winner');
+    Route::post('/contests/{id}/toggle-hold-payout', [\App\Http\Controllers\Admin\ContestController::class, 'toggleHoldPayout'])->name('contests.toggle_hold_payout');
+    Route::post('/contests/{id}/payout', [\App\Http\Controllers\Admin\ContestController::class, 'payoutContest'])->name('contests.payout');
 
     // Admin E-Learning Management Routes
     Route::get('/elearning', [\App\Http\Controllers\Admin\ElearningController::class, 'index'])->name('elearning');

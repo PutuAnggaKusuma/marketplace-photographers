@@ -92,7 +92,7 @@
 
     <!-- Filter Control Bar (Standard 12-Column Balanced Spacing) -->
 
-    <div class="bg-white dark:bg-gray-800 p-7 sm:p-8 lg:p-9 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs">
+    <div class="bg-white dark:bg-gray-800 p-5 sm:p-7 lg:p-9 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs">
 
       <div class="grid grid-cols-1 md:grid-cols-12 gap-5 lg:gap-6 items-end">
 
@@ -254,9 +254,9 @@
 
           
 
-          <!-- Card Container (Generous Internal Padding p-7 lg:p-9) -->
+          <!-- Card Container (Generous Internal Padding p-5 sm:p-7 lg:p-9) -->
 
-          <div class="bg-white dark:bg-gray-800 p-7 sm:p-8 lg:p-9 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs hover:shadow-md transition flex flex-col justify-between space-y-5 group">
+          <div class="bg-white dark:bg-gray-800 p-5 sm:p-7 lg:p-9 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs hover:shadow-md transition flex flex-col justify-between space-y-5 group">
 
             
 
@@ -370,15 +370,15 @@
 
               <!-- Author & Date -->
 
-              <div class="flex items-center gap-3.5">
+              <div class="flex items-center gap-3 min-w-0 flex-1">
 
                 <x-user-avatar :user="$post->user" size="w-9 h-9" />
 
-                <div>
+                <div class="min-w-0 flex-1">
 
-                  <h4 class="font-extrabold text-xs sm:text-sm text-gray-900 dark:text-white line-clamp-1">{{ $post->user->nama ?? ($post->user->email ?? 'Pengguna') }}</h4>
+                  <h4 class="font-extrabold text-xs sm:text-sm text-gray-900 dark:text-white truncate">{{ $post->user->nama ?? ($post->user->email ?? 'Pengguna') }}</h4>
 
-                  <p class="text-[10px] text-gray-400 font-medium mt-0.5">{{ $post->created_at->translatedFormat('d M Y, H:i') }} WIB</p>
+                  <p class="text-[10px] text-gray-400 font-medium mt-0.5 truncate">{{ $post->created_at->translatedFormat('d M Y, H:i') }} WIB</p>
 
                 </div>
 
@@ -388,7 +388,7 @@
 
               <!-- Real Dynamic View & Comment Metrics (Enlarged Proportional SVG Icons w-4 h-4 sm:w-4.5 sm:h-4.5) -->
 
-              <div class="flex items-center gap-4 text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-bold shrink-0">
+              <div class="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-bold shrink-0">
 
                 <span class="flex items-center gap-1.5">
 
@@ -458,11 +458,13 @@
 
       <div class="flex min-h-full items-center justify-center p-4 sm:p-6 lg:p-8">
 
-        <div class="relative transform overflow-hidden rounded-3xl bg-white dark:bg-gray-800 text-left shadow-2xl transition-all sm:my-8 w-full sm:max-w-2xl lg:max-w-3xl border border-gray-200/80 dark:border-gray-700/80 p-6 sm:p-8 lg:p-10 flex flex-col gap-6"
+        <div class="relative transform overflow-y-auto max-h-[90vh] rounded-3xl bg-white dark:bg-gray-800 text-left shadow-2xl transition-all sm:my-8 w-full sm:max-w-2xl lg:max-w-3xl border border-gray-200/80 dark:border-gray-700/80 p-6 sm:p-8 lg:p-10 flex flex-col gap-6"
 
              x-data="forumPostUpload()"
 
              @click.stop>
+
+
 
           
 
@@ -713,7 +715,7 @@
          aria-modal="true">
       <div class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm transition-opacity" @click="loginRequiredModal = false"></div>
       <div class="flex min-h-full items-center justify-center p-4">
-        <div class="relative transform overflow-hidden rounded-2xl bg-white dark:bg-gray-800 text-center shadow-xl transition-all sm:my-8 w-full max-w-[420px] border border-gray-200 dark:border-gray-700 p-7 sm:p-8 flex flex-col gap-4" @click.stop>
+        <div class="relative transform max-h-[85vh] overflow-y-auto rounded-2xl bg-white dark:bg-gray-800 text-center shadow-xl transition-all sm:my-8 w-full max-w-[420px] border border-gray-200 dark:border-gray-700 p-7 sm:p-8 flex flex-col gap-4" @click.stop>
           
           <!-- Plain Close Button Absolute Top Right (SVG Vector per Rule #6 & #59) -->
           <button type="button" @click="loginRequiredModal = false" class="absolute top-5 right-5 text-gray-400 hover:text-gray-600 dark:hover:text-white transition cursor-pointer p-1">

@@ -66,7 +66,7 @@ class ElearningController extends Controller
             'judul' => 'required|string|max:255',
             'level' => 'required|in:Pemula,Menengah,Mahir',
             'is_premium' => 'nullable|in:0,1',
-            'harga' => 'nullable|numeric|min:0',
+            'harga' => 'nullable|required_if:is_premium,1|numeric|min:1000',
             'video_url' => 'nullable|url|max:500',
             'konten' => 'required|string',
             'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
@@ -74,6 +74,8 @@ class ElearningController extends Controller
             'judul.required' => 'Judul materi wajib diisi.',
             'level.required' => 'Tingkat kesulitan materi wajib dipilih.',
             'level.in' => 'Pilihan tingkat kesulitan tidak valid.',
+            'harga.required_if' => 'Harga kursus premium wajib diisi.',
+            'harga.min' => 'Harga kursus premium minimal Rp 1.000.',
             'konten.required' => 'Isi modul pembelajaran wajib diisi.',
             'thumbnail.image' => 'File thumbnail harus berupa gambar.',
             'thumbnail.mimes' => 'Format thumbnail harus JPG, PNG, atau WEBP.',
@@ -128,7 +130,7 @@ class ElearningController extends Controller
             'judul' => 'required|string|max:255',
             'level' => 'required|in:Pemula,Menengah,Mahir',
             'is_premium' => 'nullable|in:0,1',
-            'harga' => 'nullable|numeric|min:0',
+            'harga' => 'nullable|required_if:is_premium,1|numeric|min:1000',
             'video_url' => 'nullable|url|max:500',
             'konten' => 'required|string',
             'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
@@ -136,6 +138,8 @@ class ElearningController extends Controller
             'judul.required' => 'Judul materi wajib diisi.',
             'level.required' => 'Tingkat kesulitan materi wajib dipilih.',
             'level.in' => 'Pilihan tingkat kesulitan tidak valid.',
+            'harga.required_if' => 'Harga kursus premium wajib diisi.',
+            'harga.min' => 'Harga kursus premium minimal Rp 1.000.',
             'konten.required' => 'Isi modul pembelajaran wajib diisi.',
             'thumbnail.image' => 'File thumbnail harus berupa gambar.',
             'thumbnail.mimes' => 'Format thumbnail harus JPG, PNG, atau WEBP.',
@@ -178,12 +182,12 @@ class ElearningController extends Controller
     {
         $material = Elearning::findOrFail($id);
 
-        $hasPaidEnrollments = \App\Models\ElearningTransaction::where('id_e_learning', $material->id)
-            ->where('payment_status', 'completed')
+        $hasActiveEnrollments = \App\Models\ElearningTransaction::where('id_e_learning', $material->id)
+            ->whereIn('payment_status', ['completed', 'pending'])
             ->exists();
 
-        if ($hasPaidEnrollments) {
-            return redirect()->back()->with('error', 'Materi e-learning tidak dapat dihapus karena sudah memiliki siswa terdaftar yang telah menyelesaikan pembayaran.');
+        if ($hasActiveEnrollments) {
+            return redirect()->back()->with('error', 'Materi e-learning tidak dapat dihapus karena masih memiliki transaksi aktif atau siswa terdaftar.');
         }
 
         // Hapus thumbnail dari storage jika tersimpan lokal
@@ -353,6 +357,8 @@ class ElearningController extends Controller
             'is_free' => $request->has('is_free') ? (bool) $request->is_free : true,
         ]);
 
+        $this->recalculateCourseProgress($course->id);
+
         return redirect()->route('admin.elearning.curriculum', $course->id)->with('success', 'Tahapan materi belajar baru berhasil ditambahkan!');
     }
 
@@ -437,7 +443,43 @@ class ElearningController extends Controller
         $lesson->progresses()->delete();
         $lesson->delete();
 
+        $this->recalculateCourseProgress($courseId);
+
         return redirect()->route('admin.elearning.curriculum', $courseId)->with('success', 'Tahapan materi berhasil dihapus.');
+    }
+
+    /**
+     * Sinkronkan ulang persentase dan status kelulusan seluruh siswa terdaftar saat kurikulum berubah.
+     */
+    private function recalculateCourseProgress(int $courseId): void
+    {
+        $totalLessons = \App\Models\ElearningLesson::where('id_elearning', $courseId)->count();
+        $progressRows = \App\Models\ELearningProgress::where('id_elearning', $courseId)->get();
+
+        foreach ($progressRows as $row) {
+            if ($totalLessons === 0) {
+                $row->update([
+                    'progress_percentage' => 0,
+                    'status' => 'sedang_belajar',
+                    'completed_at' => null,
+                ]);
+                continue;
+            }
+
+            $completedCount = \App\Models\ElearningLessonProgress::where('id_user', $row->id_user)
+                ->where('id_elearning', $courseId)
+                ->where('is_completed', true)
+                ->count();
+
+            $percentage = min(100, (int) round(($completedCount / $totalLessons) * 100));
+            $isCompleted = $percentage >= 100;
+
+            $row->update([
+                'progress_percentage' => $percentage,
+                'status' => $isCompleted ? 'selesai' : 'sedang_belajar',
+                'completed_at' => $isCompleted ? ($row->completed_at ?? now()) : null,
+            ]);
+        }
     }
 
     /**

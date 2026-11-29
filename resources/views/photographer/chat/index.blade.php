@@ -13,7 +13,7 @@
     
     <!-- Left Panel: Thread List (Collapsible Mini-Sidebar) -->
     <div class="border-r border-gray-200 dark:border-gray-700/80 flex flex-col h-full min-h-0 bg-white dark:bg-gray-800 overflow-hidden shrink-0 transition-all duration-300 ease-in-out"
-         :class="[chatListCollapsed ? 'w-20' : 'w-full sm:w-80 lg:w-96', activeThread ? 'hidden sm:flex' : 'flex']">
+         :class="[chatListCollapsed ? 'w-full sm:w-20' : 'w-full sm:w-80 lg:w-96', activeThread ? 'hidden sm:flex' : 'flex']">
         
         <!-- Header with Spacing Between and Outline Collapse Toggle Button -->
         <div class="p-4 border-b border-gray-200 dark:border-gray-700/80 shrink-0 flex items-center gap-2"
@@ -27,7 +27,7 @@
             <button type="button" 
                     @click="chatListCollapsed = !chatListCollapsed" 
                     :title="chatListCollapsed ? 'Buka Daftar Klien Lengkap' : 'Sembunyikan Daftar Klien (Fokus Room Chat)'" 
-                    class="p-2 rounded-xl text-gray-500 hover:text-gray-900 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-700 transition active:scale-95 shrink-0 cursor-pointer">
+                    class="hidden sm:inline-flex p-2 rounded-xl text-gray-500 hover:text-gray-900 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-700 transition active:scale-95 shrink-0 cursor-pointer">
                 <!-- Icon Collapse (Single Chevron Kiri) -->
                 <svg x-show="!chatListCollapsed" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
@@ -644,7 +644,7 @@
                  x-transition:leave="ease-in duration-200"
                  x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
                  x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                 class="relative inline-block align-bottom bg-white dark:bg-gray-850 rounded-2xl p-6 text-left overflow-visible shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border border-gray-100 dark:border-gray-700">
+                 class="relative inline-block align-bottom bg-white dark:bg-gray-850 rounded-2xl p-6 text-left max-h-[85vh] overflow-y-auto shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border border-gray-100 dark:border-gray-700">
                 
                 <!-- Centered Title (NO ICON, per Rule #59) -->
                 <h3 class="text-base sm:text-lg font-black text-gray-900 dark:text-white text-center" id="offer-modal-title">
@@ -850,7 +850,7 @@
                  x-transition:leave="ease-in duration-200"
                  x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
                  x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                 class="relative inline-block align-bottom bg-white dark:bg-gray-850 rounded-2xl p-6 text-center overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full border border-gray-100 dark:border-gray-700">
+                 class="relative inline-block align-bottom bg-white dark:bg-gray-850 rounded-2xl p-6 text-center max-h-[85vh] overflow-y-auto shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full border border-gray-100 dark:border-gray-700">
                 
                 <!-- Close Button 'X' in Top-Right Corner (Only when Batal button is not shown at bottom per Rule #59) -->
                 <button type="button" 
@@ -1047,7 +1047,16 @@ function photographerChatApp(initialThreads, activeThreadId, initialMessages, in
                 this.fetchMessages(true);
                 this.listenToEcho(this.activeThreadId);
                 // Background polling sebagai fallback ketahanan jika WebSocket terputus
-                setInterval(() => this.fetchMessages(), 5000);
+                if (this._pollTimer) clearInterval(this._pollTimer);
+                this._pollTimer = setInterval(() => {
+                    if (!document.hidden) this.fetchMessages();
+                }, 5000);
+                window.addEventListener('pagehide', () => {
+                    if (this._pollTimer) {
+                        clearInterval(this._pollTimer);
+                        this._pollTimer = null;
+                    }
+                }, { once: true });
             }
 
             // Auto-focus input & resize jika terdapat prefill pesan dari pengingat waktu

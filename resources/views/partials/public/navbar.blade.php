@@ -1,4 +1,4 @@
-<header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-100 dark:bg-gray-900/95 dark:border-gray-800 shrink-0">
+<header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-100 dark:bg-gray-900/95 dark:border-gray-800 shrink-0" x-data="{ mobileMenuOpen: false }">
 @if(request()->routeIs('public.elearning.show'))
   <div 
     class="w-full mx-auto transition-all duration-500 ease-in-out"
@@ -91,6 +91,23 @@
       <div class="flex items-center gap-3 sm:gap-4">
         @auth
 
+          <!-- Dedicated Chat Icon with Live Unread Counter -->
+          <div class="relative">
+            <a href="{{ auth()->user()->role === 'photographer' ? route('photographer.chat') : route('client.chat') }}" 
+               title="Pesan Chat"
+               class="relative p-2 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-amber-400 dark:hover:text-amber-400 focus:outline-none transition block">
+              <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a.75.75 0 01-.874-.913l.633-2.316C3.766 16.275 3 14.238 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z" />
+              </svg>
+              <!-- Unread Red Indicator Badge -->
+              <span x-show="$store.chatNotifier && $store.chatNotifier.unreadCount > 0" 
+                    x-cloak 
+                    class="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-black text-white ring-2 ring-white dark:ring-gray-900 animate-pulse">
+                <span x-text="$store.chatNotifier.unreadCount > 9 ? '9+' : $store.chatNotifier.unreadCount"></span>
+              </span>
+            </a>
+          </div>
+
           <!-- Dynamic Real-Time Notification Bell Dropdown -->
           <div class="relative" x-data="headerNotifApp()">
             <button @click="notifOpen = !notifOpen" class="relative p-2 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-amber-400 dark:hover:text-amber-400 focus:outline-none transition">
@@ -106,7 +123,7 @@
             </button>
 
             <!-- Notifications Dropdown List -->
-            <div x-show="notifOpen" @click.away="notifOpen = false" x-cloak x-transition class="absolute right-0 mt-3 w-80 sm:w-96 max-w-[calc(100vw-2rem)] bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-700/80 py-2 z-50 overflow-hidden text-left">
+            <div x-show="notifOpen" @click.away="notifOpen = false" x-cloak x-transition class="fixed left-4 right-4 top-[4.25rem] sm:left-auto sm:top-auto sm:absolute sm:right-0 sm:mt-3 sm:w-96 bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-700/80 py-2 z-50 overflow-hidden text-left">
               <div class="px-5 py-3.5 flex items-center justify-between border-b border-gray-100 dark:border-gray-700/60 bg-white dark:bg-gray-800">
                 <div class="flex items-center gap-2">
                   <h3 class="text-sm font-black text-gray-900 dark:text-white">Notifikasi Saya</h3>
@@ -140,7 +157,7 @@
                     
                     <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5"
                          :class="{
-                            'bg-amber-100 text-amber-600 dark:bg-amber-900/60 dark:text-amber-300': notif.type === 'booking',
+                            'bg-amber-100 text-amber-600 dark:bg-amber-900/60 dark:text-amber-300': notif.type === 'booking' || notif.type === 'forum_like' || notif.type === 'forum_reply',
                             'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/60 dark:text-emerald-300': notif.type === 'payout' || notif.type === 'payment',
                             'bg-blue-100 text-blue-600 dark:bg-blue-900/60 dark:text-blue-300': notif.type === 'gallery',
                             'bg-purple-100 text-purple-600 dark:bg-purple-900/60 dark:text-purple-300': notif.type === 'chat',
@@ -149,13 +166,19 @@
                       <template x-if="notif.type === 'booking'">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
                       </template>
+                      <template x-if="notif.type === 'forum_like'">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.58 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
+                      </template>
+                      <template x-if="notif.type === 'forum_reply'">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+                      </template>
                       <template x-if="notif.type === 'payout' || notif.type === 'payment'">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                       </template>
                       <template x-if="notif.type === 'gallery'">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
                       </template>
-                      <template x-if="notif.type !== 'booking' && notif.type !== 'payout' && notif.type !== 'payment' && notif.type !== 'gallery'">
+                      <template x-if="notif.type !== 'booking' && notif.type !== 'payout' && notif.type !== 'payment' && notif.type !== 'gallery' && notif.type !== 'forum_like' && notif.type !== 'forum_reply'">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
                       </template>
                     </div>
@@ -381,7 +404,52 @@ function headerNotifApp() {
           <a href="{{ url('/login') }}" class="text-xs font-bold text-gray-700 hover:text-amber-400 dark:hover:text-amber-400 dark:text-gray-300 px-3 py-2 transition">Masuk</a>
           <a href="{{ url('/register') }}" class="px-5 py-2 text-xs font-extrabold text-gray-900 bg-amber-400 hover:bg-amber-500 rounded-xl shadow-xs transition">Daftar</a>
         @endauth
+
+        @if(!request()->routeIs('public.elearning.show') && !request()->routeIs('public.elearning.checkout') && !request()->routeIs('client.chat*') && !request()->is('chat*'))
+          <!-- Mobile Hamburger Menu Button -->
+          <button type="button" 
+                  @click="mobileMenuOpen = !mobileMenuOpen" 
+                  class="md:hidden p-2 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-amber-500 focus:outline-none transition cursor-pointer"
+                  aria-label="Menu Navigasi Mobile">
+            <svg x-show="!mobileMenuOpen" class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+            </svg>
+            <svg x-show="mobileMenuOpen" x-cloak class="w-5 h-5 sm:w-6 sm:h-6 text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        @endif
       </div>
     </div>
   </div>
+
+  @if(!request()->routeIs('public.elearning.show') && !request()->routeIs('public.elearning.checkout') && !request()->routeIs('client.chat*') && !request()->is('chat*'))
+    <!-- Mobile Navigation Drawer -->
+    <div x-show="mobileMenuOpen" 
+         x-cloak 
+         @click.away="mobileMenuOpen = false" 
+         x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="opacity-0 -translate-y-2"
+         x-transition:enter-end="opacity-100 translate-y-0"
+         x-transition:leave="transition ease-in duration-150"
+         x-transition:leave-start="opacity-100 translate-y-0"
+         x-transition:leave-end="opacity-0 -translate-y-2"
+         class="md:hidden border-t border-gray-100 dark:border-gray-800 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md px-4 py-3 space-y-1 shadow-lg">
+      <a href="{{ url('/') }}" class="block px-3.5 py-2.5 rounded-xl text-xs font-bold transition {{ request()->is('/') ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 font-extrabold' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800' }}">
+        Beranda
+      </a>
+      <a href="{{ url('/fotografer') }}" class="block px-3.5 py-2.5 rounded-xl text-xs font-bold transition {{ request()->is('fotografer*') ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 font-extrabold' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800' }}">
+        Cari Fotografer
+      </a>
+      <a href="{{ url('/forum') }}" class="block px-3.5 py-2.5 rounded-xl text-xs font-bold transition {{ request()->is('forum*') ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 font-extrabold' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800' }}">
+        Komunitas Forum
+      </a>
+      <a href="{{ url('/lomba') }}" class="block px-3.5 py-2.5 rounded-xl text-xs font-bold transition {{ request()->is('lomba*') ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 font-extrabold' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800' }}">
+        Informasi Lomba
+      </a>
+      <a href="{{ url('/elearning') }}" class="block px-3.5 py-2.5 rounded-xl text-xs font-bold transition {{ request()->is('elearning*') ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 font-extrabold' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800' }}">
+        E-Learning
+      </a>
+    </div>
+  @endif
 </header>

@@ -231,6 +231,30 @@ class User extends Authenticatable
     }
 
     /**
+     * Relasi ke seluruh notifikasi user (Override trait Notifiable untuk tabel custom notifications).
+     */
+    public function notifications()
+    {
+        return $this->hasMany(Notification::class, 'id_user')->latest();
+    }
+
+    /**
+     * Relasi ke notifikasi yang belum dibaca
+     */
+    public function unreadNotifications()
+    {
+        return $this->hasMany(Notification::class, 'id_user')->where('is_read', false)->latest();
+    }
+
+    /**
+     * Relasi ke notifikasi yang sudah dibaca
+     */
+    public function readNotifications()
+    {
+        return $this->hasMany(Notification::class, 'id_user')->where('is_read', true)->latest();
+    }
+
+    /**
      * Relasi ke seluruh transaksi kontrak klien
      */
     public function clientContracts()

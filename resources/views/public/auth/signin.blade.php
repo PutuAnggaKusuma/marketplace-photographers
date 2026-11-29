@@ -2,7 +2,7 @@
   $isRegister = request()->is('register');
 @endphp
 <!doctype html>
-<html lang="id" class="h-full">
+<html lang="id" class="min-h-full">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -343,12 +343,12 @@
       }
     </script>
   </head>
-  <body class="min-h-screen bg-gradient-to-b from-amber-50/80 via-[#f6f4f0] to-[#edf0f4] text-gray-900 font-sans antialiased flex items-center justify-center p-3 sm:p-6 lg:p-10 relative overflow-hidden {{ $isRegister ? 'auth-mode-register' : 'auth-mode-login' }}"
+  <body class="min-h-screen bg-white lg:bg-[#f6f4f0] lg:bg-gradient-to-b lg:from-amber-50/80 lg:via-[#f6f4f0] lg:to-[#edf0f4] lg:bg-fixed text-gray-900 font-sans antialiased flex items-center justify-center p-0 lg:p-6 xl:p-8 relative overflow-x-hidden overflow-y-auto {{ $isRegister ? 'auth-mode-register' : 'auth-mode-login' }}"
         x-data="authHandler()"
         :class="{ 'auth-mode-register': mode === 'register', 'auth-mode-login': mode === 'login' }">
 
-    <!-- Background Ambient Illustrations (Strictly 1 SVG per Mode, Bottom-Positioned) -->
-    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0 animate-ambient-enter" aria-hidden="true">
+    <!-- Background Ambient Illustrations (Extra-Wide Desktop Only - Hidden at <= 1280px) -->
+    <div class="hidden 2xl:block fixed inset-0 pointer-events-none overflow-hidden z-0 animate-ambient-enter" aria-hidden="true">
       
       <!-- 1. LOGIN MODE: ONLY lensmatch-login.svg (Bottom-Left) -->
       <div class="absolute bottom-2 left-2 sm:left-4 lg:left-8 z-0 auth-ambient-login">
@@ -412,15 +412,15 @@
     </svg>
 
     <!-- Main Stationary Floating White Card Container -->
-    <div class="w-full max-w-7xl bg-white rounded-[36px] sm:rounded-[44px] shadow-[0_25px_70px_rgba(0,0,0,0.07)] border border-gray-100/90 px-6 sm:px-10 lg:px-14 py-8 sm:py-12 lg:py-14 relative z-10 overflow-hidden animate-auth-card">
+    <div class="w-full lg:max-w-7xl min-h-screen lg:min-h-0 bg-white rounded-none lg:rounded-[44px] shadow-none lg:shadow-[0_25px_70px_rgba(0,0,0,0.07)] border-0 lg:border lg:border-gray-100/90 px-6 sm:px-10 lg:px-12 xl:px-14 py-8 sm:py-10 lg:py-8 xl:py-11 relative z-10 overflow-hidden animate-auth-card flex items-center">
       
       <!-- Inner Relative Container with Balanced Proportions -->
-      <div class="relative w-full min-h-[640px] flex items-center justify-between">
+      <div class="relative w-full lg:min-h-[540px] xl:min-h-[600px] flex items-center justify-between">
 
         <!-- PANEL 1: FORM COLUMN (Smooth Hardware-Accelerated Sliding Track - 42% width) -->
         <div class="w-full lg:w-[42%] z-20 auth-panel-form">
 
-          <div class="w-full max-w-[440px] mx-auto relative min-h-[580px]">
+          <div class="w-full max-w-[440px] mx-auto relative lg:min-h-[520px] xl:min-h-[560px]">
 
             <!-- ==================== SIGN IN (LOGIN) FORM ==================== -->
             <div class="w-full space-y-6 auth-form-login">
@@ -544,7 +544,7 @@
 
 
             <!-- ==================== SIGN UP (REGISTER) FORM ==================== -->
-            <div class="w-full space-y-5 auth-form-register">
+            <div class="w-full space-y-4 lg:space-y-3.5 xl:space-y-5 auth-form-register">
 
               <!-- Brand Logo & Heading (Centered - Title in Solid Black text-gray-900) -->
               <div class="space-y-3 text-center">
@@ -729,12 +729,12 @@
 
 
         <!-- PANEL 2: VISUAL CARD (Pre-rendered Hardware-Accelerated Dual Clip-Paths - 51% width) -->
-        <div class="hidden lg:block lg:w-[51%] h-[630px] z-10 relative auth-panel-visual">
+        <div class="hidden lg:block lg:w-[51%] lg:h-[540px] xl:h-[600px] z-10 relative auth-panel-visual">
 
           <!-- Visual Layer 1: Login Shape (Right Organic Cutout) -->
           <!-- In Login Mode: Bottom-Left is SOLID (No cutout). Bottom-Right has cutout. So place text on bottom-left! -->
           <div class="absolute inset-0 w-full h-full overflow-hidden bg-cover bg-center auth-visual-login"
-               style="clip-path: url(#havenix-shape-right); -webkit-clip-path: url(#havenix-shape-right); background-image: url('{{ asset('images/prewedding/prewedding-2.jpg') }}');">
+               style="clip-path: url(#havenix-shape-right); -webkit-clip-path: url(#havenix-shape-right); background-image: url('{{ asset('images/login/login-cover.jpg') }}');">
             <!-- Bottom Dark Gradient for Seamless Deep Black Blend (like Image 2) -->
             <div class="absolute inset-0 bg-gradient-to-t from-black from-15% via-black/60 via-45% to-transparent"></div>
             
@@ -749,7 +749,7 @@
           <!-- Visual Layer 2: Register Shape (Left Mirrored Organic Cutout) -->
           <!-- In Register Mode: Bottom-Right is SOLID (No cutout). Bottom-Left has cutout. So place text on bottom-right! -->
           <div class="absolute inset-0 w-full h-full overflow-hidden bg-cover bg-center auth-visual-register"
-               style="clip-path: url(#havenix-shape-left); -webkit-clip-path: url(#havenix-shape-left); background-image: url('{{ asset('images/prewedding/prewedding-holding-hands.jpg') }}');">
+               style="clip-path: url(#havenix-shape-left); -webkit-clip-path: url(#havenix-shape-left); background-image: url('{{ asset('images/register/register-cover.jpg') }}');">
             <!-- Bottom Dark Gradient for Seamless Deep Black Blend (like Image 2) -->
             <div class="absolute inset-0 bg-gradient-to-t from-black from-15% via-black/60 via-45% to-transparent"></div>
             

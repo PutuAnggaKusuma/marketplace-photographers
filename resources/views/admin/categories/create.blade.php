@@ -9,10 +9,10 @@
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
             <!-- Breadcrumb Navigation -->
-            <nav class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 mb-1.5">
-                <a href="{{ route('admin.categories') }}" class="hover:text-amber-500 transition">Kategori</a>
+            <nav class="flex items-center gap-1.5 min-w-0 overflow-hidden text-xs text-gray-500 dark:text-gray-400 mb-1.5">
+                <a href="{{ route('admin.categories') }}" class="hover:text-amber-500 transition whitespace-nowrap shrink-0">Kategori</a>
                 <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
-                <span class="text-gray-400 dark:text-gray-500 font-bold">Tambah Kategori</span>
+                <span class="text-gray-400 dark:text-gray-500 font-bold truncate min-w-0 max-w-[150px] sm:max-w-xs md:max-w-md">Tambah Kategori</span>
             </nav>
             <h1 class="text-2xl font-black text-gray-900 dark:text-white tracking-tight">
                 Tambah Kategori Layanan Baru
@@ -141,7 +141,7 @@
                     Batal
                 </a>
                 <button type="submit" class="px-6 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-gray-950 font-extrabold text-xs shadow-xs transition cursor-pointer">
-                    Simpan Kategori
+                    Simpan Data
                 </button>
             </div>
         </form>

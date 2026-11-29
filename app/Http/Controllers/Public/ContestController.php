@@ -80,7 +80,14 @@ class ContestController extends Controller
      */
     public function show($id)
     {
-        $contest = PhotoContest::withCount(['submissions', 'registrations'])->findOrFail($id);
+        $contest = PhotoContest::withCount([
+            'submissions' => function ($q) {
+                $q->whereIn('status_submission', ['verified', 'winner_1', 'winner_2', 'winner_3']);
+            },
+            'registrations' => function ($q) {
+                $q->where('status_pendaftaran', 'disetujui');
+            }
+        ])->findOrFail($id);
 
         if (in_array($contest->status, ['pending_review', 'ditolak'])) {
             if (!Auth::check() || (Auth::id() !== $contest->user_id && !in_array(Auth::user()->role, ['admin', 'super_admin']))) {
@@ -168,8 +175,16 @@ class ContestController extends Controller
         }
 
         $contest = PhotoContest::findOrFail($id);
+        if ($contest->isOwnedBy($user)) {
+            return redirect()->back()->with('error', 'Penyelenggara lomba tidak dapat mendaftar sebagai peserta di lombanya sendiri.');
+        }
+
         if ($contest->status !== 'buka' || ($contest->end_date && \Carbon\Carbon::parse($contest->end_date)->endOfDay()->isPast())) {
             return redirect()->back()->with('error', 'Pendaftaran untuk event lomba ini tidak sedang dibuka atau batas waktu telah berakhir.');
+        }
+
+        if ($stageErr = $this->checkStageWindow($contest, 'registration_start', 'registration_end', 'pendaftaran')) {
+            return redirect()->back()->with('error', $stageErr);
         }
 
         $existing = \App\Models\ContestRegistration::where('id_contest', $contest->id)
@@ -204,23 +219,54 @@ class ContestController extends Controller
             $cvFilePath = asset('storage/' . $path);
         }
 
-        $statusBayar = ($contest->biaya_pendaftaran > 0) ? 'menunggu_pembayaran' : 'gratis';
+        $created = \Illuminate\Support\Facades\DB::transaction(function () use ($contest, $user, $request, $cvFilePath) {
+            $lockedContest = PhotoContest::where('id', $contest->id)->lockForUpdate()->firstOrFail();
 
-        \App\Models\ContestRegistration::create([
-            'id_contest' => $contest->id,
-            'id_user' => $user->id,
-            'nama_lengkap' => $request->nama_lengkap,
-            'email' => $request->email,
-            'no_wa' => $request->no_wa,
-            'asal_kota' => $request->asal_kota,
-            'instansi' => $request->instansi,
-            'bio_singkat' => $request->bio_singkat,
-            'motivasi' => $request->motivasi,
-            'cv_portfolio_file' => $cvFilePath,
-            'portfolio_link' => $request->portfolio_link,
-            'status_pendaftaran' => 'menunggu_verifikasi',
-            'status_pembayaran' => $statusBayar,
-        ]);
+            if ($lockedContest->status !== 'buka' || ($lockedContest->end_date && \Carbon\Carbon::parse($lockedContest->end_date)->endOfDay()->isPast())) {
+                return 'closed';
+            }
+
+            if ($this->checkStageWindow($lockedContest, 'registration_start', 'registration_end', 'pendaftaran') !== null) {
+                return 'closed';
+            }
+
+            $alreadyExists = \App\Models\ContestRegistration::where('id_contest', $lockedContest->id)
+                ->where('id_user', $user->id)
+                ->lockForUpdate()
+                ->exists();
+
+            if ($alreadyExists) {
+                return 'duplicate';
+            }
+
+            $statusBayar = ($lockedContest->biaya_pendaftaran > 0) ? 'menunggu_pembayaran' : 'gratis';
+
+            \App\Models\ContestRegistration::create([
+                'id_contest' => $lockedContest->id,
+                'id_user' => $user->id,
+                'nama_lengkap' => $request->nama_lengkap,
+                'email' => $request->email,
+                'no_wa' => $request->no_wa,
+                'asal_kota' => $request->asal_kota,
+                'instansi' => $request->instansi,
+                'bio_singkat' => $request->bio_singkat,
+                'motivasi' => $request->motivasi,
+                'cv_portfolio_file' => $cvFilePath,
+                'portfolio_link' => $request->portfolio_link,
+                'status_pendaftaran' => 'menunggu_verifikasi',
+                'status_pembayaran' => $statusBayar,
+            ]);
+
+            return 'ok';
+        });
+
+        if ($created === 'closed') {
+            return redirect()->back()->with('error', 'Pendaftaran untuk event lomba ini tidak sedang dibuka atau batas waktu telah berakhir.');
+        }
+
+        if ($created === 'duplicate') {
+            return redirect()->back()->with('error', 'Anda sudah mengajukan formulir pendaftaran untuk event lomba ini.');
+        }
 
         return redirect()->back()->with('success', 'Formulir pendaftaran calon peserta berhasil dikirim dan menunggu verifikasi oleh Tim Admin.');
     }
@@ -302,9 +348,16 @@ class ContestController extends Controller
         }
 
         $contest = PhotoContest::findOrFail($id);
+        if ($contest->isOwnedBy($user)) {
+            return redirect()->back()->with('error', 'Penyelenggara lomba tidak dapat mengunggah karya di lombanya sendiri.');
+        }
 
         if ($contest->status !== 'buka' || ($contest->end_date && \Carbon\Carbon::parse($contest->end_date)->endOfDay()->isPast())) {
             return redirect()->back()->with('error', 'Batas waktu pengunggahan karya untuk lomba foto ini telah berakhir.');
+        }
+
+        if ($stageErr = $this->checkStageWindow($contest, 'submission_start', 'submission_end', 'pengumpulan karya')) {
+            return redirect()->back()->with('error', $stageErr);
         }
 
         $registration = \App\Models\ContestRegistration::where('id_contest', $contest->id)
@@ -334,10 +387,11 @@ class ContestController extends Controller
             'foto_file.max' => 'Ukuran foto karya maksimal 10 MB.',
         ]);
 
+        $uploadedPath = null;
         $imageUrl = null;
         if ($request->hasFile('foto_file')) {
-            $path = $request->file('foto_file')->store('contest_submissions', 'public');
-            $imageUrl = asset('storage/' . $path);
+            $uploadedPath = $request->file('foto_file')->store('contest_submissions', 'public');
+            $imageUrl = asset('storage/' . $uploadedPath);
         }
 
         if (!$imageUrl && !$request->filled('media_link')) {
@@ -345,16 +399,39 @@ class ContestController extends Controller
                 ->withInput();
         }
 
-        $submission = ContestSubmission::create([
-            'id_contest' => $contest->id,
-            'id_user' => $user->id,
-            'id_registration' => $registration->id,
-            'judul_karya' => $request->judul_karya,
-            'deskripsi_karya' => $request->deskripsi_karya,
-            'image_url' => $imageUrl ?: null,
-            'media_link' => $request->media_link,
-            'status_submission' => 'verified',
-        ]);
+        $txResult = \Illuminate\Support\Facades\DB::transaction(function () use ($contest, $user, $registration, $maxAllowed, $request, $imageUrl) {
+            \App\Models\ContestRegistration::where('id', $registration->id)->lockForUpdate()->firstOrFail();
+
+            $currentCount = ContestSubmission::where('id_contest', $contest->id)
+                ->where('id_user', $user->id)
+                ->count();
+
+            if ($currentCount >= $maxAllowed) {
+                return ['error' => "Anda telah mencapai batas maksimal upload karya untuk lomba ini ({$maxAllowed} karya)."];
+            }
+
+            $submission = ContestSubmission::create([
+                'id_contest' => $contest->id,
+                'id_user' => $user->id,
+                'id_registration' => $registration->id,
+                'judul_karya' => $request->judul_karya,
+                'deskripsi_karya' => $request->deskripsi_karya,
+                'image_url' => $imageUrl ?: null,
+                'media_link' => $request->media_link,
+                'status_submission' => 'verified',
+            ]);
+
+            return ['submission' => $submission];
+        });
+
+        if (isset($txResult['error'])) {
+            if ($uploadedPath && Storage::disk('public')->exists($uploadedPath)) {
+                Storage::disk('public')->delete($uploadedPath);
+            }
+            return redirect()->back()->with('error', $txResult['error']);
+        }
+
+        $submission = $txResult['submission'];
 
         $admins = \App\Models\User::whereIn('role', ['admin', 'super_admin'])->get();
         foreach ($admins as $adm) {
@@ -375,5 +452,17 @@ class ContestController extends Controller
         );
 
         return redirect()->back()->with('success', 'Karya foto berhasil dikirimkan dan tersimpan untuk tahap penjurian.');
+    }
+
+    private function checkStageWindow(PhotoContest $contest, string $startCol, string $endCol, string $label): ?string
+    {
+        $now = now();
+        if ($contest->{$startCol} && $now->lt(\Carbon\Carbon::parse($contest->{$startCol})->startOfDay())) {
+            return "Tahap {$label} belum dibuka.";
+        }
+        if ($contest->{$endCol} && $now->gt(\Carbon\Carbon::parse($contest->{$endCol})->endOfDay())) {
+            return "Batas waktu tahap {$label} telah berakhir.";
+        }
+        return null;
     }
 }

@@ -95,27 +95,21 @@ class PhotographerBookingController extends Controller
             } elseif ($filterStatus === 'pending_client') {
                 $query->whereNotIn('status_contract', ['cancelled'])
                       ->where('is_validated_client', false)
-                      ->whereHas('bookingDetail', fn($b) => $b->whereNotNull('hasil_foto_url'));
+                      ->whereHas('bookingDetail', fn($b) => $b->whereNotNull('hasil_foto_url')->where(function ($sub) {
+                          $sub->whereNull('catatan_fotografer')
+                              ->orWhere('catatan_fotografer', 'not like', 'Klien meminta revisi:%');
+                      }));
+            } elseif ($filterStatus === 'revision') {
+                $query->whereNotIn('status_contract', ['cancelled'])
+                      ->where('is_validated_client', false)
+                      ->whereHas('bookingDetail', fn($b) => $b->whereNotNull('hasil_foto_url')->where('catatan_fotografer', 'like', 'Klien meminta revisi:%'));
             } elseif ($filterStatus === 'completed') {
                 $query->where('status_contract', 'completed')
                       ->where('is_validated_client', true);
             } elseif ($filterStatus === 'cancelled') {
-                $query->where('status_contract', 'cancelled')
-                      ->where(function ($q) {
-                          $q->whereDoesntHave('cancellation')
-                            ->orWhereHas('cancellation', function ($cq) {
-                                $cq->where('alasan', 'not like', '%kadaluarsa%')
-                                   ->where('alasan', 'not like', '%terlewati%');
-                            });
-                      });
+                $query->cancelledByUser();
             } elseif ($filterStatus === 'expired') {
-                $query->where('status_contract', 'cancelled')
-                      ->whereHas('cancellation', function ($cq) {
-                          $cq->where(function ($sub) {
-                              $sub->where('alasan', 'like', '%kadaluarsa%')
-                                  ->orWhere('alasan', 'like', '%terlewati%');
-                          });
-                      });
+                $query->expiredBySystem();
             }
         }
 
@@ -189,51 +183,150 @@ class PhotographerBookingController extends Controller
 
 
 
-        $contract = Contract::with(['client.user'])->where('id_photographer', $photographer->id)->findOrFail($id);
-
-        if ($contract->status_contract === 'cancelled') {
-            return redirect()->back()->with('error', 'Pesanan sesi foto yang telah dibatalkan tidak dapat diubah statusnya.');
-        }
-
-        if ($contract->status_contract === 'completed' && $request->input('status') !== 'completed') {
-            return redirect()->back()->with('error', 'Pesanan sesi foto yang telah selesai tidak dapat dibatalkan atau diubah.');
-        }
-
         $status = $request->input('status');
+        $alasan = $request->input('alasan') ?: 'Fotografer tidak dapat menerima jadwal sesi pemotretan ini.';
 
+        $txResult = \Illuminate\Support\Facades\DB::transaction(function () use ($id, $photographer, $status, $alasan) {
+            $contract = Contract::with(['client.user', 'bookingDetail', 'payments'])
+                ->where('id_photographer', $photographer->id)
+                ->where('id', $id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-
-        if ($status === 'confirmed') {
-            // Validasi jika jadwal sesi sudah lewat
-            $booking = $contract->bookingDetail;
-            if ($booking && $booking->booking_date) {
-                $timeStr = $booking->jam_mulai ? substr($booking->jam_mulai, 0, 5) : '08:00';
-                $sessionStart = \Carbon\Carbon::parse($booking->booking_date . ' ' . $timeStr);
-                if ($sessionStart->lte(now())) {
-                    app(\App\Services\BookingExpirationService::class)->checkAndExpireSingle($contract);
-                    return redirect()->back()->with('error', 'Jadwal sesi foto telah terlewati dan tidak dapat disetujui.');
-                }
+            if ($contract->status_contract === 'cancelled') {
+                return ['error' => 'Pesanan sesi foto yang telah dibatalkan tidak dapat diubah statusnya.'];
             }
 
-            $isPaid = $contract->payments()->where('payment_status', 'completed')->exists();
-            $newContractStatus = $isPaid ? 'active' : 'pending_payment';
+            if ($contract->status_contract === 'completed' && $status !== 'completed') {
+                return ['error' => 'Pesanan sesi foto yang telah selesai tidak dapat dibatalkan atau diubah.'];
+            }
 
-            $contract->bookingDetail()->update(['status_booking' => 'confirmed']);
+            if ($status === 'confirmed') {
+                if ($contract->status_contract !== 'draft' && $contract->is_validated_photographer) {
+                    return ['error' => 'Pesanan sesi foto ini sudah disetujui sebelumnya.'];
+                }
 
-            // Hitung batas waktu pembayaran dinamis (Dynamic Deadline ala SweetEscape / Traveloka)
-            $deadline = $isPaid ? null : $contract->calculatePaymentDeadline();
+                // Validasi jika jadwal sesi sudah lewat
+                $booking = $contract->bookingDetail;
+                if ($booking && $booking->booking_date) {
+                    $timeStr = $booking->jam_mulai ? substr($booking->jam_mulai, 0, 5) : '08:00';
+                    $sessionStart = \Carbon\Carbon::parse($booking->booking_date . ' ' . $timeStr);
+                    if ($sessionStart->lte(now())) {
+                        app(\App\Services\BookingExpirationService::class)->checkAndExpireSingle($contract);
+                        return ['error' => 'Jadwal sesi foto telah terlewati dan tidak dapat disetujui.'];
+                    }
 
-            $contract->update([
-                'status_contract' => $newContractStatus,
-                'is_validated_photographer' => true,
-                'expired_at' => $deadline,
-            ]);
+                    $bStart = strlen((string) $booking->jam_mulai) === 5 ? $booking->jam_mulai . ':00' : ($booking->jam_mulai ?: '08:00:00');
+                    $bEnd = strlen((string) $booking->jam_selesai) === 5 ? $booking->jam_selesai . ':00' : ($booking->jam_selesai ?: '23:59:59');
+                    $hasBlock = \App\Models\PhotographerAvailability::where('id_photographer', $photographer->id)
+                        ->whereDate('tanggal', $booking->booking_date)
+                        ->where('jam_mulai', '<', $bEnd)
+                        ->where('jam_selesai', '>', $bStart)
+                        ->exists();
+                    if ($hasBlock) {
+                        return ['error' => 'Jadwal sesi foto ini bentrok dengan tanggal/jam libur yang Anda tutup.'];
+                    }
+                }
 
-            $deadlineText = $contract->payment_deadline_description;
+                $isPaid = $contract->payments()->where('payment_status', 'completed')->exists();
+                $newContractStatus = $isPaid ? 'active' : 'pending_payment';
 
-            $message = $isPaid
-                ? 'Pesanan booking berhasil dikonfirmasi! Jadwal sesi foto telah aktif.'
-                : 'Pesanan booking berhasil disetujui! Klien telah diberitahukan untuk menyelesaikan pembayaran tagihan.';
+                $contract->bookingDetail()->update(['status_booking' => 'confirmed']);
+
+                // Hitung batas waktu pembayaran dinamis (Dynamic Deadline ala SweetEscape / Traveloka)
+                $deadline = $isPaid ? null : $contract->calculatePaymentDeadline();
+
+                $contract->update([
+                    'status_contract' => $newContractStatus,
+                    'is_validated_photographer' => true,
+                    'expired_at' => $deadline,
+                ]);
+
+                $deadlineText = $contract->payment_deadline_description;
+                $message = $isPaid
+                    ? 'Pesanan booking berhasil dikonfirmasi! Jadwal sesi foto telah aktif.'
+                    : 'Pesanan booking berhasil disetujui! Klien telah diberitahukan untuk menyelesaikan pembayaran tagihan.';
+
+                return [
+                    'contract' => $contract,
+                    'message' => $message,
+                    'isPaid' => $isPaid,
+                    'deadlineText' => $deadlineText,
+                ];
+            } elseif ($status === 'cancelled') {
+                $isPaid = $contract->payments()->where('payment_status', 'completed')->exists();
+                $actualPaid = (float) $contract->payments->where('payment_status', 'completed')->sum('payment_amount');
+                $refundAmount = $isPaid ? ($actualPaid > 0 ? $actualPaid : ($contract->payment_type === 'dp' && $contract->jumlah_dp > 0 ? (float)$contract->jumlah_dp : (float)$contract->jumlah)) : 0;
+
+                $contract->bookingDetail()->update(['status_booking' => 'cancelled']);
+
+                $contractUpdates = ['status_contract' => 'cancelled'];
+
+                if ($isPaid) {
+                    $contractUpdates['status_payout'] = 'holding';
+                    $contractUpdates['payout_notes'] = 'Dibatalkan oleh Fotografer (Menunggu refund Admin): ' . $alasan;
+                } else {
+                    $contractUpdates['status_payout'] = null;
+                    $contractUpdates['expired_at'] = now();
+                    $contract->payments()->where('payment_status', 'pending')->update(['payment_status' => 'failed']);
+                }
+
+                $contract->update($contractUpdates);
+
+                \App\Models\ContractCancellation::create([
+                    'id_contract' => $contract->id,
+                    'alasan' => $alasan,
+                    'dibatalkan_oleh' => 'photographer',
+                    'refund_amount' => $refundAmount,
+                ]);
+
+                return [
+                    'contract' => $contract,
+                    'message' => 'Pesanan booking telah ditolak / dibatalkan.',
+                    'isPaid' => $isPaid,
+                    'refundAmount' => $refundAmount,
+                ];
+            } elseif ($status === 'completed') {
+                if ($contract->status_contract !== 'active') {
+                    return ['error' => 'Pesanan sesi foto belum dapat ditandai selesai karena pembayaran belum terverifikasi.'];
+                }
+
+                if (!$contract->bookingDetail || empty($contract->bookingDetail->hasil_foto_url)) {
+                    return ['error' => 'Silakan unggah tautan galeri hasil foto terlebih dahulu sebelum menandai sesi selesai.'];
+                }
+
+                $contract->bookingDetail()->update(['status_booking' => 'completed']);
+
+                if ($contract->is_validated_client) {
+                    $contract->update([
+                        'status_contract' => 'completed',
+                        'status_payout' => 'ready',
+                    ]);
+                } else {
+                    $contract->update([
+                        'status_contract' => 'active',
+                        'status_payout' => $contract->status_payout ?: 'holding',
+                    ]);
+                }
+
+                return [
+                    'contract' => $contract,
+                    'message' => 'Sesi foto telah ditandai selesai dan notifikasi konfirmasi dikirim ke klien.',
+                ];
+            }
+
+            return ['error' => 'Status tidak valid.'];
+        });
+
+        if (isset($txResult['error'])) {
+            return redirect()->back()->with('error', $txResult['error']);
+        }
+
+        $contract = $txResult['contract'];
+        $message = $txResult['message'];
+
+        if ($status === 'confirmed') {
+            $deadlineText = $txResult['deadlineText'];
 
             \App\Models\ActivityLog::record(
                 'booking_confirmed',
@@ -254,55 +347,9 @@ class PhotographerBookingController extends Controller
                     'is_read' => false,
                 ]);
             }
-
-            // Model Hybrid: Kirim konfirmasi pesan langsung ke thread chat
-            $thread = \App\Models\ChatBooking::where('id_client', $contract->id_client)
-                ->where('id_photographer', $contract->id_photographer)
-                ->first();
-
-            if ($thread && auth()->check()) {
-                $serviceTitle = $contract->bookingDetail?->service?->nama_layanan ?? 'sesi foto';
-                $chatMsg = $isPaid
-                    ? "Halo {$contract->client->nama}, saya telah mengonfirmasi reservasi {$serviceTitle}. Jadwal pemotretan telah aktif."
-                    : "Halo {$contract->client->nama}, saya telah menyetujui reservasi {$serviceTitle}. Tagihan pembayaran telah aktif dan dapat diselesaikan {$deadlineText}.";
-
-                \App\Models\ChatMessage::create([
-                    'id_chat_booking' => $thread->id,
-                    'id_sender' => auth()->id(),
-                    'message' => $chatMsg,
-                    'is_read' => false,
-                ]);
-            }
         } elseif ($status === 'cancelled') {
-
-            $alasan = $request->input('alasan') ?: 'Fotografer tidak dapat menerima jadwal sesi pemotretan ini.';
-
-            $isPaid = $contract->payments()->where('payment_status', 'completed')->exists();
-            $actualPaid = (float) $contract->payments->where('payment_status', 'completed')->sum('payment_amount');
-            $refundAmount = $isPaid ? ($actualPaid > 0 ? $actualPaid : ($contract->payment_type === 'dp' && $contract->jumlah_dp > 0 ? (float)$contract->jumlah_dp : (float)$contract->jumlah)) : 0;
-
-            $contract->bookingDetail()->update(['status_booking' => 'cancelled']);
-
-            $contractUpdates = ['status_contract' => 'cancelled'];
-
-            if ($isPaid) {
-                $contractUpdates['status_payout'] = 'holding';
-                $contractUpdates['payout_notes'] = 'Dibatalkan oleh Fotografer (Menunggu refund Admin): ' . $alasan;
-            } else {
-                $contractUpdates['status_payout'] = null;
-                $contractUpdates['expired_at'] = now();
-                $contract->payments()->where('payment_status', 'pending')->update(['payment_status' => 'failed']);
-            }
-
-            $contract->update($contractUpdates);
-
-            // Simpan ke log contract_cancellations
-            \App\Models\ContractCancellation::create([
-                'id_contract' => $contract->id,
-                'alasan' => $alasan,
-                'dibatalkan_oleh' => 'photographer',
-                'refund_amount' => $refundAmount,
-            ]);
+            $isPaid = $txResult['isPaid'];
+            $refundAmount = $txResult['refundAmount'];
 
             \App\Models\ActivityLog::record(
                 'booking_rejected',
@@ -311,39 +358,23 @@ class PhotographerBookingController extends Controller
                 ['alasan' => $alasan, 'refund_amount' => $refundAmount]
             );
 
-
-
-            $message = 'Pesanan booking telah ditolak / dibatalkan.';
             $code = 'KTRK-' . str_pad($contract->id, 5, '0', STR_PAD_LEFT);
             $clientRefundInfo = $isPaid ? " Pengembalian dana (refund) sebesar Rp " . number_format($refundAmount, 0, ',', '.') . " sedang ditinjau oleh Admin." : "";
 
             if ($contract->client && $contract->client->id_user) {
-
                 Notification::create([
-
                     'id_user' => $contract->client->id_user,
-
                     'type' => 'booking_cancelled',
-
                     'title' => 'Jadwal Booking Dibatalkan',
-
                     'message' => "Pesanan booking {$code} telah ditolak / dibatalkan oleh fotografer. Alasan: {$alasan}.{$clientRefundInfo}",
-
                     'data' => [
-
                         'contract_id' => $contract->id,
-
                         'url' => route('client.bookings'),
-
                     ],
-
                     'is_read' => false,
-
                 ]);
-
             }
 
-            // Notifikasi ke seluruh Admin jika pesanan yang dibatalkan membutuhkan peninjauan refund
             if ($isPaid) {
                 $admins = \App\Models\User::whereIn('role', ['super_admin', 'admin'])->get();
                 $formattedRefund = 'Rp ' . number_format($refundAmount, 0, ',', '.');
@@ -358,7 +389,6 @@ class PhotographerBookingController extends Controller
                 }
             }
 
-            // Model Hybrid: Beritahukan penolakan di thread chat
             $thread = \App\Models\ChatBooking::where('id_client', $contract->id_client)
                 ->where('id_photographer', $contract->id_photographer)
                 ->first();
@@ -372,37 +402,24 @@ class PhotographerBookingController extends Controller
                     'is_read' => false,
                 ]);
             }
-
         } elseif ($status === 'completed') {
-            if ($contract->status_contract !== 'active') {
-                return redirect()->back()->with('error', 'Pesanan sesi foto belum dapat ditandai selesai karena pembayaran belum terverifikasi.');
+            if (!$contract->is_validated_client && $contract->client && $contract->client->id_user) {
+                $code = 'KTRK-' . str_pad($contract->id, 5, '0', STR_PAD_LEFT);
+                \App\Models\Notification::send(
+                    $contract->client->id_user,
+                    'Galeri Foto Selesai Diproses',
+                    "Fotografer {$photographer->nama} telah menyelesaikan sesi pemotretan {$code}. Silakan periksa hasil foto dan lakukan konfirmasi.",
+                    'gallery_ready',
+                    route('client.galleries')
+                );
             }
 
-            $contract->bookingDetail()->update(['status_booking' => 'completed']);
-
-            $contractUpdates = ['status_contract' => 'completed'];
-
-            $contract->update($contractUpdates);
-
-
-
             \App\Models\ActivityLog::record(
-
                 'booking_completed',
-
-                "Fotografer {$photographer->nama} menandai sesi KTRK-" . str_pad($contract->id, 5, '0', STR_PAD_LEFT) . " Selesai",
-
+                "Fotografer {$photographer->nama} menandai sesi KTRK-" . str_pad($contract->id, 5, '0', STR_PAD_LEFT) . " selesai",
                 $contract
-
             );
-
-
-
-            $message = 'Sesi foto telah ditandai Selesai!';
-
         }
-
-
 
         return redirect()->back()->with('success', $message);
 
@@ -453,16 +470,21 @@ class PhotographerBookingController extends Controller
             return redirect()->back()->with('error', 'Tautan galeri foto hanya dapat diunggah untuk pesanan yang telah aktif dan terverifikasi pembayarannya.');
         }
 
+        if ($contract->status_payout === 'paid') {
+            return redirect()->back()->with('error', 'Tautan galeri tidak dapat diubah karena dana transaksi sudah dicairkan.');
+        }
+
+        $isAlreadyValidated = $contract->status_contract === 'completed' && $contract->is_validated_client;
+
         $contract->bookingDetail()->update([
             'hasil_foto_url' => $request->input('hasil_foto_url'),
             'catatan_fotografer' => $request->input('catatan_fotografer'),
             'status_booking' => 'completed',
         ]);
 
-        $hasPendingBills = $contract->payments()->where('payment_status', 'pending')->exists();
         $contractUpdates = [
-            'status_contract' => $hasPendingBills ? 'active' : 'completed',
-            'is_validated_client' => false,
+            'status_contract' => $isAlreadyValidated ? 'completed' : 'active',
+            'is_validated_client' => $isAlreadyValidated,
         ];
 
         if (empty($contract->status_payout)) {
@@ -517,7 +539,7 @@ class PhotographerBookingController extends Controller
 
 
 
-        return redirect()->back()->with('success', 'Tautan galeri foto berhasil diunggah & dikirimkan ke Klien!');
+        return redirect()->back()->with('success', 'Tautan galeri foto berhasil dikirimkan ke Klien.');
 
     }
 
@@ -617,6 +639,8 @@ class PhotographerBookingController extends Controller
 
 
 
+        $tzLabel = \App\Services\BookingScheduleService::getTimezoneLabel();
+
         // Notifikasi ke Klien
 
         if ($contract->client && $contract->client->id_user) {
@@ -629,7 +653,7 @@ class PhotographerBookingController extends Controller
 
                 'Fotografer Mengajukan Jadwal Ulang',
 
-                "Fotografer {$photographer->nama} mengajukan perubahan jadwal sesi {$code} ke tanggal {$formattedDate} jam {$newTime} WIB. Alasan: {$request->reschedule_reason}",
+                "Fotografer {$photographer->nama} mengajukan perubahan jadwal sesi {$code} ke tanggal {$formattedDate} jam {$newTime} {$tzLabel}. Alasan: {$request->reschedule_reason}",
 
                 'booking_reschedule',
 
@@ -645,7 +669,7 @@ class PhotographerBookingController extends Controller
 
             'reschedule_requested_by_photographer',
 
-            "Fotografer {$photographer->nama} mengajukan jadwal ulang sesi {$code} ke {$newDate} jam {$newTime} WIB. Alasan: {$request->reschedule_reason}",
+            "Fotografer {$photographer->nama} mengajukan jadwal ulang sesi {$code} ke {$newDate} jam {$newTime} {$tzLabel}. Alasan: {$request->reschedule_reason}",
 
             $contract,
 
@@ -692,137 +716,107 @@ class PhotographerBookingController extends Controller
 
 
 
-        $contract = Contract::with(['client.user', 'bookingDetail'])
-
-            ->where('id_photographer', $photographer->id)
-
-            ->findOrFail($id);
-
-
-
-        $booking = $contract->bookingDetail;
-
-        if (!$booking || $booking->reschedule_status !== 'pending' || $booking->reschedule_by !== 'client') {
-
-            return redirect()->back()->with('error', 'Tidak ada pengajuan jadwal ulang yang perlu ditanggapi.');
-
-        }
-
-
-
-        $code = 'KTRK-' . str_pad($contract->id, 5, '0', STR_PAD_LEFT);
-
+        $code = 'KTRK-' . str_pad($id, 5, '0', STR_PAD_LEFT);
         $action = $request->input('action');
 
+        $txResult = \Illuminate\Support\Facades\DB::transaction(function () use ($id, $photographer, $action) {
+            RolePhotographer::where('id', $photographer->id)->lockForUpdate()->first();
 
+            $contract = Contract::with(['client.user', 'bookingDetail'])
+                ->where('id_photographer', $photographer->id)
+                ->lockForUpdate()
+                ->findOrFail($id);
 
-        if ($action === 'accept') {
+            $booking = $contract->bookingDetail;
+            if (!$booking || $booking->reschedule_status !== 'pending' || $booking->reschedule_by !== 'client') {
+                return ['redirect' => 'back', 'type' => 'error', 'message' => 'Tidak ada pengajuan jadwal ulang yang perlu ditanggapi.'];
+            }
 
-            $newDate = $booking->reschedule_date;
-            $newTime = substr((string) $booking->reschedule_time, 0, 5);
+            if ($action === 'accept') {
+                $newDate = $booking->reschedule_date;
+                $newTime = substr((string) $booking->reschedule_time, 0, 5);
 
-            $rescheduleCheck = BookingScheduleService::validateReschedule($contract, $newDate, $newTime);
-            if ($rescheduleCheck['error'] !== null) {
-                return redirect()->back()->with('error', $rescheduleCheck['error']);
+                $rescheduleCheck = BookingScheduleService::validateReschedule($contract, $newDate, $newTime);
+                if ($rescheduleCheck['error'] !== null) {
+                    return ['redirect' => 'back', 'type' => 'error', 'message' => $rescheduleCheck['error']];
+                }
+
+                $booking->update([
+                    'booking_date' => $newDate,
+                    'booking_end_date' => $rescheduleCheck['new_end_date'],
+                    'jam_mulai' => $rescheduleCheck['new_start_time'],
+                    'jam_selesai' => $rescheduleCheck['new_end_time'],
+                    'reschedule_status' => 'accepted',
+                ]);
+
+                $contract->refresh();
+
+                if (in_array($contract->status_contract, ['pending_payment', 'draft', 'approved'])) {
+                    $contract->update([
+                        'expired_at' => $contract->calculatePaymentDeadline(),
+                    ]);
+                }
+
+                return ['ok' => true, 'action' => 'accept', 'contract' => $contract, 'newDate' => $newDate, 'newTime' => $newTime];
             }
 
             $booking->update([
-                'booking_date' => $newDate,
-                'booking_end_date' => $rescheduleCheck['new_end_date'],
-                'jam_mulai' => $rescheduleCheck['new_start_time'],
-                'jam_selesai' => $rescheduleCheck['new_end_time'],
-                'reschedule_status' => 'accepted',
+                'reschedule_status' => 'rejected',
             ]);
 
-            $contract->refresh();
+            return ['ok' => true, 'action' => 'reject', 'contract' => $contract];
+        });
 
-            if (in_array($contract->status_contract, ['pending_payment', 'draft', 'approved'])) {
-                $contract->update([
-                    'expired_at' => $contract->calculatePaymentDeadline(),
-                ]);
-            }
+        if (empty($txResult['ok'])) {
+            return redirect()->back()->with($txResult['type'], $txResult['message']);
+        }
+
+        $contract = $txResult['contract'];
+
+        if ($txResult['action'] === 'accept') {
+            $newDate = $txResult['newDate'];
+            $newTime = $txResult['newTime'];
+            $tzLabel = \App\Services\BookingScheduleService::getTimezoneLabel();
 
             if ($contract->client && $contract->client->id_user) {
-
                 $formattedDate = \Carbon\Carbon::parse($newDate)->translatedFormat('d M Y');
-
                 \App\Models\Notification::send(
-
                     $contract->client->id_user,
-
                     'Jadwal Ulang Disetujui Fotografer',
-
-                    "Fotografer {$photographer->nama} telah menyetujui jadwal baru sesi {$code} pada tanggal {$formattedDate} jam {$newTime} WIB.",
-
+                    "Fotografer {$photographer->nama} telah menyetujui jadwal baru sesi {$code} pada tanggal {$formattedDate} jam {$newTime} {$tzLabel}.",
                     'booking_reschedule_accepted',
-
                     url('/client/bookings')
-
                 );
-
             }
 
-
-
             \App\Models\ActivityLog::record(
-
                 'reschedule_accepted_by_photographer',
-
-                "Fotografer {$photographer->nama} menyetujui jadwal ulang sesi {$code} menjadi {$newDate} jam {$newTime} WIB",
-
+                "Fotografer {$photographer->nama} menyetujui jadwal ulang sesi {$code} menjadi {$newDate} jam {$newTime} {$tzLabel}",
                 $contract
-
             );
-
-
 
             return redirect()->back()->with('success', 'Jadwal baru berhasil disetujui! Jadwal pemotretan telah diperbaharui.');
-
-        } else {
-
-            $booking->update([
-
-                'reschedule_status' => 'rejected',
-
-            ]);
-
-
-
-            if ($contract->client && $contract->client->id_user) {
-
-                \App\Models\Notification::send(
-
-                    $contract->client->id_user,
-
-                    'Pengajuan Jadwal Ulang Ditolak Fotografer',
-
-                    "Fotografer {$photographer->nama} tidak dapat menyetujui perubahan jadwal untuk sesi {$code}. Jadwal sesi foto tetap mengacu pada tanggal sebelumnya.",
-
-                    'booking_reschedule_rejected',
-
-                    url('/client/bookings')
-
-                );
-
-            }
-
-
-
-            \App\Models\ActivityLog::record(
-
-                'reschedule_rejected_by_photographer',
-
-                "Fotografer {$photographer->nama} menolak perubahan jadwal sesi {$code}",
-
-                $contract
-
-            );
-
-
-
-            return redirect()->back()->with('info', 'Pengajuan jadwal ulang telah ditolak. Jadwal sesi foto tetap mengacu pada tanggal awal.');
-
         }
+
+        app(\App\Services\BookingExpirationService::class)->checkAndExpireSingle($contract);
+
+        if ($contract->client && $contract->client->id_user) {
+            \App\Models\Notification::send(
+                $contract->client->id_user,
+                'Pengajuan Jadwal Ulang Ditolak Fotografer',
+                "Fotografer {$photographer->nama} tidak dapat menyetujui perubahan jadwal untuk sesi {$code}. Jadwal sesi foto tetap mengacu pada tanggal sebelumnya.",
+                'booking_reschedule_rejected',
+                url('/client/bookings')
+            );
+        }
+
+        \App\Models\ActivityLog::record(
+            'reschedule_rejected_by_photographer',
+            "Fotografer {$photographer->nama} menolak perubahan jadwal sesi {$code}",
+            $contract
+        );
+
+        return redirect()->back()->with('info', 'Pengajuan jadwal ulang telah ditolak. Jadwal sesi foto tetap mengacu pada tanggal awal.');
 
     }
 
@@ -868,10 +862,8 @@ class PhotographerBookingController extends Controller
 
 
 
-        if ($contract->status_contract !== 'completed') {
-
-            return redirect()->back()->with('error', 'Penilaian klien hanya dapat dilakukan untuk pesanan sesi yang telah selesai (completed).');
-
+        if ($contract->status_contract !== 'completed' || !$contract->is_validated_client) {
+            return redirect()->back()->with('error', 'Penilaian performa klien hanya dapat dilakukan setelah seluruh sesi foto selesai dan dikonfirmasi oleh klien.');
         }
 
 

@@ -413,7 +413,7 @@
 
         <div class="flex min-h-full items-center justify-center p-4">
 
-            <div class="relative w-full max-w-md bg-white dark:bg-gray-800 rounded-3xl p-6 sm:p-7 shadow-2xl border border-gray-200 dark:border-gray-700 flex flex-col gap-4">
+            <div class="relative w-full max-w-md bg-white dark:bg-gray-800 rounded-3xl max-h-[85vh] overflow-y-auto p-6 sm:p-7 shadow-2xl border border-gray-200 dark:border-gray-700 flex flex-col gap-4 my-auto">
 
                 <div class="text-center flex flex-col gap-1">
 
@@ -503,7 +503,7 @@
 
         <div class="flex min-h-full items-center justify-center p-4">
 
-            <div class="relative w-full max-w-lg bg-white dark:bg-gray-800 rounded-3xl p-6 shadow-2xl border border-gray-200 dark:border-gray-700 flex flex-col gap-4 text-center">
+            <div class="relative w-full max-w-lg bg-white dark:bg-gray-800 rounded-3xl p-6 shadow-2xl border border-gray-200 dark:border-gray-700 flex flex-col gap-4 text-center max-h-[85vh] overflow-y-auto">
 
                 <h3 class="text-base font-black text-gray-900 dark:text-white text-center">Bukti Transfer Pembayaran</h3>
 

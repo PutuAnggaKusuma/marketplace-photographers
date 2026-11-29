@@ -18,8 +18,22 @@
       @if(session('info'))
         this.addToast({ type: 'info', message: {{ \Illuminate\Support\Js::from(session('info')) }} });
       @endif
+      try {
+        const pending = sessionStorage.getItem('pending_toast');
+        if (pending) {
+          sessionStorage.removeItem('pending_toast');
+          const parsed = JSON.parse(pending);
+          if (parsed && parsed.message) {
+            this.addToast(parsed);
+          }
+        }
+      } catch (e) {}
     },
     addToast(data) {
+      const message = data.message || 'Tindakan berhasil diproses.';
+      if (this.toasts.some(t => t.message === message)) {
+        return;
+      }
       const id = Date.now() + Math.random();
       const duration = data.duration || 4500;
       const type = data.type || 'success';
@@ -32,7 +46,7 @@
       const toast = {
         id: id,
         type: type,
-        message: data.message || 'Tindakan berhasil diproses.',
+        message: message,
         progress: 100,
         accentColor: accentColor,
         interval: null,
@@ -72,7 +86,7 @@
     }
   "
   @show-toast.window="addToast($event.detail)"
-  class="fixed top-20 right-5 z-50 space-y-3.5 max-w-md w-full pointer-events-none"
+  class="fixed top-20 right-4 left-4 sm:left-auto sm:right-5 z-50 space-y-3.5 sm:max-w-md pointer-events-none"
 >
   <template x-for="t in toasts" :key="t.id">
     <div 

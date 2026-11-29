@@ -13,7 +13,14 @@
       </h1>
     </div>
 
-    <form action="{{ route('public.elearning.checkout.process', $course->slug) }}" method="POST">
+    @if(isset($pendingTransaction) && $pendingTransaction)
+      <div class="mb-6 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 space-y-1">
+        <strong class="font-extrabold block text-amber-700 dark:text-amber-300">Pembayaran Menunggu Verifikasi Admin</strong>
+        <p>Bukti pembayaran untuk invoice <span class="font-mono font-bold">{{ $pendingTransaction->invoice_code }}</span> sudah diterima. Anda dapat mengunggah ulang bukti baru di bawah jika diperlukan.</p>
+      </div>
+    @endif
+
+    <form action="{{ route('public.elearning.checkout.process', $course->slug) }}" method="POST" enctype="multipart/form-data">
       @csrf
       <input type="hidden" name="payment_method" :value="selectedMethod">
 
@@ -106,6 +113,34 @@
                   <span class="w-2 h-2 rounded-full bg-amber-400" x-show="selectedMethod === 'ewallet'"></span>
                 </span>
               </label>
+            </div>
+          </div>
+
+          <!-- Informasi Rekening Platform & Unggah Bukti Pembayaran -->
+          <div class="p-4 sm:p-5 rounded-2xl bg-gray-50/80 dark:bg-gray-850/70 border border-gray-200/80 dark:border-gray-800 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div>
+                <span class="text-gray-400 block text-[11px]">Bank Tujuan</span>
+                <span class="font-black text-gray-900 dark:text-white">BCA</span>
+              </div>
+              <div>
+                <span class="text-gray-400 block text-[11px]">Nomor Rekening</span>
+                <span class="font-black font-mono text-gray-900 dark:text-white">8830-1928-4410</span>
+              </div>
+              <div>
+                <span class="text-gray-400 block text-[11px]">Atas Nama</span>
+                <span class="font-bold text-gray-900 dark:text-white">PT LensMatch Indonesia</span>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                Unggah Bukti Pembayaran <span class="text-rose-500">*</span>
+              </label>
+              <input type="file" name="bukti_transfer" accept="image/jpeg,image/png,image/webp" required class="w-full px-3.5 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-xs text-gray-700 dark:text-gray-200">
+              @error('bukti_transfer')
+                <p class="text-[11px] font-bold text-red-500 mt-1">{{ $message }}</p>
+              @enderror
             </div>
           </div>
 

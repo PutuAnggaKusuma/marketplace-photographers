@@ -1753,4 +1753,14 @@ Berdasarkan prioritas arsitektur marketplace, berikut adalah urutan rekomendasi 
 4. **Indikator Teks Status Tayang Katalog Fotografer (`photographer/dashboard.blade.php` serta `photographer/profile/index.blade.php`)**:
    - Saat `$photographer->isPublishedToCatalog()` bernilai `true` dan `stage-stepper` otomatis disembunyikan, header kanan `Dashboard` menampilkan teks hijau murni **`Tayang di Katalog`** (`text-xs font-bold text-emerald-600 dark:text-emerald-400`) di samping `Tahun Operasional`, sementara header kanan `Kelola Profil` menampilkan **`Tayang di Katalog`** beserta tautan **`Lihat Profil Publik`**. Tampilan wajib berupa teks murni tanpa kotak banner hijau raksasa, tanpa ikon tambahan (**Rule #22**), tanpa bulatan dot badge (**Rule #67**), serta tanpa simbol `&` redundan (**Rule #70**).
 
+---
+
+### Rule #109: Standar Breadcrumb Responsive Mobile (Anti-Wrap Induk & Truncate Item Aktif)
+1. **Wadah `<nav>`**:
+   - Wajib menyertakan `min-w-0 overflow-hidden` pada `<nav class="flex items-center gap-1.5 ...">` agar breadcrumb tidak pernah memicu *horizontal overflow* di layar mobile.
+2. **Seluruh Link/Label Induk Sebelum Item Terakhir**:
+   - Wajib memakai `whitespace-nowrap shrink-0` agar teks induk (misalnya `Beranda`, `Forum Diskusi`, `Informasi Lomba`) selalu tampil **1 baris horizontal** dan tidak pernah terlipat atas-bawah saat berdampingan dengan judul panjang.
+3. **Item Terakhir (Halaman Aktif / Judul Dinamis)**:
+   - Wajib memakai `truncate min-w-0 max-w-[150px] sm:max-w-xs md:max-w-md` serta warna netral seragam (**Rule #62**: `text-gray-400 dark:text-gray-500 font-bold`) agar judul panjang terpotong rapi dengan elipsis (`...`) di mobile tanpa memenuhi layar.
+
 

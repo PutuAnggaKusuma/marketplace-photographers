@@ -56,13 +56,13 @@
     <!-- Header Section -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <nav class="flex items-center gap-1.5 text-xs text-gray-400 dark:text-gray-500 mb-1.5">
+            <nav class="flex items-center gap-1.5 min-w-0 overflow-hidden text-xs text-gray-400 dark:text-gray-500 mb-1.5">
                 @if(request('from') === 'category' && request('category_id'))
-                    <a href="{{ route('admin.categories') }}" class="hover:text-amber-500 transition">Kategori</a>
+                    <a href="{{ route('admin.categories') }}" class="hover:text-amber-500 transition whitespace-nowrap shrink-0">Kategori</a>
                     <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
-                    <a href="{{ route('admin.categories.show', request('category_id')) }}" class="hover:text-amber-500 transition">Detail Kategori</a>
+                    <a href="{{ route('admin.categories.show', request('category_id')) }}" class="hover:text-amber-500 transition whitespace-nowrap shrink-0">Detail Kategori</a>
                 @else
-                    <a href="{{ route('admin.photographers') }}" class="hover:text-amber-500 transition">Manajemen Fotografer</a>
+                    <a href="{{ route('admin.photographers') }}" class="hover:text-amber-500 transition whitespace-nowrap shrink-0">Manajemen Fotografer</a>
                 @endif
                 <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
                 <span>{{ $photographer->nama }}</span>
@@ -431,24 +431,28 @@
             </div>
         </div>
 
-        <!-- Bottom Action Bar (Rule #74: Rata Kanan, Selaras Posisi Submit Form Profil) -->
-        <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+        <!-- Bottom Action Bar (Rule #74: Rata Kanan di Desktop, Vertikal Penuh di Mobile) -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3 pt-2">
             @if($photographer->status_verifikasi === 'ditolak')
-                <span class="text-xs text-gray-400 dark:text-gray-500">
+                <span class="text-xs text-gray-400 dark:text-gray-500 text-center sm:text-left sm:mr-auto">
                     Menunggu fotografer memperbarui profil.
+                </span>
+            @elseif(!$isComplete && $photographer->status_verifikasi !== 'terverifikasi')
+                <span class="text-xs text-gray-400 dark:text-gray-500 text-center sm:text-left sm:mr-auto">
+                    Profil belum lengkap ({{ $completionPercentage }}%).
                 </span>
             @endif
 
             <button type="button"
                     @click="deleteModalOpen = true"
-                    class="px-5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/80 dark:border-rose-900/60 font-bold text-xs transition cursor-pointer">
+                    class="w-full sm:w-auto order-3 sm:order-1 px-5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/80 dark:border-rose-900/60 font-bold text-xs text-center transition cursor-pointer">
                 Hapus
             </button>
 
             @if($photographer->status_verifikasi !== 'ditolak')
                 <button type="button"
                         @click="rejectModalOpen = true"
-                        class="px-5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/80 dark:border-rose-900/60 font-bold text-xs transition cursor-pointer">
+                        class="w-full sm:w-auto order-2 sm:order-2 px-5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/80 dark:border-rose-900/60 font-bold text-xs text-center transition cursor-pointer">
                     Tolak Pendaftaran
                 </button>
 
@@ -463,17 +467,14 @@
                                 actionUrl: '{{ route('admin.photographers.verify', $photographer->id) }}',
                                 method: 'POST'
                             })"
-                            class="px-5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/80 dark:border-amber-900/60 font-bold text-xs transition cursor-pointer">
+                            class="w-full sm:w-auto order-1 sm:order-3 px-5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/80 dark:border-amber-900/60 font-bold text-xs text-center transition cursor-pointer">
                         Batalkan Verifikasi
                     </button>
                 @else
                     @if(!$isComplete)
-                        <span class="text-xs text-gray-400 dark:text-gray-500">
-                            Profil belum lengkap ({{ $completionPercentage }}%).
-                        </span>
                         <button type="button"
                                 disabled
-                                class="px-6 py-2.5 rounded-xl bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-500 font-bold text-xs cursor-not-allowed">
+                                class="w-full sm:w-auto order-1 sm:order-3 px-6 py-2.5 rounded-xl bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-500 font-bold text-xs text-center cursor-not-allowed">
                             Verifikasi Fotografer
                         </button>
                     @else
@@ -487,7 +488,7 @@
                                     actionUrl: '{{ route('admin.photographers.verify', $photographer->id) }}',
                                     method: 'POST'
                                 })"
-                                class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-xs transition cursor-pointer">
+                                class="w-full sm:w-auto order-1 sm:order-3 px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs text-center shadow-xs transition cursor-pointer">
                             Verifikasi Fotografer
                         </button>
                     @endif
@@ -732,9 +733,8 @@
                                 <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400">24 Jam</div>
                                 <div class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">24 Jam</div>
                             @else
-                                <div class="text-xs font-bold text-gray-800 dark:text-gray-200">
                                 <div class="text-[11px] font-bold text-gray-800 dark:text-gray-200">
-                                    {{ substr($wh->jam_buka, 0, 5) }} - {{ substr($wh->jam_tutup, 0, 5) }} WIB
+                                    {{ substr($wh->jam_buka, 0, 5) }} - {{ substr($wh->jam_tutup, 0, 5) }} {{ \App\Services\BookingScheduleService::getTimezoneLabel() }}
                                 </div>
                             @endif
                         </div>
@@ -743,13 +743,23 @@
             @endif
         </div>
 
-        <!-- Bottom Action Bar (Rule #74 & Rule #91: Rata Kanan, Emerald Setujui Tayang) -->
-        <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+        <!-- Bottom Action Bar (Rule #74 & Rule #91: Rata Kanan di Desktop, Vertikal Penuh di Mobile) -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3 pt-2">
+            @if($photographer->isStorefrontPending() && !($photographer->isVerified() && $isComplete && $storefrontChecklist['is_ready']))
+                <span class="text-xs text-gray-400 dark:text-gray-500 text-center sm:text-left sm:mr-auto">
+                    @if(!$photographer->isVerified() || !$isComplete)
+                        Verifikasi profil terlebih dahulu.
+                    @else
+                        Kurang {{ implode(', ', $storefrontChecklist['missing_labels']) }}.
+                    @endif
+                </span>
+            @endif
+
             @if($photographer->isStorefrontApproved())
                 @if($photographer->isVerified())
                     <button type="button"
                             @click="rejectStorefrontModalOpen = true"
-                            class="px-5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/80 dark:border-rose-900/60 font-bold text-xs transition cursor-pointer">
+                            class="w-full sm:w-auto order-2 sm:order-1 px-5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/80 dark:border-rose-900/60 font-bold text-xs text-center transition cursor-pointer">
                         Tolak Etalase
                     </button>
                 @endif
@@ -764,14 +774,14 @@
                             actionUrl: '{{ route('admin.photographers.storefront.revoke', $photographer->id) }}',
                             method: 'POST'
                         })"
-                        class="px-5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/80 dark:border-amber-900/60 font-bold text-xs transition cursor-pointer">
+                        class="w-full sm:w-auto order-1 sm:order-2 px-5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/80 dark:border-amber-900/60 font-bold text-xs text-center transition cursor-pointer">
                     Batalkan Tayang
                 </button>
             @elseif($photographer->isStorefrontPending())
                 @if($photographer->isVerified())
                     <button type="button"
                             @click="rejectStorefrontModalOpen = true"
-                            class="px-5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/80 dark:border-rose-900/60 font-bold text-xs transition cursor-pointer">
+                            class="w-full sm:w-auto order-2 sm:order-1 px-5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/80 dark:border-rose-900/60 font-bold text-xs text-center transition cursor-pointer">
                         Tolak Etalase
                     </button>
                 @endif
@@ -787,20 +797,13 @@
                                 actionUrl: '{{ route('admin.photographers.storefront.approve', $photographer->id) }}',
                                 method: 'POST'
                             })"
-                            class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-xs transition cursor-pointer">
+                            class="w-full sm:w-auto order-1 sm:order-2 px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs text-center shadow-xs transition cursor-pointer">
                         Setujui Tayang
                     </button>
                 @else
-                    <span class="text-xs text-gray-400 dark:text-gray-500">
-                        @if(!$photographer->isVerified() || !$isComplete)
-                            Verifikasi profil terlebih dahulu.
-                        @else
-                            Kurang {{ implode(', ', $storefrontChecklist['missing_labels']) }}.
-                        @endif
-                    </span>
                     <button type="button"
                             disabled
-                            class="px-6 py-2.5 rounded-xl bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-500 font-bold text-xs cursor-not-allowed">
+                            class="w-full sm:w-auto order-1 sm:order-2 px-6 py-2.5 rounded-xl bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-500 font-bold text-xs text-center cursor-not-allowed">
                         Setujui Tayang
                     </button>
                 @endif
@@ -825,10 +828,10 @@
     <!-- Modal Tolak Pendaftaran Mitra (Rule #59) -->
     <div x-show="rejectModalOpen"
          x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto"
          @keydown.escape.window="rejectModalOpen = false">
         <div @click.away="rejectModalOpen = false"
-             class="w-full max-w-lg bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/80 shadow-2xl overflow-hidden p-6 sm:p-7 flex flex-col gap-5">
+             class="relative w-full max-w-lg bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/80 shadow-2xl p-6 sm:p-7 flex flex-col gap-5 my-auto max-h-[85vh] overflow-y-auto">
 
             <div class="text-center flex flex-col gap-1">
                 <h3 class="text-base sm:text-lg font-black text-gray-900 dark:text-white">
@@ -877,10 +880,10 @@
     <!-- Modal Tolak Pengajuan Etalase (Rule #59) -->
     <div x-show="rejectStorefrontModalOpen"
          x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto"
          @keydown.escape.window="rejectStorefrontModalOpen = false">
         <div @click.away="rejectStorefrontModalOpen = false"
-             class="w-full max-w-lg bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/80 shadow-2xl overflow-hidden p-6 sm:p-7 flex flex-col gap-5">
+             class="relative w-full max-w-lg bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/80 shadow-2xl p-6 sm:p-7 flex flex-col gap-5 my-auto max-h-[85vh] overflow-y-auto">
 
             <div class="text-center flex flex-col gap-1">
                 <h3 class="text-base sm:text-lg font-black text-gray-900 dark:text-white">
@@ -929,10 +932,10 @@
     <!-- Modal Hapus Fotografer (Rule #59) -->
     <div x-show="deleteModalOpen"
          x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto"
          @keydown.escape.window="deleteModalOpen = false">
         <div @click.away="deleteModalOpen = false"
-             class="w-full max-w-lg bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/80 shadow-2xl overflow-hidden p-6 sm:p-7 flex flex-col gap-5">
+             class="relative w-full max-w-lg bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/80 shadow-2xl p-6 sm:p-7 flex flex-col gap-5 my-auto max-h-[85vh] overflow-y-auto">
 
             <div class="text-center flex flex-col gap-1">
                 <h3 class="text-base sm:text-lg font-black text-gray-900 dark:text-white">

@@ -89,7 +89,7 @@
             <p>
               Status: 
               @if($contract->status_contract === 'cancelled')
-                <span class="font-bold text-rose-600 dark:text-rose-400">{{ $contract->cancellation ? 'Dibatalkan' : 'Kadaluarsa' }}</span>
+                <span class="font-bold text-rose-600 dark:text-rose-400">{{ $contract->is_expired ? 'Kadaluarsa' : 'Dibatalkan' }}</span>
               @elseif($payment && $payment->payment_status === 'completed')
                 <span class="font-bold text-emerald-600 dark:text-emerald-400">Lunas</span>
               @elseif($payment && $payment->bukti_transfer && $payment->payment_status === 'pending')
@@ -125,9 +125,16 @@
         </div>
       </div>
 
+      @php
+        $isDpContract = $contract->payment_type === 'dp';
+        $isDpPaid = isset($dpPayment) && $dpPayment && $dpPayment->payment_status === 'completed';
+        $isPelunasanPaid = isset($fullPayment) && $fullPayment && $fullPayment->payment_status === 'completed';
+        $isPelunasanPending = $isDpContract && $isDpPaid && isset($fullPayment) && $fullPayment && $fullPayment->payment_status === 'pending';
+      @endphp
+
       <!-- 3. Line-Item Table (Tabel Rincian Layanan Standar Industri - Rule #106 Seragam text-xs) -->
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs border-collapse">
+        <table class="w-full min-w-[540px] text-left text-xs border-collapse">
           <thead>
             <tr class="border-b border-gray-200 dark:border-gray-700 text-xs font-bold uppercase tracking-wider text-gray-400">
               <th class="py-3 pr-4">Deskripsi Layanan</th>
@@ -140,7 +147,7 @@
             <tr>
               <td class="py-3.5 pr-4">
                 <span class="font-bold text-gray-900 dark:text-white block">
-                  {{ $contract->bookingDetail?->service?->nama_layanan ?? 'Paket Layanan Fotografi' }}
+                  {{ $contract->bookingDetail?->service_title ?? ($contract->service_name ?? 'Paket Layanan Fotografi') }}
                 </span>
               </td>
               <td class="py-3.5 px-4 text-center text-xs text-gray-600 dark:text-gray-300">
@@ -150,7 +157,7 @@
                     $invStart = substr($contract->bookingDetail->jam_mulai, 0, 5);
                     $invEnd = $contract->bookingDetail->jam_selesai ? substr($contract->bookingDetail->jam_selesai, 0, 5) : null;
                   @endphp
-                  <span class="block text-gray-400 text-xs">{{ $invEnd ? "{$invStart} - {$invEnd} WIB" : "{$invStart} WIB" }} ({{ $contract->bookingDetail->effective_duration_hours }} Jam)</span>
+                  <span class="block text-gray-400 text-xs">{{ $invEnd ? "{$invStart} - {$invEnd} " . \App\Services\BookingScheduleService::getTimezoneLabel() : "{$invStart} " . \App\Services\BookingScheduleService::getTimezoneLabel() }} ({{ $contract->bookingDetail->effective_duration_hours }} Jam)</span>
                 @endif
               </td>
               <td class="py-3.5 px-4 text-center text-xs text-gray-600 dark:text-gray-300 whitespace-nowrap">
@@ -160,6 +167,31 @@
                 Rp {{ number_format($contract->jumlah, 0, ',', '.') }}
               </td>
             </tr>
+
+            @if($isDpContract)
+              <tr class="bg-gray-50/50 dark:bg-gray-900/40">
+                <td class="py-2.5 pr-4 pl-4 text-gray-600 dark:text-gray-300 font-medium" colspan="2">
+                  ↳ Termin 1: Uang Muka (DP 30%)
+                </td>
+                <td class="py-2.5 px-4 text-center font-bold {{ $isDpPaid ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}">
+                  {{ $isDpPaid ? 'Lunas' : 'Menunggu Pembayaran' }}
+                </td>
+                <td class="py-2.5 pl-4 text-right font-bold text-gray-800 dark:text-gray-200">
+                  Rp {{ number_format($contract->jumlah_dp, 0, ',', '.') }}
+                </td>
+              </tr>
+              <tr class="bg-gray-50/50 dark:bg-gray-900/40">
+                <td class="py-2.5 pr-4 pl-4 text-gray-600 dark:text-gray-300 font-medium" colspan="2">
+                  ↳ Termin 2: Pelunasan Sisa (70%)
+                </td>
+                <td class="py-2.5 px-4 text-center font-bold {{ $isPelunasanPaid ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}">
+                  {{ $isPelunasanPaid ? 'Lunas' : 'Menunggu Pelunasan' }}
+                </td>
+                <td class="py-2.5 pl-4 text-right font-bold text-gray-800 dark:text-gray-200">
+                  Rp {{ number_format(max(0, $contract->jumlah - $contract->jumlah_dp), 0, ',', '.') }}
+                </td>
+              </tr>
+            @endif
           </tbody>
         </table>
       </div>
@@ -171,6 +203,16 @@
             <span>Subtotal</span>
             <span class="font-semibold text-gray-900 dark:text-white">Rp {{ number_format($contract->jumlah, 0, ',', '.') }}</span>
           </div>
+          @if($isDpContract && $isDpPaid && !$isPelunasanPaid)
+            <div class="flex justify-between text-emerald-600 dark:text-emerald-400">
+              <span>DP 30% Terbayar</span>
+              <span class="font-semibold">- Rp {{ number_format($contract->jumlah_dp, 0, ',', '.') }}</span>
+            </div>
+            <div class="flex justify-between text-amber-600 dark:text-amber-400">
+              <span>Sisa Pelunasan (70%)</span>
+              <span class="font-semibold">Rp {{ number_format(max(0, $contract->jumlah - $contract->jumlah_dp), 0, ',', '.') }}</span>
+            </div>
+          @endif
           <div class="flex justify-between text-gray-500 dark:text-gray-400">
             <span>Biaya Layanan Platform</span>
             <span class="font-semibold text-gray-900 dark:text-white">Gratis</span>
@@ -178,14 +220,14 @@
           <div class="pt-2 border-t border-gray-200 dark:border-gray-700 flex justify-between items-baseline">
             <span class="font-bold text-gray-900 dark:text-white text-xs">Total Tagihan</span>
             <span class="font-black text-gray-900 dark:text-white text-xs">
-              Rp {{ number_format($contract->jumlah, 0, ',', '.') }}
+              Rp {{ number_format($isPelunasanPending ? max(0, $contract->jumlah - $contract->jumlah_dp) : ($isDpContract && !$isDpPaid ? $contract->jumlah_dp : $contract->jumlah), 0, ',', '.') }}
             </span>
           </div>
         </div>
       </div>
 
-      <!-- 5. Status & Action Section (Hanya Tampil Jika Sudah Selesai, Menunggu Verifikasi Struk, atau Siap Bayar) -->
-      @if($payment && $payment->payment_status === 'completed')
+      <!-- 5. Status & Action Section (Hanya Tampil Jika Sudah Selesai, Menunggu Verifikasi Struk, Menunggu Pelunasan, atau Siap Bayar) -->
+      @if($payment && $payment->payment_status === 'completed' && (!$isDpContract || ($fullPayment && $fullPayment->payment_status === 'completed')))
         <div class="pt-5 border-t border-gray-100 dark:border-gray-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-gray-500 dark:text-gray-400">
           <div class="space-y-0.5">
             <span class="font-bold text-emerald-600 dark:text-emerald-400 block">Pembayaran Terverifikasi (Lunas)</span>
@@ -199,8 +241,8 @@
       @elseif($payment && $payment->bukti_transfer && $payment->payment_status === 'pending')
         <div class="pt-5 border-t border-gray-100 dark:border-gray-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-gray-500 dark:text-gray-400">
           <div class="space-y-0.5">
-            <span class="font-bold text-blue-600 dark:text-blue-400 block">Bukti Transfer Sedang Diverifikasi</span>
-            <p>Struk transfer sedang diperiksa oleh Tim Admin. Jadwal sesi foto akan aktif otomatis setelah disetujui.</p>
+            <span class="font-bold text-blue-600 dark:text-blue-400 block">{{ $isPelunasanPending ? 'Bukti Transfer Pelunasan Sedang Diverifikasi' : 'Bukti Transfer Sedang Diverifikasi' }}</span>
+            <p>{{ $isPelunasanPending ? 'Struk transfer pelunasan (70%) sedang diperiksa oleh Tim Admin. Sesi pemotretan Anda akan berstatus lunas penuh setelah disetujui.' : 'Struk transfer sedang diperiksa oleh Tim Admin. Jadwal sesi foto akan aktif otomatis setelah disetujui.' }}</p>
           </div>
           <div class="flex items-center gap-3 shrink-0">
             <a href="{{ $payment->bukti_transfer }}" target="_blank" class="px-3.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-50 text-gray-700 dark:text-gray-300 font-bold text-xs transition shadow-2xs">
@@ -210,6 +252,16 @@
               Unggah Ulang
             </button>
           </div>
+        </div>
+      @elseif($isPelunasanPending)
+        <div class="pt-5 border-t border-gray-100 dark:border-gray-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-gray-500 dark:text-gray-400">
+          <div class="space-y-0.5">
+            <span class="font-bold text-amber-600 dark:text-amber-400 block">Menunggu Pelunasan (Sisa 70%)</span>
+            <p>Uang muka (DP 30%) telah terverifikasi. Silakan selesaikan pelunasan sisa tagihan untuk mengonfirmasi hasil foto.</p>
+          </div>
+          <a href="{{ route('booking.invoice', array_merge(['id' => $contract->id], $from ? ['from' => $from] : [])) }}" class="px-5 py-2.5 bg-amber-400 hover:bg-amber-500 text-gray-950 font-extrabold text-xs rounded-xl shadow-xs transition cursor-pointer shrink-0">
+            Bayar Pelunasan
+          </a>
         </div>
       @elseif($contract->status_contract === 'pending_payment' || ($contract->is_validated_photographer && in_array($contract->status_contract, ['pending_payment', 'approved'])))
         <div class="pt-5 border-t border-gray-100 dark:border-gray-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-gray-500 dark:text-gray-400">
@@ -239,8 +291,8 @@
     <div x-show="showModal" 
          x-cloak 
          @keydown.escape.window="if (!lightboxOpen) showModal = false" 
-         class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div @click.away="if (!lightboxOpen) showModal = false" class="bg-white dark:bg-gray-800 max-w-md w-full p-6 sm:p-8 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-2xl flex flex-col gap-6 text-center">
+         class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+      <div @click.away="if (!lightboxOpen) showModal = false" class="relative bg-white dark:bg-gray-800 max-w-md w-full p-6 sm:p-8 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-2xl flex flex-col gap-6 text-center my-auto">
         
         <div class="flex flex-col gap-1">
           <h3 class="text-lg font-black text-gray-900 dark:text-white">Unggah Bukti Transfer</h3>

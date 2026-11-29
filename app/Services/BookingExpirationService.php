@@ -26,7 +26,7 @@ class BookingExpirationService
      */
     public function expireOutdatedBookings(?int $clientId = null, ?int $photographerId = null): int
     {
-        $now = now();
+        $now = Carbon::now(BookingScheduleService::getTimezone());
 
         $query = Contract::with('bookingDetail')
             ->whereIn('status_contract', ['draft', 'pending', 'pending_payment', 'approved']);
@@ -60,7 +60,7 @@ class BookingExpirationService
             return false;
         }
 
-        return $this->processExpiration($contract, now());
+        return $this->processExpiration($contract, Carbon::now(BookingScheduleService::getTimezone()));
     }
 
     /**
@@ -78,14 +78,24 @@ class BookingExpirationService
             return false;
         }
 
+        // Jangan batalkan otomatis jika sudah ada pembayaran yang lunas (misal DP 30% terverifikasi)
+        $hasCompletedPayment = $contract->payments()
+            ->where('payment_status', 'completed')
+            ->exists();
+
+        if ($hasCompletedPayment) {
+            return false;
+        }
+
         $booking = $contract->relationLoaded('bookingDetail') ? $contract->bookingDetail : $contract->bookingDetail()->first();
         $isExpired = false;
         $reason = '';
 
         // 1. Cek jika jadwal sesi pemotretan telah terlewati
+        $tz = BookingScheduleService::getTimezone();
         if ($booking && $booking->booking_date) {
             $timeStr = $booking->jam_mulai ? substr($booking->jam_mulai, 0, 5) : '08:00';
-            $sessionStart = Carbon::parse($booking->booking_date . ' ' . $timeStr);
+            $sessionStart = Carbon::parse($booking->booking_date . ' ' . $timeStr, $tz);
 
             if ($sessionStart->lte($now)) {
                 $isExpired = true;
@@ -95,7 +105,7 @@ class BookingExpirationService
 
         // 2. Cek jika batas waktu pembayaran (expired_at) telah berakhir
         if (!$isExpired && $contract->expired_at) {
-            $deadline = Carbon::parse($contract->expired_at);
+            $deadline = Carbon::parse($contract->expired_at)->timezone($tz);
             if ($deadline->lte($now)) {
                 $isExpired = true;
                 $reason = 'Batas waktu pembayaran telah kadaluarsa';
@@ -106,27 +116,45 @@ class BookingExpirationService
             return false;
         }
 
-        DB::transaction(function () use ($contract, $booking, $reason, $now) {
+        return DB::transaction(function () use ($contract, $reason, $now) {
+            $lockedContract = Contract::with('bookingDetail')
+                ->lockForUpdate()
+                ->find($contract->id);
+
+            if (!$lockedContract || !in_array($lockedContract->status_contract, ['draft', 'pending', 'pending_payment', 'approved'], true)) {
+                return false;
+            }
+
+            if ($lockedContract->payments()->whereNotNull('bukti_transfer')->where('payment_status', 'pending')->exists()) {
+                return false;
+            }
+
+            if ($lockedContract->payments()->where('payment_status', 'completed')->exists()) {
+                return false;
+            }
+
+            $lockedBooking = $lockedContract->bookingDetail;
+
             $updateData = ['status_contract' => 'cancelled'];
-            if (!$contract->expired_at || Carbon::parse($contract->expired_at)->gt($now)) {
+            if (!$lockedContract->expired_at || Carbon::parse($lockedContract->expired_at)->gt($now)) {
                 $updateData['expired_at'] = $now;
             }
 
-            $contract->update($updateData);
+            $lockedContract->update($updateData);
 
-            if ($booking) {
-                $booking->update([
+            if ($lockedBooking) {
+                $lockedBooking->update([
                     'status_booking' => 'cancelled',
                 ]);
             }
 
             // Batalkan seluruh tagihan yang masih berstatus pending
-            $contract->payments()
+            $lockedContract->payments()
                 ->where('payment_status', 'pending')
                 ->update(['payment_status' => 'failed']);
 
             ContractCancellation::firstOrCreate(
-                ['id_contract' => $contract->id],
+                ['id_contract' => $lockedContract->id],
                 [
                     'alasan' => $reason,
                     'dibatalkan_oleh' => null,
@@ -134,18 +162,18 @@ class BookingExpirationService
                 ]
             );
 
-            $code = 'KTRK-' . str_pad($contract->id, 5, '0', STR_PAD_LEFT);
+            $code = 'KTRK-' . str_pad($lockedContract->id, 5, '0', STR_PAD_LEFT);
 
             ActivityLog::record(
                 'booking_expired',
                 "Reservasi {$code} otomatis dibatalkan sistem karena {$reason}",
-                $contract
+                $lockedContract
             );
 
             // Kirim notifikasi ke Klien
-            if ($contract->client && $contract->client->id_user) {
+            if ($lockedContract->client && $lockedContract->client->id_user) {
                 Notification::send(
-                    $contract->client->id_user,
+                    $lockedContract->client->id_user,
                     'Pesanan Kadaluarsa',
                     "Pesanan sesi {$code} telah otomatis dibatalkan oleh sistem karena {$reason}.",
                     'booking_cancelled',
@@ -154,17 +182,17 @@ class BookingExpirationService
             }
 
             // Kirim notifikasi ke Fotografer
-            if ($contract->photographer && $contract->photographer->id_user) {
+            if ($lockedContract->photographer && $lockedContract->photographer->id_user) {
                 Notification::send(
-                    $contract->photographer->id_user,
+                    $lockedContract->photographer->id_user,
                     'Pesanan Kadaluarsa',
                     "Pesanan sesi {$code} telah otomatis dibatalkan oleh sistem karena {$reason}.",
                     'booking_cancelled',
                     route('photographer.bookings')
                 );
             }
-        });
 
-        return true;
+            return true;
+        });
     }
 }

@@ -63,8 +63,8 @@
     <!-- Header Section -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <nav class="flex items-center gap-1.5 text-xs text-gray-400 dark:text-gray-500 mb-1.5">
-                <a href="{{ route('admin.transactions') }}" class="hover:text-amber-500 transition">Monitoring Transaksi</a>
+            <nav class="flex items-center gap-1.5 min-w-0 overflow-hidden text-xs text-gray-400 dark:text-gray-500 mb-1.5">
+                <a href="{{ route('admin.transactions') }}" class="hover:text-amber-500 transition whitespace-nowrap shrink-0">Monitoring Transaksi</a>
                 <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
                 <span>Detail Transaksi</span>
             </nav>
@@ -203,7 +203,7 @@
 
                     @if($contract->payout_at)
                         <div class="pt-1 text-[11px] text-gray-500 dark:text-gray-400">
-                            Waktu Transfer: {{ $contract->payout_at->format('d M Y, H:i') }} WIB
+                            Waktu Transfer: {{ $contract->payout_at->format('d M Y, H:i') }} {{ \App\Services\BookingScheduleService::getTimezoneLabel() }}
                         </div>
                     @endif
                 </div>
@@ -316,7 +316,7 @@
             <div class="text-left sm:text-right space-y-1">
                 <h1 class="text-2xl font-black text-gray-900 dark:text-white tracking-tight">Invoice</h1>
                 <p class="text-xs font-mono font-bold text-gray-500 dark:text-gray-400">{{ $activePayment->external_id ?? ('KTRK-' . str_pad($contract->id, 5, '0', STR_PAD_LEFT)) }}</p>
-                <p class="text-xs text-gray-500 dark:text-gray-400">Tanggal Terbit: {{ $contract->created_at->format('d F Y, H:i') }} WIB</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">Tanggal Terbit: {{ $contract->created_at->format('d F Y, H:i') }} {{ \App\Services\BookingScheduleService::getTimezoneLabel() }}</p>
             </div>
         </div>
 
@@ -368,7 +368,7 @@
             <div class="bg-gray-50/80 dark:bg-gray-900/60 rounded-2xl p-4 border border-gray-100 dark:border-gray-700 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
                 <div>
                     <span class="text-gray-400 dark:text-gray-500 block text-xs">Paket Layanan:</span>
-                    <strong class="font-bold text-gray-900 dark:text-white text-xs">{{ $contract->bookingDetail->service->nama_layanan ?? 'Paket Fotografi' }}</strong>
+                    <strong class="font-bold text-gray-900 dark:text-white text-xs">{{ $contract->bookingDetail?->service?->nama_layanan ?? 'Paket Kustom' }}</strong>
                 </div>
                 <div>
                     <span class="text-gray-400 dark:text-gray-500 block text-xs">Tanggal Sesi:</span>
@@ -380,7 +380,7 @@
                         $prtStart = $contract->bookingDetail?->jam_mulai ? substr($contract->bookingDetail->jam_mulai, 0, 5) : null;
                         $prtEnd = $contract->bookingDetail?->jam_selesai ? substr($contract->bookingDetail->jam_selesai, 0, 5) : null;
                     @endphp
-                    <strong class="font-bold text-gray-900 dark:text-white text-xs">{{ $prtStart ? ($prtEnd ? "{$prtStart} - {$prtEnd} WIB" : "{$prtStart} WIB") . ' (' . ($contract->bookingDetail->effective_duration_hours ?? 1) . ' Jam)' : '-' }}</strong>
+                    <strong class="font-bold text-gray-900 dark:text-white text-xs">{{ $prtStart ? ($prtEnd ? "{$prtStart} - {$prtEnd} " . \App\Services\BookingScheduleService::getTimezoneLabel() : "{$prtStart} " . \App\Services\BookingScheduleService::getTimezoneLabel()) . ' (' . ($contract->bookingDetail->effective_duration_hours ?? 1) . ' Jam)' : '-' }}</strong>
                 </div>
                 <div>
                     <span class="text-gray-400 dark:text-gray-500 block text-xs">Lokasi Acara:</span>
@@ -404,7 +404,7 @@
                     <!-- Paket Utama -->
                     <tr>
                         <td class="py-3.5 pr-4">
-                            <span class="font-bold text-gray-900 dark:text-white block">{{ $contract->bookingDetail->service->nama_layanan ?? 'Paket Foto' }}</span>
+                            <span class="font-bold text-gray-900 dark:text-white block">{{ $contract->bookingDetail?->service?->nama_layanan ?? 'Paket Kustom' }}</span>
                         </td>
                         <td class="py-3.5 px-4 text-center text-gray-600 dark:text-gray-300">
                             {{ $contract->payment_type === 'dp' ? 'Uang Muka (DP 30%)' : 'Pembayaran Penuh' }}
@@ -471,7 +471,7 @@
         <div x-show="rejectModalOpen"
              x-cloak
              @keydown.escape.window="rejectModalOpen = false"
-             class="fixed inset-0 z-[999] flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xs"
+             class="fixed inset-0 z-[999] flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xs overflow-y-auto"
              x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0"
              x-transition:enter-end="opacity-100"
@@ -479,7 +479,8 @@
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0">
             <div @click.away="rejectModalOpen = false" 
-                 class="bg-white dark:bg-gray-800 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-200 dark:border-gray-700 flex flex-col gap-5 text-center">
+                 class="relative bg-white dark:bg-gray-800 rounded-2xl max-w-md w-full max-h-[85vh] overflow-y-auto p-6 shadow-2xl border border-gray-200 dark:border-gray-700 flex flex-col gap-5 text-center my-auto">
+
                 <div class="space-y-1">
                     <h3 class="text-base font-black text-gray-900 dark:text-white">Tolak Bukti Transfer</h3>
                     <p class="text-xs text-gray-500 dark:text-gray-400">Klien akan menerima notifikasi untuk mengunggah ulang bukti pembayaran yang sah.</p>
@@ -602,7 +603,7 @@
         <div x-show="refundModalOpen"
              x-cloak
              @keydown.escape.window="refundModalOpen = false"
-             class="fixed inset-0 z-[999] flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xs"
+             class="fixed inset-0 z-[999] flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xs overflow-y-auto"
              x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0"
              x-transition:enter-end="opacity-100"
@@ -610,7 +611,8 @@
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0">
             <div @click.away="refundModalOpen = false" 
-                 class="bg-white dark:bg-gray-800 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-200 dark:border-gray-700 flex flex-col gap-5 text-center">
+                 class="relative bg-white dark:bg-gray-800 rounded-2xl max-w-md w-full max-h-[85vh] overflow-y-auto p-6 shadow-2xl border border-gray-200 dark:border-gray-700 flex flex-col gap-5 text-center my-auto">
+
                 <div class="space-y-1">
                     <h3 class="text-base font-black text-gray-900 dark:text-white">Proses Refund Dana ke Klien</h3>
                     <p class="text-xs text-gray-500 dark:text-gray-400">

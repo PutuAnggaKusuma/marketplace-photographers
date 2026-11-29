@@ -13,8 +13,18 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(replace: [
-            \Illuminate\Session\Middleware\StartSession::class => \App\Http\Middleware\SafeStartSession::class,
+        $middleware->web(
+            replace: [
+                \Illuminate\Session\Middleware\StartSession::class => \App\Http\Middleware\SafeStartSession::class,
+            ],
+            append: [
+                \App\Http\Middleware\EnsureNotSuspended::class,
+            ],
+        );
+
+        $middleware->validateCsrfTokens(except: [
+            'midtrans/webhook',
+            'api/midtrans/*',
         ]);
 
         $middleware->alias([

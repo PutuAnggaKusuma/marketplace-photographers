@@ -20,6 +20,7 @@ class PhotoContest extends Model
         'deskrpisi_lomba',
         'syarat_ketentuan',
         'catatan_admin',
+        'admin_intervention_note',
         'start_date',
         'end_date',
         'hadiah',
@@ -27,6 +28,12 @@ class PhotoContest extends Model
         'bank_name',
         'bank_account_number',
         'bank_account_holder',
+        'payout_status',
+        'platform_fee_amount',
+        'payout_amount',
+        'payout_proof_url',
+        'payout_note',
+        'payout_at',
         'max_submissions',
         'allow_link',
         'registration_start',
@@ -53,6 +60,9 @@ class PhotoContest extends Model
         'judging_end' => 'datetime',
         'announcement_date' => 'datetime',
         'biaya_pendaftaran' => 'float',
+        'platform_fee_amount' => 'float',
+        'payout_amount' => 'float',
+        'payout_at' => 'datetime',
         'max_submissions' => 'integer',
         'allow_link' => 'boolean',
         'view_count' => 'integer',
@@ -134,5 +144,39 @@ class PhotoContest extends Model
         }
 
         return 'selesai';
+    }
+
+    public function isCommunityContest(): bool
+    {
+        return !is_null($this->user_id);
+    }
+
+    public function isOwnedBy(?User $user): bool
+    {
+        return $user !== null && $this->user_id !== null && (int) $this->user_id === (int) $user->id;
+    }
+
+    /**
+     * Hitung ringkasan escrow lomba berbayar (komisi platform 10%, hak penyelenggara 90% untuk lomba komunitas).
+     */
+    public function calculateEscrowSummary(): array
+    {
+        $feePerParticipant = (float) ($this->biaya_pendaftaran ?? 0);
+        $paidCount = $this->registrations()
+            ->where('status_pembayaran', 'lunas')
+            ->count();
+
+        $grossAmount = $feePerParticipant * $paidCount;
+        $feeRate = $this->isCommunityContest() ? 0.10 : 1.00;
+        $platformFee = round($grossAmount * $feeRate, 2);
+        $netPayout = $this->isCommunityContest() ? max(0, round($grossAmount - $platformFee, 2)) : 0.0;
+
+        return [
+            'paid_count' => $paidCount,
+            'gross_amount' => $grossAmount,
+            'fee_rate' => $feeRate,
+            'platform_fee' => $platformFee,
+            'net_payout' => $netPayout,
+        ];
     }
 }

@@ -17,6 +17,8 @@ class ForumPost extends Model
         'judul',
         'deskripsi',
         'kategori',
+        'views',
+        'likes',
     ];
 
     public function user()
@@ -37,5 +39,19 @@ class ForumPost extends Model
     public function medias()
     {
         return $this->hasMany(ForumPostMedia::class, 'id_forum_post');
+    }
+
+    public function postLikes()
+    {
+        return $this->hasMany(ForumPostLike::class, 'id_forum_post');
+    }
+
+    public function isLikedBy(?User $user): bool
+    {
+        if (!$user) {
+            return false;
+        }
+
+        return $this->postLikes()->where('id_user', $user->id)->exists();
     }
 }

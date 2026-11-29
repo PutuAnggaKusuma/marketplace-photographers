@@ -28,12 +28,12 @@
           <button type="button"
                   @click="openPhotographerHoldModal('mengakses materi E-Learning')"
                   class="px-8 py-4 bg-amber-400 hover:bg-amber-500 text-gray-900 font-extrabold text-xs sm:text-sm rounded-2xl shadow-md hover:shadow-xl transition duration-300 transform hover:-translate-y-0.5 inline-flex items-center gap-2 cursor-pointer">
-            <span>Mulai Belajar Gratis</span>
+            <span>Mulai Belajar</span>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"></path></svg>
           </button>
         @else
           <a href="{{ route('public.elearning.katalog') }}" class="px-8 py-4 bg-amber-400 hover:bg-amber-500 text-gray-900 font-extrabold text-xs sm:text-sm rounded-2xl shadow-md hover:shadow-xl transition duration-300 transform hover:-translate-y-0.5 inline-flex items-center gap-2">
-            <span>Mulai Belajar Gratis</span>
+            <span>Mulai Belajar</span>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"></path></svg>
           </a>
         @endif
@@ -153,7 +153,7 @@
           <div class="space-y-2">
             <div class="flex items-center justify-between text-xs">
               <span class="font-bold text-gray-900 dark:text-white">3 Tingkat Kesulitan</span>
-              <span class="font-medium text-gray-500 dark:text-gray-400">100% Gratis</span>
+              <span class="font-medium text-gray-500 dark:text-gray-400">Akses Selamanya</span>
             </div>
             <div class="flex items-center justify-between text-xs">
               <span class="font-bold text-gray-900 dark:text-white">Progres Belajar</span>
@@ -238,7 +238,7 @@
 
     <!-- 2. STATS BAR SECTION (Beranda-style, above Key Benefits) -->
     <section class="w-full reveal-on-scroll">
-      <div class="py-14 sm:py-20 grid grid-cols-2 lg:grid-cols-3 gap-8 text-center items-center">
+      <div class="py-10 sm:py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 text-center items-center">
         
         <div class="space-y-1">
           <p class="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white tracking-tight">3 Tingkat Modul</p>
@@ -279,7 +279,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
           
           <!-- Benefit Card 1 -->
-          <div class="bg-white dark:bg-gray-800 p-8 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs hover:shadow-lg transition-all duration-300 space-y-4 group">
+          <div class="bg-white dark:bg-gray-800 p-8 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs hover:shadow-lg transition-all duration-300 space-y-4 group text-center flex flex-col items-center">
             <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/60 flex items-center justify-center font-bold shadow-2xs group-hover:scale-105 group-hover:bg-amber-400 group-hover:text-gray-900 transition-all duration-300">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"></path></svg>
             </div>
@@ -294,7 +294,7 @@
           </div>
 
           <!-- Benefit Card 2 -->
-          <div class="bg-white dark:bg-gray-800 p-8 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs hover:shadow-lg transition-all duration-300 space-y-4 group">
+          <div class="bg-white dark:bg-gray-800 p-8 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs hover:shadow-lg transition-all duration-300 space-y-4 group text-center flex flex-col items-center">
             <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/60 flex items-center justify-center font-bold shadow-2xs group-hover:scale-105 group-hover:bg-amber-400 group-hover:text-gray-900 transition-all duration-300">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
             </div>
@@ -309,7 +309,7 @@
           </div>
 
           <!-- Benefit Card 3 -->
-          <div class="bg-white dark:bg-gray-800 p-8 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs hover:shadow-lg transition-all duration-300 space-y-4 group">
+          <div class="bg-white dark:bg-gray-800 p-8 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs hover:shadow-lg transition-all duration-300 space-y-4 group text-center flex flex-col items-center">
             <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/60 flex items-center justify-center font-bold shadow-2xs group-hover:scale-105 group-hover:bg-amber-400 group-hover:text-gray-900 transition-all duration-300">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18c-2.305 0-4.408.867-6 2.292m0-14.25v14.25"></path></svg>
             </div>
@@ -324,7 +324,7 @@
           </div>
 
           <!-- Benefit Card 4 -->
-          <div class="bg-white dark:bg-gray-800 p-8 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs hover:shadow-lg transition-all duration-300 space-y-4 group">
+          <div class="bg-white dark:bg-gray-800 p-8 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs hover:shadow-lg transition-all duration-300 space-y-4 group text-center flex flex-col items-center">
             <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/60 flex items-center justify-center font-bold shadow-2xs group-hover:scale-105 group-hover:bg-amber-400 group-hover:text-gray-900 transition-all duration-300">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H4.5a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-9-9h18"></path></svg>
             </div>
@@ -548,7 +548,7 @@
        aria-modal="true">
     <div class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm transition-opacity" @click="closeModal()"></div>
     <div class="flex min-h-full items-center justify-center p-4">
-      <div class="relative transform overflow-hidden rounded-2xl bg-white dark:bg-gray-800 text-center shadow-xl transition-all sm:my-8 w-full max-w-[420px] border border-gray-200 dark:border-gray-700 p-7 sm:p-8 flex flex-col gap-4">
+      <div class="relative transform max-h-[85vh] overflow-y-auto rounded-2xl bg-white dark:bg-gray-800 text-center shadow-xl transition-all sm:my-8 w-full max-w-[420px] border border-gray-200 dark:border-gray-700 p-7 sm:p-8 flex flex-col gap-4">
         
         <!-- Plain Close Button Absolute Top Right -->
         <button type="button" @click="closeModal()" class="absolute top-5 right-5 text-gray-400 hover:text-gray-600 dark:hover:text-white transition cursor-pointer p-1" aria-label="Tutup"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>

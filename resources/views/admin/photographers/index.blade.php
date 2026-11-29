@@ -161,7 +161,7 @@
 
         <!-- Table -->
         <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
+            <table class="w-full min-w-[760px] text-left border-collapse">
                 <thead>
                     <tr class="border-b border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                         <th class="py-3.5 px-4 sm:px-6">Fotografer</th>
@@ -295,10 +295,10 @@
     <!-- Modal Hapus Fotografer dengan Kategori & Alasan Pelanggaran (Rule #59) -->
     <div x-show="deleteModalOpen" 
          x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto"
          @keydown.escape.window="deleteModalOpen = false">
         <div @click.away="deleteModalOpen = false" 
-             class="w-full max-w-lg bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/80 shadow-2xl overflow-hidden p-6 sm:p-7 flex flex-col gap-5">
+             class="relative w-full max-w-lg bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/80 shadow-2xl p-6 sm:p-7 flex flex-col gap-5 my-auto max-h-[85vh] overflow-y-auto">
             
             <div class="text-center flex flex-col gap-1">
                 <h3 class="text-base sm:text-lg font-black text-gray-900 dark:text-white">

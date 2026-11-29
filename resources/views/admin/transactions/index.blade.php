@@ -532,7 +532,7 @@
 
         <div class="overflow-x-auto">
 
-            <table class="w-full text-left border-collapse">
+            <table class="w-full min-w-[760px] text-left border-collapse">
 
                 <thead>
 
@@ -604,7 +604,7 @@
 
                                 <div class="text-xs text-gray-500 dark:text-gray-400">
 
-                                    {{ $c->bookingDetail->service->nama_layanan ?? 'Paket Foto Custom' }}
+                                    {{ $c->bookingDetail?->service?->nama_layanan ?? 'Paket Foto Custom' }}
 
                                 </div>
 
@@ -727,15 +727,12 @@
                     @empty
 
                         <tr>
-
-                            <td colspan="6" class="py-12 text-center text-gray-400 dark:text-gray-500 space-y-2">
-
-                                <svg class="w-10 h-10 mx-auto text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-
-                                <p class="text-xs font-bold">Tidak ada data transaksi ditemukan.</p>
-
+                            <td colspan="6" class="py-12 px-4">
+                                <div class="sticky left-0 w-[calc(100vw-4rem)] max-w-full sm:w-full sm:static mx-auto text-center text-gray-400 dark:text-gray-500 space-y-2">
+                                    <svg class="w-10 h-10 mx-auto text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    <p class="text-xs font-bold">Tidak ada data transaksi ditemukan.</p>
+                                </div>
                             </td>
-
                         </tr>
 
                     @endforelse
@@ -768,7 +765,7 @@
 
         <div x-show="activeTab === 'elearning'" style="display: none;" class="overflow-x-auto">
 
-            <table class="w-full text-left border-collapse">
+            <table class="w-full min-w-[760px] text-left border-collapse">
 
                 <thead>
 
@@ -892,7 +889,7 @@
 
                                     <span class="text-xs font-bold text-amber-500 dark:text-amber-400">
 
-                                        Menunggu Pembayaran
+                                        Menunggu Verifikasi
 
                                     </span>
 
@@ -905,21 +902,34 @@
                             <!-- Aksi -->
 
                             <td class="py-4 px-4 sm:px-6 align-middle text-center whitespace-nowrap">
+                                <div class="inline-flex items-center gap-1.5">
+                                    @if($el->bukti_transfer)
+                                        <a href="{{ $el->bukti_transfer }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 font-bold text-xs transition">
+                                            Lihat
+                                        </a>
+                                    @endif
 
-                                @if($el->elearning)
-
-                                    <a href="{{ route('public.elearning.show', $el->elearning->slug) }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-bold text-xs shadow-2xs transition inline-block">
-
-                                        Lihat Kursus
-
-                                    </a>
-
-                                @else
-
-                                    <span class="text-xs text-gray-400">-</span>
-
-                                @endif
-
+                                    @if($el->payment_status === 'pending')
+                                        <form action="{{ route('admin.transactions.elearning.verify', $el->id) }}" method="POST">
+                                            @csrf
+                                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 font-bold text-xs transition cursor-pointer">
+                                                Verifikasi
+                                            </button>
+                                        </form>
+                                        <form action="{{ route('admin.transactions.elearning.reject', $el->id) }}" method="POST">
+                                            @csrf
+                                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 font-bold text-xs transition cursor-pointer">
+                                                Tolak
+                                            </button>
+                                        </form>
+                                    @elseif($el->elearning)
+                                        <a href="{{ route('public.elearning.show', $el->elearning->slug) }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-bold text-xs shadow-2xs transition inline-block">
+                                            Lihat
+                                        </a>
+                                    @else
+                                        <span class="text-xs text-gray-400">-</span>
+                                    @endif
+                                </div>
                             </td>
 
                         </tr>
@@ -927,13 +937,11 @@
                     @empty
 
                         <tr>
-
-                            <td colspan="7" class="py-12 text-center text-gray-400 dark:text-gray-500 space-y-2">
-
-                                <p class="text-xs font-bold">Belum ada data transaksi e-learning.</p>
-
+                            <td colspan="7" class="py-12 px-4">
+                                <div class="sticky left-0 w-[calc(100vw-4rem)] max-w-full sm:w-full sm:static mx-auto text-center text-gray-400 dark:text-gray-500 space-y-2">
+                                    <p class="text-xs font-bold">Belum ada data transaksi e-learning.</p>
+                                </div>
                             </td>
-
                         </tr>
 
                     @endforelse
@@ -950,7 +958,7 @@
 
         <div x-show="activeTab === 'contest'" style="display: none;" class="overflow-x-auto">
 
-            <table class="w-full text-left border-collapse">
+            <table class="w-full min-w-[760px] text-left border-collapse">
 
                 <thead>
 
@@ -1121,13 +1129,11 @@
                     @empty
 
                         <tr>
-
-                            <td colspan="7" class="py-12 text-center text-gray-400 dark:text-gray-500 space-y-2">
-
-                                <p class="text-xs font-bold">Belum ada data pendaftaran lomba berbayar.</p>
-
+                            <td colspan="7" class="py-12 px-4">
+                                <div class="sticky left-0 w-[calc(100vw-4rem)] max-w-full sm:w-full sm:static mx-auto text-center text-gray-400 dark:text-gray-500 space-y-2">
+                                    <p class="text-xs font-bold">Belum ada data pendaftaran lomba berbayar.</p>
+                                </div>
                             </td>
-
                         </tr>
 
                     @endforelse

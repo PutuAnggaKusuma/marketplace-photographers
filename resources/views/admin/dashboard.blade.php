@@ -22,23 +22,23 @@
   </div>
 
   <!-- 2. Actionable Operational Queue (Compact Status Chips) -->
-  <div class="flex flex-wrap items-center gap-2.5">
-    <span class="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mr-1">Antrean Kerja:</span>
+  <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-2.5">
+    <span class="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider sm:mr-1">Antrean Kerja:</span>
 
     <!-- Chip 1: Pending Photographer Verification -->
-    <a href="{{ route('admin.photographers') }}" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl border border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 shadow-2xs transition text-xs font-bold">
+    <a href="{{ route('admin.photographers') }}" class="w-full sm:w-auto flex sm:inline-flex items-center justify-between sm:justify-start gap-1 px-3.5 py-2 sm:py-1.5 rounded-xl border border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 shadow-2xs transition text-xs font-bold">
       <span>Verifikasi Fotografer</span>
       <span class="{{ $pendingVerifications > 0 ? 'text-amber-500 dark:text-amber-400' : '' }}">({{ $pendingVerifications }})</span>
     </a>
 
     <!-- Chip 2: Ready Payouts -->
-    <a href="{{ route('admin.transactions') }}" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl border border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 shadow-2xs transition text-xs font-bold">
+    <a href="{{ route('admin.transactions') }}" class="w-full sm:w-auto flex sm:inline-flex items-center justify-between sm:justify-start gap-1 px-3.5 py-2 sm:py-1.5 rounded-xl border border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 shadow-2xs transition text-xs font-bold">
       <span>Dana Siap Tarik</span>
       <span class="{{ $pendingPayouts > 0 ? 'text-amber-500 dark:text-amber-400' : '' }}">({{ $pendingPayouts }})</span>
     </a>
 
     <!-- Chip 3: Contest Submissions to Review -->
-    <a href="{{ route('admin.contests') }}" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl border border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 shadow-2xs transition text-xs font-bold">
+    <a href="{{ route('admin.contests') }}" class="w-full sm:w-auto flex sm:inline-flex items-center justify-between sm:justify-start gap-1 px-3.5 py-2 sm:py-1.5 rounded-xl border border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 shadow-2xs transition text-xs font-bold">
       <span>Submisi Lomba</span>
       <span class="{{ $pendingContestReviews > 0 ? 'text-amber-500 dark:text-amber-400' : '' }}">({{ $pendingContestReviews }})</span>
     </a>
@@ -124,7 +124,7 @@
     </div>
     
     <!-- Summary Bar Bottom Stats -->
-    <div class="grid grid-cols-3 gap-2 pt-4 text-center border-t border-gray-100 dark:border-gray-700/60">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-2 pt-4 text-center border-t border-gray-100 dark:border-gray-700/60">
       <div>
         <span class="text-xs font-bold text-gray-400 uppercase">Rata-Rata Bulanan</span>
         <p class="text-xs font-black text-gray-900 dark:text-white mt-0.5">Rp {{ $avgMonthlyRevenue }} Juta</p>

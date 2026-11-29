@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id" class="h-full">
+<html lang="id" class="min-h-full">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -19,10 +19,10 @@
       }
     </style>
   </head>
-  <body class="min-h-screen bg-gradient-to-b from-amber-50/80 via-[#f6f4f0] to-[#edf0f4] dark:from-gray-950 dark:via-gray-900 dark:to-gray-900 text-gray-900 dark:text-gray-100 font-sans antialiased flex items-center justify-center p-4 sm:p-6 lg:p-8 relative"
+  <body class="min-h-screen bg-white dark:bg-gray-800 lg:bg-[#f6f4f0] lg:bg-gradient-to-b lg:from-amber-50/80 lg:via-[#f6f4f0] lg:to-[#edf0f4] lg:dark:from-gray-950 lg:dark:via-gray-900 lg:dark:to-gray-900 lg:bg-fixed text-gray-900 dark:text-gray-100 font-sans antialiased flex items-center justify-center p-0 lg:p-8 relative"
         x-data="{ helpModalOpen: false }">
 
-    <div class="max-w-xl w-full space-y-6 bg-white dark:bg-gray-800 p-8 sm:p-10 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-2xl relative z-10 animate-auth-card">
+    <div class="lg:max-w-xl w-full min-h-screen lg:min-h-0 flex flex-col justify-center space-y-6 bg-white dark:bg-gray-800 px-6 py-10 sm:p-10 rounded-none lg:rounded-3xl border-0 lg:border lg:border-gray-200/80 lg:dark:border-gray-700/80 shadow-none lg:shadow-2xl relative z-10 animate-auth-card">
       
       <!-- Brand Logo -->
       <div class="text-center space-y-3">
@@ -111,10 +111,10 @@
     <!-- Modal Permintaan Bantuan Aktivasi Manual (Rule #59 Compliant) -->
     <div x-show="helpModalOpen" 
          x-cloak 
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs overflow-y-auto"
          @keydown.escape.window="helpModalOpen = false"
          style="display: none;">
-      <div class="w-full max-w-lg bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-6 sm:p-7 shadow-2xl space-y-5"
+      <div class="w-full max-w-lg bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 max-h-[85vh] overflow-y-auto my-auto p-6 sm:p-7 shadow-2xl space-y-5"
            @click.away="helpModalOpen = false">
         
         <!-- Judul Rata Tengah Tanpa Ikon (Rule #59) -->

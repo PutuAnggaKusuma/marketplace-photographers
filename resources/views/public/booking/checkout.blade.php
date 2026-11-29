@@ -53,6 +53,9 @@
 <section class="py-10 sm:py-14 bg-gray-50/70 dark:bg-gray-900/60 min-h-screen">
   <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6" 
        x-data="{ 
+         paymentMethod: '{{ $isPendingVerification ? 'manual' : 'midtrans' }}',
+         snapLoading: false,
+         errorMessage: '',
          lightboxOpen: false, 
          lightboxUrl: '',
          reuploadOpen: false,
@@ -70,6 +73,84 @@
                }
              });
            }
+         },
+         payWithMidtrans() {
+           if (typeof window.snap === 'undefined') {
+             this.snapLoading = false;
+             this.errorMessage = 'Pustaka pembayaran Midtrans sedang dimuat. Mohon tunggu 2 detik lalu klik kembali.';
+             return;
+           }
+           this.snapLoading = true;
+           this.errorMessage = '';
+           
+           fetch('{{ route('booking.midtrans.token', $contract->id) }}', {
+             method: 'POST',
+             headers: {
+               'Content-Type': 'application/json',
+               'X-CSRF-TOKEN': '{{ csrf_token() }}',
+               'Accept': 'application/json'
+             },
+             body: JSON.stringify({
+               payment_id: '{{ $payment->id ?? '' }}'
+             })
+           })
+           .then(res => res.json())
+           .then(data => {
+             this.snapLoading = false;
+             if (!data.success || !data.snap_token) {
+               this.errorMessage = data.error || 'Gagal memuat sesi pembayaran.';
+               return;
+             }
+             
+             const self = this;
+             window.snap.pay(data.snap_token, {
+               onSuccess: function(result) {
+                 self.syncPaymentStatus(result.order_id);
+               },
+               onPending: function(result) {
+                 self.syncPaymentStatus(result.order_id);
+               },
+               onError: function(result) {
+                 self.errorMessage = 'Pembayaran dibatalkan atau terjadi kendala.';
+               },
+               onClose: function() {
+                 self.snapLoading = false;
+               }
+             });
+           })
+           .catch(err => {
+             this.snapLoading = false;
+             this.errorMessage = 'Terjadi kesalahan jaringan. Silakan coba kembali.';
+           });
+         },
+         syncPaymentStatus(orderId) {
+           this.snapLoading = true;
+           fetch('{{ route('booking.midtrans.sync', $contract->id) }}', {
+             method: 'POST',
+             headers: {
+               'Content-Type': 'application/json',
+               'X-CSRF-TOKEN': '{{ csrf_token() }}',
+               'Accept': 'application/json'
+             },
+             body: JSON.stringify({ order_id: orderId })
+           })
+           .then(res => res.json())
+           .then(data => {
+             if (data.redirect_url) {
+               try {
+                 sessionStorage.setItem('pending_toast', JSON.stringify({
+                   type: 'success',
+                   message: data.message || 'Pembayaran berhasil diselesaikan. Jadwal sesi foto telah aktif.'
+                 }));
+               } catch (e) {}
+               window.location.href = data.redirect_url;
+             } else {
+               window.location.reload();
+             }
+           })
+           .catch(err => {
+             window.location.reload();
+           });
          }
        }">
 
@@ -105,15 +186,15 @@
       }
     @endphp
 
-    <div class="flex items-center justify-between">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <a href="{{ $backUrl }}" class="text-xs font-bold text-gray-500 hover:text-gray-900 dark:hover:text-white transition flex items-center gap-1.5 cursor-pointer">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
         <span>{{ $backLabel }}</span>
       </a>
 
       <a href="{{ route('booking.invoice', array_merge(['id' => $contract->id, 'view' => 'invoice', 'from' => 'checkout'], $from ? ['ref' => $from] : [])) }}" class="text-xs font-bold text-gray-500 hover:text-amber-600 dark:hover:text-amber-400 transition flex items-center gap-1 cursor-pointer">
         <span>Lihat Pratinjau Invoice</span>
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
       </a>
     </div>
 
@@ -187,7 +268,7 @@
         <div class="space-y-0.5">
           <span class="font-bold text-gray-900 dark:text-white block">Batas Waktu Pembayaran</span>
           <p class="text-gray-600 dark:text-gray-400">
-            Selesaikan transfer sebelum <strong class="text-gray-800 dark:text-gray-200">{{ $expiredAt->translatedFormat('d F Y, H:i') }} WIB</strong>
+            Selesaikan transfer sebelum <strong class="text-gray-800 dark:text-gray-200">{{ $expiredAt->translatedFormat('d F Y, H:i') }} {{ \App\Services\BookingScheduleService::getTimezoneLabel() }}</strong>
             @if($expiredAt->isToday())
               <span class="text-amber-700 dark:text-amber-300 font-bold">(Hari Ini)</span>
             @elseif($expiredAt->isTomorrow())
@@ -243,8 +324,91 @@
             </div>
           </div>
         @else
-        <!-- 1. Kartu Instruksi Transfer Bank Resmi -->
-        <div class="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700/80 shadow-xs p-6 sm:p-7 space-y-5">
+        <!-- Pilihan Metode Pembayaran (Midtrans vs Transfer Manual) -->
+        <div class="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700/80 shadow-xs p-5 sm:p-6 space-y-4">
+          <div class="border-b border-gray-100 dark:border-gray-700/80 pb-3">
+            <h2 class="text-sm font-bold text-gray-900 dark:text-white">Metode Pembayaran</h2>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Pilih jalur penyelesaian tagihan Anda:</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Opsi 1: Otomatis via Midtrans -->
+            <button type="button"
+                    @click="paymentMethod = 'midtrans'"
+                    class="p-4 rounded-2xl border-2 text-left transition flex flex-col justify-between gap-3 cursor-pointer"
+                    :class="paymentMethod === 'midtrans' 
+                      ? 'border-amber-500 bg-amber-50/50 dark:bg-amber-950/20 shadow-xs' 
+                      : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 bg-gray-50/50 dark:bg-gray-900/40'">
+              <div class="flex items-start justify-between">
+                <div>
+                  <span class="text-xs font-bold text-gray-900 dark:text-white block">Otomatis (Instant)</span>
+                  <span class="text-[11px] text-gray-500 dark:text-gray-400 block mt-0.5">Virtual Account, QRIS, GoPay</span>
+                </div>
+                <div class="w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5"
+                     :class="paymentMethod === 'midtrans' ? 'border-amber-500' : 'border-gray-300 dark:border-gray-600'">
+                  <div class="w-2 h-2 rounded-full bg-amber-500" x-show="paymentMethod === 'midtrans'"></div>
+                </div>
+              </div>
+              <span class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">Verifikasi Otomatis</span>
+            </button>
+
+            <!-- Opsi 2: Transfer Manual -->
+            <button type="button"
+                    @click="paymentMethod = 'manual'"
+                    class="p-4 rounded-2xl border-2 text-left transition flex flex-col justify-between gap-3 cursor-pointer"
+                    :class="paymentMethod === 'manual' 
+                      ? 'border-amber-500 bg-amber-50/50 dark:bg-amber-950/20 shadow-xs' 
+                      : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 bg-gray-50/50 dark:bg-gray-900/40'">
+              <div class="flex items-start justify-between">
+                <div>
+                  <span class="text-xs font-bold text-gray-900 dark:text-white block">Transfer Manual</span>
+                  <span class="text-[11px] text-gray-500 dark:text-gray-400 block mt-0.5">Rekening Bank Resmi LensMatch</span>
+                </div>
+                <div class="w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5"
+                     :class="paymentMethod === 'manual' ? 'border-amber-500' : 'border-gray-300 dark:border-gray-600'">
+                  <div class="w-2 h-2 rounded-full bg-amber-500" x-show="paymentMethod === 'manual'"></div>
+                </div>
+              </div>
+              <span class="text-[11px] font-bold text-gray-500 dark:text-gray-400">Verifikasi Admin</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 1. Kartu Pembayaran Otomatis Midtrans -->
+        <div x-show="paymentMethod === 'midtrans'" class="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700/80 shadow-xs p-6 sm:p-7 space-y-5">
+          <div class="border-b border-gray-100 dark:border-gray-700/80 pb-4">
+            <h2 class="text-sm font-bold text-gray-900 dark:text-white">Pembayaran Instan via Midtrans</h2>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Selesaikan transaksi online dengan aman. Status pesanan langsung aktif tanpa perlu mengunggah struk.</p>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-gray-50/80 dark:bg-gray-900/60 border border-gray-100 dark:border-gray-700 space-y-3 text-xs">
+            <div class="flex justify-between items-center">
+              <span class="text-gray-500 dark:text-gray-400">Total Tagihan</span>
+              <span class="font-black text-gray-900 dark:text-white text-base">
+                Rp {{ number_format($paymentAmount, 0, ',', '.') }}
+              </span>
+            </div>
+            <div class="flex justify-between items-center border-t border-gray-200/60 dark:border-gray-800 pt-2.5">
+              <span class="text-gray-500 dark:text-gray-400">Metode Tersedia</span>
+              <span class="font-bold text-gray-800 dark:text-gray-200">BCA, Mandiri, BNI, BRI, QRIS, GoPay</span>
+            </div>
+          </div>
+
+          <div class="pt-2">
+            <button type="button"
+                    @click="payWithMidtrans()"
+                    :disabled="snapLoading"
+                    class="w-full py-3.5 px-6 rounded-xl bg-amber-400 hover:bg-amber-500 disabled:opacity-50 text-gray-950 font-extrabold text-xs transition shadow-xs flex items-center justify-center gap-2 cursor-pointer">
+              <span x-show="!snapLoading">Bayar Sekarang</span>
+              <span x-show="snapLoading" x-cloak>Menghubungkan Midtrans...</span>
+            </button>
+          </div>
+
+          <p x-show="errorMessage" x-text="errorMessage" x-cloak class="text-xs font-bold text-rose-600 dark:text-rose-400 text-center"></p>
+        </div>
+
+        <!-- 2. Kartu Instruksi Transfer Bank Resmi -->
+        <div x-show="paymentMethod === 'manual'" class="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700/80 shadow-xs p-6 sm:p-7 space-y-5">
           <div class="border-b border-gray-100 dark:border-gray-700/80 pb-4">
             <h2 class="text-sm font-bold text-gray-900 dark:text-white">Instruksi Transfer Bank</h2>
             <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Transfer nominal tagihan tepat ke rekening resmi LensMatch:</p>
@@ -258,9 +422,9 @@
             </div>
 
             <!-- Nomor Rekening + Tombol Salin -->
-            <div class="flex items-center justify-between py-2 border-b border-gray-100 dark:border-gray-700/60">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between py-2 border-b border-gray-100 dark:border-gray-700/60 gap-1.5 sm:gap-2">
               <span class="text-gray-500 dark:text-gray-400">Nomor Rekening</span>
-              <div class="flex items-center gap-2">
+              <div class="flex items-center justify-between sm:justify-end gap-2">
                 <span class="font-mono font-bold text-gray-900 dark:text-white text-sm tracking-wider">{{ $bankAccount }}</span>
                 <button type="button" 
                         @click="copyText('{{ $bankAccountClean }}', 'account')"
@@ -271,15 +435,15 @@
             </div>
 
             <!-- Atas Nama -->
-            <div class="flex items-center justify-between py-2 border-b border-gray-100 dark:border-gray-700/60">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between py-2 border-b border-gray-100 dark:border-gray-700/60 gap-1 sm:gap-2">
               <span class="text-gray-500 dark:text-gray-400">Atas Nama</span>
               <span class="font-semibold text-gray-900 dark:text-white">{{ $bankHolder }}</span>
             </div>
 
             <!-- Total Nominal Transfer + Tombol Salin Nominal -->
-            <div class="flex items-center justify-between py-2">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between py-2 gap-1.5 sm:gap-2">
               <span class="text-gray-500 dark:text-gray-400">Nominal Transfer</span>
-              <div class="flex items-center gap-2">
+              <div class="flex items-center justify-between sm:justify-end gap-2">
                 <span class="font-black text-gray-900 dark:text-white text-base">
                   Rp {{ number_format($paymentAmount, 0, ',', '.') }}
                 </span>
@@ -299,7 +463,7 @@
         </div>
 
         <!-- 2. Status / Form Unggah Bukti Pembayaran (Rule #20, #21, #91, #97) -->
-        <div class="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700/80 shadow-xs p-6 sm:p-7 space-y-5">
+        <div x-show="paymentMethod === 'manual'" class="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700/80 shadow-xs p-6 sm:p-7 space-y-5">
           <div class="border-b border-gray-100 dark:border-gray-700/80 pb-4 flex items-center justify-between">
             <div>
               <h2 class="text-sm font-bold text-gray-900 dark:text-white">Bukti Pembayaran</h2>
@@ -544,7 +708,7 @@
               <span class="text-gray-700 dark:text-gray-300 block font-medium">{{ $dateRangeLabel }}</span>
               @if($invStart)
                 <span class="text-gray-500 text-[11px] block">
-                  {{ $invEnd ? "{$invStart} - {$invEnd} WIB" : "{$invStart} WIB" }} ({{ $effectiveDuration }} Jam)
+                  {{ $invEnd ? "{$invStart} - {$invEnd} " . \App\Services\BookingScheduleService::getTimezoneLabel() : "{$invStart} " . \App\Services\BookingScheduleService::getTimezoneLabel() }} ({{ $effectiveDuration }} Jam)
                 </span>
               @endif
             </div>
@@ -567,6 +731,12 @@
               <span>Biaya Layanan Platform</span>
               <span class="font-semibold text-gray-900 dark:text-white">Gratis</span>
             </div>
+            @if($contract->payment_type === 'dp' && $payment && $payment->contract_payment_type === 'full')
+              <div class="flex justify-between text-emerald-600 dark:text-emerald-400 font-semibold">
+                <span>DP 30% Terverifikasi</span>
+                <span>- Rp {{ number_format($contract->jumlah_dp, 0, ',', '.') }}</span>
+              </div>
+            @endif
             <div class="pt-2 border-t border-gray-200 dark:border-gray-700 flex justify-between items-baseline">
               <span class="font-bold text-gray-900 dark:text-white text-xs">Total Tagihan</span>
               <span class="font-black text-gray-900 dark:text-white text-xs">
@@ -574,7 +744,7 @@
               </span>
             </div>
             <div class="text-[11px] text-gray-400 text-right">
-              Tipe: {{ $contract->payment_type === 'dp' ? 'Uang Muka (DP 30%)' : 'Pembayaran Penuh' }}
+              Tipe: {{ ($payment && $payment->contract_payment_type === 'full' && $contract->payment_type === 'dp') ? 'Pelunasan (Sisa 70%)' : ($contract->payment_type === 'dp' ? 'Uang Muka (DP 30%)' : 'Pembayaran Penuh') }}
             </div>
           </div>
 
@@ -601,4 +771,11 @@
 
   </div>
 </section>
+
+@php
+  $snapJsUrl = config('services.midtrans.is_production')
+    ? 'https://app.midtrans.com/snap/snap.js'
+    : 'https://app.sandbox.midtrans.com/snap/snap.js';
+@endphp
+<script src="{{ $snapJsUrl }}" data-client-key="{{ config('services.midtrans.client_key') }}"></script>
 @endsection

@@ -18,6 +18,7 @@ class ElearningTransaction extends Model
         'invoice_code',
         'nominal',
         'payment_method',
+        'bukti_transfer',
         'payment_status',
         'paid_at',
     ];
@@ -34,7 +35,7 @@ class ElearningTransaction extends Model
 
     public function elearning()
     {
-        return $this->belongsTo(Elearning::class, 'id_e_learning');
+        return $this->belongsTo(Elearning::class, 'id_e_learning')->withTrashed();
     }
 }
 

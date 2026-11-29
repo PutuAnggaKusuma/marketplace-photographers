@@ -107,7 +107,7 @@
   x-show="confirmOpen"
   x-cloak
   @keydown.escape.window="closeModal()"
-  class="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+  class="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto"
   x-transition:enter="transition ease-out duration-200"
   x-transition:enter-start="opacity-0"
   x-transition:enter-end="opacity-100"
@@ -116,7 +116,7 @@
   x-transition:leave-end="opacity-0"
 >
   <div @click.away="closeModal()" 
-       class="bg-white dark:bg-gray-800 max-w-md w-full p-6 sm:p-7 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl flex flex-col gap-5 text-center transform transition-all"
+       class="bg-white dark:bg-gray-800 max-w-md w-full p-6 sm:p-7 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl flex flex-col gap-5 text-center transform transition-all my-auto"
        x-transition:enter="transition ease-out duration-200"
        x-transition:enter-start="opacity-0 scale-95"
        x-transition:enter-end="opacity-100 scale-100"
@@ -245,7 +245,7 @@
     const btnText = submitBtn ? (submitBtn.innerText || submitBtn.value || '').trim().toLowerCase() : '';
     const isSaveAction = btnText.includes('simpan') || btnText.includes('save') || btnText.includes('buat') || form.hasAttribute('data-confirm') || (submitBtn && submitBtn.hasAttribute('data-confirm'));
     const isUpdateAction = btnText.includes('perbaharui') || btnText.includes('perbarui') || btnText.includes('update');
-    const isSpecialAction = btnText.includes('kirim pengajuan') || btnText.includes('lanjut ke invoice');
+    const isSpecialAction = btnText.includes('kirim pengajuan') || btnText.includes('lanjut ke invoice') || btnText.includes('ajukan reservasi') || btnText.includes('reservasi');
 
     if (!isSaveAction && !isUpdateAction && !isSpecialAction) {
       return false;
@@ -322,6 +322,10 @@
       modalTitle = 'Konfirmasi Reservasi Jadwal';
       modalMessage = 'Apakah jadwal dan detail sesi pemotretan sudah sesuai? Lanjutkan ke penerbitan invoice pembayaran?';
       modalBtnText = 'Ya, Lanjut ke Invoice';
+    } else if (btnText.includes('ajukan reservasi') || btnText.includes('reservasi')) {
+      modalTitle = 'Konfirmasi Reservasi Jadwal';
+      modalMessage = 'Pastikan paket layanan, tanggal, lokasi, dan jam sesi foto Anda sudah sesuai sebelum diajukan ke fotografer.';
+      modalBtnText = 'Ya, Ajukan Reservasi';
     }
 
     // Override custom via data attributes

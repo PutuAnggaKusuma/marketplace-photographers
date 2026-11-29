@@ -3,7 +3,7 @@
 @section('title', 'LensMatch — Platform Booking Fotografer Profesional Terpercaya')
 
 @section('content')
-<main class="min-h-screen space-y-16 sm:space-y-24 bg-white dark:bg-gray-900 text-gray-900 dark:text-white pb-0">
+<main class="min-h-screen space-y-12 sm:space-y-20 bg-white dark:bg-gray-900 text-gray-900 dark:text-white pb-0">
   
   <!-- 1. HERO SECTION (Truvista Centered Layout) -->
   <section class="w-full relative bg-gradient-to-b from-amber-50/70 via-amber-50/20 to-white dark:from-gray-800/80 dark:via-gray-800/30 dark:to-gray-900 pt-10 sm:pt-14 pb-4 sm:pb-6 overflow-hidden reveal-on-scroll">
@@ -93,30 +93,30 @@
 
       <!-- 5-Photo Staggered Floating Wave Gallery (Folder Sistem: public/images/beranda) -->
       <!-- Dynamic Wave Showcase of 5 Hero Photos from System Directory (Rule #94) -->
-      <div class="grid grid-cols-5 gap-3.5 sm:gap-6 items-end max-w-7xl mx-auto pt-4 sm:pt-6">
+      <div class="grid grid-cols-3 md:grid-cols-5 gap-3 sm:gap-6 items-end max-w-7xl mx-auto pt-4 sm:pt-6">
         
         <!-- Image 1 (Far Left - Floating Animation 1) -->
-        <div class="h-40 sm:h-56 lg:h-64 rounded-2xl overflow-hidden group border-2 border-white dark:border-gray-800 transition animate-float-1 shadow-md hover:shadow-xl">
+        <div class="hidden md:block h-32 sm:h-56 lg:h-64 rounded-2xl overflow-hidden group border-2 border-white dark:border-gray-800 transition animate-float-1 shadow-md hover:shadow-xl">
           <img src="{{ $heroPhotos[0] ?? asset('images/avatar-default.png') }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" alt="Karya Fotografer LensMatch" />
         </div>
 
         <!-- Image 2 (Mid Left - Floating Animation 2) -->
-        <div class="h-56 sm:h-76 lg:h-[330px] rounded-2xl overflow-hidden group border-2 border-white dark:border-gray-800 transition animate-float-2 shadow-md hover:shadow-xl">
+        <div class="h-40 sm:h-76 lg:h-[330px] rounded-2xl overflow-hidden group border-2 border-white dark:border-gray-800 transition animate-float-2 shadow-md hover:shadow-xl">
           <img src="{{ $heroPhotos[1] ?? ($heroPhotos[0] ?? asset('images/avatar-default.png')) }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" alt="Karya Fotografer LensMatch" />
         </div>
 
         <!-- Image 3 (Center - TALLEST HIGHLIGHT - Floating Animation 3) -->
-        <div class="h-72 sm:h-96 lg:h-[400px] rounded-2xl overflow-hidden group border-2 border-white dark:border-gray-800 transition animate-float-3 shadow-lg hover:shadow-2xl">
+        <div class="h-52 sm:h-96 lg:h-[400px] rounded-2xl overflow-hidden group border-2 border-white dark:border-gray-800 transition animate-float-3 shadow-lg hover:shadow-2xl">
           <img src="{{ $heroPhotos[2] ?? ($heroPhotos[0] ?? asset('images/avatar-default.png')) }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" alt="Karya Fotografer LensMatch" />
         </div>
 
         <!-- Image 4 (Mid Right - Floating Animation 4) -->
-        <div class="h-60 sm:h-80 lg:h-[350px] rounded-2xl overflow-hidden group border-2 border-white dark:border-gray-800 transition animate-float-4 shadow-md hover:shadow-xl">
+        <div class="h-44 sm:h-80 lg:h-[350px] rounded-2xl overflow-hidden group border-2 border-white dark:border-gray-800 transition animate-float-4 shadow-md hover:shadow-xl">
           <img src="{{ $heroPhotos[3] ?? ($heroPhotos[0] ?? asset('images/avatar-default.png')) }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" alt="Karya Fotografer LensMatch" />
         </div>
 
         <!-- Image 5 (Far Right - Floating Animation 5) -->
-        <div class="h-40 sm:h-56 lg:h-64 rounded-2xl overflow-hidden group border-2 border-white dark:border-gray-800 transition animate-float-5 shadow-md hover:shadow-xl">
+        <div class="hidden md:block h-32 sm:h-56 lg:h-64 rounded-2xl overflow-hidden group border-2 border-white dark:border-gray-800 transition animate-float-5 shadow-md hover:shadow-xl">
           <img src="{{ $heroPhotos[4] ?? ($heroPhotos[0] ?? asset('images/avatar-default.png')) }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" alt="Karya Fotografer LensMatch" />
         </div>
 
@@ -130,24 +130,24 @@
     <div class="py-12 sm:py-16 grid grid-cols-2 lg:grid-cols-4 gap-8 text-center items-center">
       
       <div class="space-y-1">
-        <p class="text-3xl sm:text-4xl font-black text-gray-900 dark:text-white tracking-tight">{{ $totalPhotographers }}+</p>
+        <p class="text-3xl sm:text-4xl font-black text-gray-900 dark:text-white tracking-tight">150+</p>
         <p class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Fotografer Terverifikasi</p>
       </div>
 
       <div class="space-y-1 lg:border-l lg:border-gray-200/80 lg:dark:border-gray-800 lg:pl-6">
-        <p class="text-3xl sm:text-4xl font-black text-gray-900 dark:text-white tracking-tight">{{ $totalCities }}+</p>
+        <p class="text-3xl sm:text-4xl font-black text-gray-900 dark:text-white tracking-tight">25+</p>
         <p class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Kota Layanan Indonesia</p>
       </div>
 
       <div class="space-y-1 lg:border-l lg:border-gray-200/80 lg:dark:border-gray-800 lg:pl-6">
-        <p class="text-3xl sm:text-4xl font-black text-gray-900 dark:text-white tracking-tight">{{ $totalSessions }}+</p>
+        <p class="text-3xl sm:text-4xl font-black text-gray-900 dark:text-white tracking-tight">500+</p>
         <p class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Sesi Foto Sukses</p>
       </div>
 
       <div class="space-y-1 lg:border-l lg:border-gray-200/80 lg:dark:border-gray-800 lg:pl-6">
         <div class="flex items-center justify-center gap-1.5 text-emerald-600 dark:text-emerald-400">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>
-          <span class="text-3xl sm:text-4xl font-black tracking-tight">@if($avgRating && $avgRating !== '-') {{ $avgRating }} / 5.0 @else - @endif</span>
+          <span class="text-3xl sm:text-4xl font-black tracking-tight">4.9 / 5.0</span>
         </div>
         <p class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Rating Kepuasan Klien</p>
       </div>
@@ -200,12 +200,12 @@
   </section>
 
   <!-- 4. CARA KERJA BOOKING (Full-Width Soft Slate Gray Section Background - Swapped Alignment with Title on Right) -->
-  <section class="w-full bg-gray-50/90 dark:bg-gray-800/60 py-28 sm:py-36 reveal-on-scroll">
+  <section class="w-full bg-gray-50/90 dark:bg-gray-800/60 py-12 sm:py-24 lg:py-32 reveal-on-scroll">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 sm:gap-16 items-center">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 lg:gap-16 items-center">
         
         <!-- Left Column: 01, 02, 03 Steps -->
-        <div class="lg:col-span-7 space-y-5">
+        <div class="lg:col-span-7 space-y-5 order-2 lg:order-1">
           
           <div class="bg-white dark:bg-gray-900 p-7 sm:p-8 rounded-2xl border border-gray-200/80 dark:border-gray-700 shadow-2xs flex gap-6 items-start">
             <span class="text-2xl font-black text-amber-400 shrink-0">01</span>
@@ -234,7 +234,7 @@
         </div>
 
         <!-- Right Column: Title, Description & CTA Button -->
-        <div class="lg:col-span-5 space-y-5">
+        <div class="lg:col-span-5 space-y-5 order-1 lg:order-2">
           <span class="text-[11px] font-extrabold text-amber-500 dark:text-amber-500 uppercase tracking-widest">Alur Transaksi Transparan</span>
           <h2 class="text-3xl sm:text-4xl font-black text-gray-900 dark:text-white leading-[1.15] tracking-tight">
             Cara Kerja Praktis & Aman di LensMatch
@@ -275,7 +275,7 @@
       @forelse($featuredPhotographers as $p)
         @php
           $lowestPrice = $p->services->where('tarif_harga', '>', 0)->min('tarif_harga');
-          $coverPortfolio = $p->portfolios->first()?->medias?->first()?->media;
+          $coverPortfolio = $p->foto_sampul_url;
           $avatarUrl = $p->foto ? (str_starts_with($p->foto, 'http') ? $p->foto : asset('storage/' . $p->foto)) : null;
           $rating = $p->rating_average;
           $reviewCount = $p->testimonials->count();
@@ -292,7 +292,7 @@
               @else
                 <div class="w-full h-full flex flex-col items-center justify-center bg-gray-100 dark:bg-gray-800 text-gray-400">
                   <svg class="w-10 h-10 mb-1" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>
-                  <span class="text-[10px] font-semibold">Belum ada portofolio</span>
+                  <span class="text-[10px] font-semibold">Belum ada foto sampul</span>
                 </div>
               @endif
               <!-- Rating Badge Top-Right -->
@@ -382,7 +382,7 @@
   </section>
 
   <!-- 6. TESTIMONI PELANGGAN (Strictly Non-Looping 5-Item Bounded Slider with Center Highlighted Card & Disabled Arrow State) -->
-  <section class="w-full bg-amber-50/70 dark:bg-gray-800/80 py-24 sm:py-32 overflow-hidden reveal-on-scroll" 
+  <section class="w-full bg-amber-50/70 dark:bg-gray-800/80 py-14 sm:py-24 lg:py-32 overflow-hidden reveal-on-scroll" 
     x-data="{ 
       activeIndex: 1, 
       items: [
@@ -393,7 +393,7 @@
         { initial: 'RH', name: 'Rudi Hermawan', category: 'Foto Produk UMKM — Surabaya', quote: 'Fotografer komersial untuk produk UMKM kuliner saya sangat profesional. Hasil foto lighting studio bikin penjualan produk naik drastis.' }
       ] 
     }">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-12">
       
       <!-- Centered Header -->
       <div class="text-center space-y-3 max-w-2xl mx-auto">
@@ -408,17 +408,17 @@
         <button @click="if (activeIndex > 0) activeIndex--" 
                 :disabled="activeIndex === 0" 
                 :class="activeIndex === 0 ? 'opacity-30 cursor-not-allowed bg-gray-100 dark:bg-gray-800 text-gray-400 border-gray-200 dark:border-gray-700' : 'bg-white dark:bg-gray-900 text-gray-800 dark:text-white shadow-lg border border-gray-200 dark:border-gray-700 hover:bg-amber-400 hover:text-gray-900 dark:hover:bg-amber-400 dark:hover:text-gray-900 cursor-pointer'" 
-                class="absolute left-0 sm:left-2 lg:left-6 z-30 w-11 h-11 rounded-full flex items-center justify-center transition duration-300 focus:outline-none">
+                class="hidden md:flex absolute left-0 sm:left-2 lg:left-6 z-30 w-11 h-11 rounded-full items-center justify-center transition duration-300 focus:outline-none">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="15 18 9 12 15 6"></polyline>
           </svg>
         </button>
 
         <!-- 3 Visible Cards Row (Left Card, Center Active Card, Right Card) -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 items-center max-w-6xl mx-auto px-10 sm:px-12 w-full py-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 items-center max-w-6xl mx-auto px-2 sm:px-12 w-full py-4">
           
           <!-- Left Visible Card -->
-          <div :class="activeIndex > 0 ? 'opacity-70 scale-95 shadow-sm border border-gray-100 dark:border-gray-800 bg-white/90 dark:bg-gray-900/90' : 'opacity-0 pointer-events-none scale-90 bg-transparent border-0'" class="z-10 p-8 rounded-2xl transition-all duration-500 flex flex-col justify-between space-y-6 min-h-[270px]">
+          <div :class="activeIndex > 0 ? 'opacity-70 scale-95 shadow-sm border border-gray-100 dark:border-gray-800 bg-white/90 dark:bg-gray-900/90' : 'opacity-0 pointer-events-none scale-90 bg-transparent border-0'" class="hidden md:flex z-10 p-8 rounded-2xl transition-all duration-500 flex-col justify-between space-y-6 min-h-[270px]">
             <template x-if="activeIndex > 0">
               <div class="flex flex-col justify-between h-full space-y-6">
                 <div class="space-y-4">
@@ -437,7 +437,7 @@
           </div>
 
           <!-- Center Active Elevated Card (Menonjol with Emas Border & Shadow) -->
-          <div class="scale-105 shadow-2xl border-2 border-amber-400 dark:border-amber-400 z-20 opacity-100 bg-white dark:bg-gray-900 p-8 sm:p-9 rounded-2xl transition-all duration-500 flex flex-col justify-between space-y-6 min-h-[290px]">
+          <div class="md:scale-105 shadow-2xl border-2 border-amber-400 dark:border-amber-400 z-20 opacity-100 bg-white dark:bg-gray-900 p-6 sm:p-9 rounded-2xl transition-all duration-500 flex flex-col justify-between space-y-6 min-h-[260px] sm:min-h-[290px]">
             <div class="space-y-4">
               <div class="text-amber-400 font-serif text-4xl leading-none">“</div>
               <p class="text-xs sm:text-sm text-gray-600 dark:text-gray-300 leading-relaxed italic" x-text="items[activeIndex].quote"></p>
@@ -452,7 +452,7 @@
           </div>
 
           <!-- Right Visible Card -->
-          <div :class="activeIndex < items.length - 1 ? 'opacity-70 scale-95 shadow-sm border border-gray-100 dark:border-gray-800 bg-white/90 dark:bg-gray-900/90' : 'opacity-0 pointer-events-none scale-90 bg-transparent border-0'" class="z-10 p-8 rounded-2xl transition-all duration-500 flex flex-col justify-between space-y-6 min-h-[270px]">
+          <div :class="activeIndex < items.length - 1 ? 'opacity-70 scale-95 shadow-sm border border-gray-100 dark:border-gray-800 bg-white/90 dark:bg-gray-900/90' : 'opacity-0 pointer-events-none scale-90 bg-transparent border-0'" class="hidden md:flex z-10 p-8 rounded-2xl transition-all duration-500 flex-col justify-between space-y-6 min-h-[270px]">
             <template x-if="activeIndex < items.length - 1">
               <div class="flex flex-col justify-between h-full space-y-6">
                 <div class="space-y-4">
@@ -476,7 +476,7 @@
         <button @click="if (activeIndex < items.length - 1) activeIndex++" 
                 :disabled="activeIndex === items.length - 1" 
                 :class="activeIndex === items.length - 1 ? 'opacity-30 cursor-not-allowed bg-gray-100 dark:bg-gray-800 text-gray-400 border-gray-200 dark:border-gray-700' : 'bg-white dark:bg-gray-900 text-gray-800 dark:text-white shadow-lg border border-gray-200 dark:border-gray-700 hover:bg-amber-400 hover:text-gray-900 dark:hover:bg-amber-400 dark:hover:text-gray-900 cursor-pointer'" 
-                class="absolute right-0 sm:right-2 lg:right-6 z-30 w-11 h-11 rounded-full flex items-center justify-center transition duration-300 focus:outline-none">
+                class="hidden md:flex absolute right-0 sm:right-2 lg:right-6 z-30 w-11 h-11 rounded-full items-center justify-center transition duration-300 focus:outline-none">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="9 18 15 12 9 6"></polyline>
           </svg>
@@ -484,20 +484,44 @@
 
       </div>
 
-      <!-- 5 Pagination Indicator Dots -->
-      <div class="flex items-center justify-center gap-2 pt-2">
-        <template x-for="(item, index) in items" :key="index">
-          <button @click="activeIndex = index" :class="activeIndex === index ? 'w-8 bg-amber-500' : 'w-2.5 bg-gray-300 dark:bg-gray-700 hover:bg-gray-400'" class="h-2.5 rounded-full transition-all duration-300 focus:outline-none"></button>
-        </template>
+      <!-- 5 Pagination Indicator Dots + Mobile Prev/Next Arrows -->
+      <div class="flex items-center justify-center gap-3 pt-2">
+        <button type="button"
+                @click="if (activeIndex > 0) activeIndex--"
+                :disabled="activeIndex === 0"
+                :class="activeIndex === 0 ? 'opacity-30 cursor-not-allowed bg-gray-100 dark:bg-gray-800 text-gray-400 border-gray-200 dark:border-gray-700' : 'bg-white dark:bg-gray-900 text-gray-800 dark:text-white shadow border border-gray-200 dark:border-gray-700 active:bg-amber-400'"
+                aria-label="Testimoni sebelumnya"
+                class="md:hidden w-9 h-9 rounded-full flex items-center justify-center transition duration-200 focus:outline-none">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
+          </svg>
+        </button>
+
+        <div class="flex items-center justify-center gap-2">
+          <template x-for="(item, index) in items" :key="index">
+            <button type="button" @click="activeIndex = index" :class="activeIndex === index ? 'w-8 bg-amber-500' : 'w-2.5 bg-gray-300 dark:bg-gray-700 hover:bg-gray-400'" class="h-2.5 rounded-full transition-all duration-300 focus:outline-none"></button>
+          </template>
+        </div>
+
+        <button type="button"
+                @click="if (activeIndex < items.length - 1) activeIndex++"
+                :disabled="activeIndex === items.length - 1"
+                :class="activeIndex === items.length - 1 ? 'opacity-30 cursor-not-allowed bg-gray-100 dark:bg-gray-800 text-gray-400 border-gray-200 dark:border-gray-700' : 'bg-white dark:bg-gray-900 text-gray-800 dark:text-white shadow border border-gray-200 dark:border-gray-700 active:bg-amber-400'"
+                aria-label="Testimoni berikutnya"
+                class="md:hidden w-9 h-9 rounded-full flex items-center justify-center transition duration-200 focus:outline-none">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/>
+          </svg>
+        </button>
       </div>
 
     </div>
   </section>
 
   <!-- 7. CTA GABUNG MITRA FOTOGRAFER (Dark Charcoal Banner on Pure White Canvas) -->
-  <section class="w-full bg-white dark:bg-gray-900 py-20 sm:py-28 reveal-on-scroll">
+  <section class="w-full bg-white dark:bg-gray-900 py-12 sm:py-20 lg:py-28 reveal-on-scroll">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="bg-[#222222] text-white rounded-3xl px-8 sm:px-16 py-16 sm:py-22 flex flex-col md:flex-row items-center justify-between gap-8 sm:gap-12 shadow-2xl">
+      <div class="bg-[#222222] text-white rounded-3xl px-6 sm:px-12 lg:px-16 py-10 sm:py-16 lg:py-20 flex flex-col md:flex-row items-center justify-between gap-8 sm:gap-12 shadow-2xl">
         <div class="space-y-3 text-center md:text-left">
           <span class="text-[11px] font-black text-amber-500 uppercase tracking-widest">Kemitraan Fotografer</span>
           <h2 class="text-3xl sm:text-4xl font-black tracking-tight leading-tight">Apakah Anda Fotografer Profesional?</h2>

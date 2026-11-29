@@ -664,7 +664,9 @@ class RolePhotographer extends Model
 
     public function isPublishedToCatalog(): bool
     {
-        return $this->isProfileComplete()
+        return $this->user
+            && !$this->user->is_suspended
+            && $this->isProfileComplete()
             && $this->isVerified()
             && $this->isStorefrontApproved()
             && $this->isStorefrontComplete();
@@ -676,6 +678,9 @@ class RolePhotographer extends Model
             ->where('status_verifikasi', 'terverifikasi')
             ->where('status_etalase', 'disetujui')
             ->where('jadwal_dikonfirmasi', true)
+            ->whereHas('user', function ($q) {
+                $q->where('is_suspended', false);
+            })
             ->whereHas('workingHours', function ($q) {
                 $q->where('is_open', true);
             })
@@ -744,5 +749,19 @@ class RolePhotographer extends Model
         }
 
         return false;
+    }
+
+    /**
+     * Dapatkan URL lengkap untuk foto sampul profil fotografer.
+     */
+    public function getFotoSampulUrlAttribute(): ?string
+    {
+        if (!$this->foto_sampul) {
+            return null;
+        }
+        if (str_starts_with($this->foto_sampul, 'http://') || str_starts_with($this->foto_sampul, 'https://')) {
+            return $this->foto_sampul;
+        }
+        return asset('storage/' . $this->foto_sampul);
     }
 }

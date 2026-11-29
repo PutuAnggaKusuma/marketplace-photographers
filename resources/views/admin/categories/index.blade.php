@@ -60,7 +60,7 @@
     </div>
 
         <!-- Metric Stat Cards -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
         <!-- Card 1 -->
         <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700/80 shadow-sm space-y-2">
             <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider block">Total Kategori</span>
@@ -136,7 +136,7 @@
 
             <!-- Table -->
             <div class="overflow-x-auto min-h-[300px]" style="min-height: 300px;">
-                <table class="w-full text-left border-collapse">
+                <table class="w-full min-w-[760px] text-left border-collapse">
                     <thead>
                         <tr class="border-b border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                             <th class="py-3.5 px-4 sm:px-6 w-4/12">Nama Kategori</th>

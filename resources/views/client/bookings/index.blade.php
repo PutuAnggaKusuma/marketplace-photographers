@@ -100,7 +100,7 @@
 
     <!-- 4 Clean Summary Metric Cards (Matching Dashboard Standard) -->
 
-    <div id="dashboard-stats-container" class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+    <div id="dashboard-stats-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
 
       <!-- Card 1: Total Semua Reservasi -->
 
@@ -175,6 +175,7 @@
               'pending_payment' => 'Menunggu Pembayaran',
               'confirmed' => 'Jadwal Terkonfirmasi',
               'pending_client' => 'Menunggu Konfirmasi Klien',
+              'revision' => 'Menunggu Revisi Fotografer',
               'completed' => 'Selesai',
               'cancelled' => 'Dibatalkan',
               'expired' => 'Kadaluarsa',
@@ -241,7 +242,7 @@
 
         <div class="overflow-x-auto min-h-[300px]" style="min-height: 300px;">
 
-        <table class="w-full text-left border-collapse">
+        <table class="w-full min-w-[760px] text-left border-collapse">
 
           <thead>
 
@@ -319,7 +320,7 @@
 
                   <div class="space-y-1">
 
-                    <span class="font-bold text-gray-800 dark:text-gray-200 block text-xs">{{ $detail->service->nama_layanan ?? 'Paket Kustom' }}</span>
+                    <span class="font-bold text-gray-800 dark:text-gray-200 block text-xs">{{ $detail?->service?->nama_layanan ?? 'Paket Kustom' }}</span>
 
                     <div class="text-xs text-gray-500 dark:text-gray-400 space-y-0.5">
 
@@ -329,7 +330,7 @@
                           $cStart = $detail?->jam_mulai ? substr($detail->jam_mulai, 0, 5) : null;
                           $cEnd = $detail?->jam_selesai ? substr($detail->jam_selesai, 0, 5) : null;
                         @endphp
-                        {{ $detail ? $detail->date_range_label : '-' }} | {{ $cStart ? ($cEnd ? "{$cStart} - {$cEnd} WIB" : "{$cStart} WIB") : '-' }} ({{ $detail ? $detail->effective_duration_hours : 1 }} Jam)
+                        {{ $detail ? $detail->date_range_label : '-' }} | {{ $cStart ? ($cEnd ? "{$cStart} - {$cEnd} " . \App\Services\BookingScheduleService::getTimezoneLabel() : "{$cStart} " . \App\Services\BookingScheduleService::getTimezoneLabel()) : '-' }} ({{ $detail ? $detail->effective_duration_hours : 1 }} Jam)
 
                       </div>
 
@@ -393,7 +394,7 @@
 
                           <span class="font-bold block text-amber-900 dark:text-amber-200">Pengajuan Jadwal Ulang Dikirim</span>
 
-                          <span class="block text-xs text-gray-600 dark:text-gray-400">Jadwal baru: {{ $detail->reschedule_date ? \Carbon\Carbon::parse($detail->reschedule_date)->translatedFormat('d F Y') : '-' }} | {{ $detail->reschedule_time ? substr($detail->reschedule_time, 0, 5) . ' WIB' : '-' }}</span>
+                          <span class="block text-xs text-gray-600 dark:text-gray-400">Jadwal baru: {{ $detail->reschedule_date ? \Carbon\Carbon::parse($detail->reschedule_date)->translatedFormat('d F Y') : '-' }} | {{ $detail->reschedule_time ? substr($detail->reschedule_time, 0, 5) . ' ' . \App\Services\BookingScheduleService::getTimezoneLabel() : '-' }}</span>
 
                           <span class="block text-xs text-gray-500 italic">"{{ $detail->reschedule_reason }}"</span>
 
@@ -407,7 +408,7 @@
 
                             <span class="font-bold block text-blue-900 dark:text-blue-200">Fotografer Mengajukan Jadwal Baru:</span>
 
-                            <span class="font-black text-gray-900 dark:text-white block mt-0.5">{{ $detail->reschedule_date ? \Carbon\Carbon::parse($detail->reschedule_date)->translatedFormat('d F Y') : '-' }} | {{ $detail->reschedule_time ? substr($detail->reschedule_time, 0, 5) . ' WIB' : '-' }}</span>
+                            <span class="font-black text-gray-900 dark:text-white block mt-0.5">{{ $detail->reschedule_date ? \Carbon\Carbon::parse($detail->reschedule_date)->translatedFormat('d F Y') : '-' }} | {{ $detail->reschedule_time ? substr($detail->reschedule_time, 0, 5) . ' ' . \App\Services\BookingScheduleService::getTimezoneLabel() : '-' }}</span>
 
                             <span class="text-xs text-gray-600 dark:text-gray-400 block mt-0.5">Alasan: "{{ $detail->reschedule_reason }}"</span>
 
@@ -476,7 +477,7 @@
                   @php
                     $hasPhotos = !empty($detail?->hasil_foto_url);
                     $isValidated = (bool) $c->is_validated_client;
-                    $isRevision = $hasPhotos && !$isValidated && ($c->status_contract === 'active' || str_starts_with($detail?->catatan_fotografer ?? '', 'Klien meminta revisi:'));
+                    $isRevision = $hasPhotos && !$isValidated && str_starts_with($detail?->catatan_fotografer ?? '', 'Klien meminta revisi:');
                   @endphp
 
                   @if($c->status_contract === 'cancelled')
@@ -489,7 +490,7 @@
                     </span>
                   @elseif($isRevision)
                     <span class="text-xs font-bold text-amber-600 dark:text-amber-400">
-                      Revisi Diminta
+                      Menunggu Revisi Fotografer
                     </span>
                   @elseif($hasPhotos && !$isValidated)
                     <span class="text-xs font-bold text-blue-600 dark:text-blue-400">
@@ -526,7 +527,9 @@
                       // Template Draft Chat Kontekstual Klien
                       // Hanya ada saat tombol aksi utama yang aktif adalah 'Chat' (proses sedang menunggu respon/tindak lanjut fotografer)
                       $clientChatPrefill = null;
-                      if ($detail?->status_booking === 'pending' || $c->status_contract === 'pending') {
+                      if ($isRevision) {
+                        $clientChatPrefill = "Halo Kak {$photoName}, saya telah mengajukan catatan permintaan revisi untuk sesi {$serviceName}. Mohon bantuannya untuk diperiksa ya!";
+                      } elseif ($detail?->status_booking === 'pending' || $c->status_contract === 'pending') {
                         // Menunggu Konfirmasi: Klien menunggu konfirmasi slot jadwal dari fotografer
                         $clientChatPrefill = "Halo Kak {$photoName}, saya ingin menanyakan ketersediaan jadwal untuk sesi {$serviceName}{$datePhrase}. Apakah slot jadwal tersebut masih bisa diambil?";
                       } elseif ($c->status_contract === 'active') {
@@ -582,7 +585,7 @@
 
                         @if($c->status_contract === 'pending_payment' || ($c->is_validated_photographer && in_array($c->status_contract, ['approved', 'pending_payment'])))
                           <a href="{{ route('chat.start', $c->id_photographer) }}" class="w-full px-4 py-2.5 text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-amber-50 dark:hover:bg-amber-950/40 hover:text-amber-600 transition block">
-                            Chat Fotografer
+                            Chat
                           </a>
                         @endif
 
@@ -594,7 +597,7 @@
 
                           <a href="{{ route('client.galleries') }}" class="w-full px-4 py-2.5 text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-amber-50 dark:hover:bg-amber-950/40 hover:text-amber-600 transition block border-t border-gray-50 dark:border-gray-700/40">
 
-                            Hasil Foto
+                            Galeri
 
                           </a>
 
@@ -617,7 +620,7 @@
 
                                         photoName: '{{ addslashes($photographer->nama ?? '') }}',
 
-                                        serviceName: '{{ addslashes($detail->service->nama_layanan ?? '') }}',
+                                        serviceName: '{{ addslashes($detail?->service?->nama_layanan ?? 'Paket Kustom') }}',
 
                                         rating: {{ (int) $c->testimonial->rating }},
 
@@ -643,7 +646,7 @@
 
                                         photoName: '{{ addslashes($photographer->nama ?? '') }}',
 
-                                        serviceName: '{{ addslashes($detail->service->nama_layanan ?? '') }}',
+                                        serviceName: '{{ addslashes($detail?->service?->nama_layanan ?? 'Paket Kustom') }}',
 
                                         isEdit: false
 
@@ -664,7 +667,7 @@
                         <!-- Ajukan Jadwal Ulang (Hanya jika belum selesai dan belum dibatalkan) -->
                         @if($detail && !in_array($detail->status_booking, ['completed', 'cancelled']) && $detail->reschedule_status !== 'pending')
                           <button type="button" 
-                                  @click="menuOpen = false; rescheduleContractId = {{ $c->id }}; reschedulePhotographerName = '{{ addslashes($photographer->nama ?? 'Mitra Fotografer') }}'; rescheduleServiceName = '{{ addslashes($detail->service->nama_layanan ?? 'Sesi Fotografi') }}'; rescheduleModalOpen = true;"
+                                  @click="menuOpen = false; rescheduleContractId = {{ $c->id }}; reschedulePhotographerName = '{{ addslashes($photographer->nama ?? 'Mitra Fotografer') }}'; rescheduleServiceName = '{{ addslashes($detail?->service?->nama_layanan ?? 'Paket Kustom') }}'; rescheduleModalOpen = true;"
                                   class="w-full px-4 py-2.5 text-xs font-semibold text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition block text-left border-t border-gray-50 dark:border-gray-700/40 cursor-pointer">
                             Ajukan Jadwal Ulang
                           </button>
@@ -673,7 +676,7 @@
                         <!-- Batalkan Reservasi (Hanya jika belum selesai dan belum dibatalkan) -->
                         @if($detail && !in_array($detail->status_booking, ['completed', 'cancelled']))
                           <button type="button" 
-                                  @click="menuOpen = false; cancelContractId = {{ $c->id }}; cancelPhotographerName = '{{ addslashes($photographer->nama ?? 'Mitra Fotografer') }}'; cancelServiceName = '{{ addslashes($detail->service->nama_layanan ?? 'Sesi Fotografi') }}'; cancelModalOpen = true;"
+                                  @click="menuOpen = false; cancelContractId = {{ $c->id }}; cancelPhotographerName = '{{ addslashes($photographer->nama ?? 'Mitra Fotografer') }}'; cancelServiceName = '{{ addslashes($detail?->service?->nama_layanan ?? 'Paket Kustom') }}'; cancelModalOpen = true;"
                                   class="w-full px-4 py-2.5 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition block text-left border-t border-gray-50 dark:border-gray-700/40 cursor-pointer">
                             Batalkan Reservasi
                           </button>
@@ -696,21 +699,15 @@
             @empty
 
               <tr>
-
-                <td colspan="5" class="py-12 text-center space-y-3">
-
-                  <h3 class="text-xs font-extrabold text-gray-900 dark:text-white">Belum Ada Reservasi Sesi Foto</h3>
-
-                  <p class="text-xs text-gray-500">Temukan fotografer impian Anda dan abadikan momen berharga bersama LensMatch.</p>
-
-                  <a href="{{ url('/fotografer') }}" class="inline-block px-6 py-2.5 bg-amber-400 hover:bg-amber-500 text-gray-900 font-extrabold text-xs rounded-xl shadow-xs transition">
-
-                    Cari Fotografer Sekarang
-
-                  </a>
-
+                <td colspan="5" class="py-12 px-4">
+                  <div class="sticky left-0 w-[calc(100vw-4rem)] max-w-full sm:w-full sm:static mx-auto text-center space-y-3">
+                    <h3 class="text-xs font-extrabold text-gray-900 dark:text-white">Belum Ada Reservasi Sesi Foto</h3>
+                    <p class="text-xs text-gray-500">Temukan fotografer impian Anda dan abadikan momen berharga bersama LensMatch.</p>
+                    <a href="{{ url('/fotografer') }}" class="inline-block px-6 py-2.5 bg-amber-400 hover:bg-amber-500 text-gray-900 font-extrabold text-xs rounded-xl shadow-xs transition">
+                      Cari Fotografer Sekarang
+                    </a>
+                  </div>
                 </td>
-
               </tr>
 
             @endforelse
@@ -793,7 +790,9 @@
 
            x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
 
-           class="relative inline-block align-bottom bg-white dark:bg-gray-850 rounded-2xl p-6 sm:p-7 text-center overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full border border-gray-100 dark:border-gray-700">
+           class="relative inline-block align-bottom bg-white dark:bg-gray-850 rounded-2xl p-6 sm:p-7 text-center overflow-y-auto max-h-[85vh] shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full border border-gray-100 dark:border-gray-700">
+
+
 
         
 
@@ -962,7 +961,9 @@
 
            x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
 
-           class="relative inline-block align-bottom bg-white dark:bg-gray-850 rounded-2xl p-6 sm:p-7 text-center overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full border border-gray-100 dark:border-gray-700">
+           class="relative inline-block align-bottom bg-white dark:bg-gray-850 rounded-2xl p-6 sm:p-7 text-center overflow-y-auto max-h-[85vh] shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full border border-gray-100 dark:border-gray-700">
+
+
 
         
 
@@ -1083,7 +1084,7 @@
               selectedTime: '09:00',
               times: Array.from({ length: 24 }, (_, h) => {
                 const hh = String(h).padStart(2, '0') + ':00';
-                return { val: hh, label: hh + ' WIB' };
+                return { val: hh, label: hh + ' {{ \App\Services\BookingScheduleService::getTimezoneLabel() }}' };
               })
             }">
 
@@ -1101,7 +1102,7 @@
                         @click="openTimeDropdown = !openTimeDropdown"
                         class="w-full flex items-center justify-between px-3.5 py-2.5 text-xs text-gray-800 dark:text-white bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-amber-400 focus:outline-none transition font-semibold cursor-pointer">
 
-                  <span x-text="selectedTime ? (selectedTime + ' WIB') : 'Pilih Jam Mulai'"></span>
+                  <span x-text="selectedTime ? (selectedTime + ' {{ \App\Services\BookingScheduleService::getTimezoneLabel() }}') : 'Pilih Jam Mulai'"></span>
 
                   <svg class="w-4 h-4 text-gray-400 transition-transform duration-200 shrink-0" :class="{ 'rotate-180': openTimeDropdown }" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
 

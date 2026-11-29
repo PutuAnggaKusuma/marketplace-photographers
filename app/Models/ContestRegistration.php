@@ -37,7 +37,7 @@ class ContestRegistration extends Model
 
     public function contest()
     {
-        return $this->belongsTo(PhotoContest::class, 'id_contest');
+        return $this->belongsTo(PhotoContest::class, 'id_contest')->withTrashed();
     }
 
     public function user()

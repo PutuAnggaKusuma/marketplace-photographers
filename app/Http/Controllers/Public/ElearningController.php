@@ -88,7 +88,12 @@ class ElearningController extends Controller
     public function show($slug, Request $request)
     {
         $course = Elearning::with(['modules.lessons', 'lessons'])->where('slug', $slug)->firstOrFail();
-        $course->increment('view_count');
+
+        $viewSessionKey = 'viewed_elearning_' . $course->id;
+        if (!session()->has($viewSessionKey)) {
+            $course->increment('view_count');
+            session()->put($viewSessionKey, true);
+        }
 
         $userId = Auth::id();
         $allLessons = $course->lessons()->orderBy('urutan', 'asc')->get();
@@ -140,6 +145,7 @@ class ElearningController extends Controller
 
         // Cek status kepemilikan / pembelian kursus dari Database MySQL
         $isPurchased = false;
+        $hasPendingPayment = false;
         if ($course->harga == 0 || !$course->is_premium) {
             $isPurchased = true;
         } elseif ($userId) {
@@ -147,8 +153,12 @@ class ElearningController extends Controller
                 ->where('id_e_learning', $course->id)
                 ->where('payment_status', 'completed')
                 ->exists();
+
             if (!$isPurchased) {
-                $isPurchased = session()->get("elearning_purchased_{$course->id}", false);
+                $hasPendingPayment = \App\Models\ElearningTransaction::where('id_user', $userId)
+                    ->where('id_e_learning', $course->id)
+                    ->where('payment_status', 'pending')
+                    ->exists();
             }
         }
 
@@ -172,6 +182,7 @@ class ElearningController extends Controller
                 'nextLesson',
                 'userProgress',
                 'isPurchased',
+                'hasPendingPayment',
                 'isCurrentLessonLocked',
                 'firstFreeLesson'
             ))
@@ -202,9 +213,6 @@ class ElearningController extends Controller
                 ->where('id_e_learning', $course->id)
                 ->where('payment_status', 'completed')
                 ->exists();
-            if (!$isPurchased) {
-                $isPurchased = session()->get("elearning_purchased_{$course->id}", false);
-            }
         }
 
         if (!$lesson->is_free && !$isPurchased) {
@@ -242,23 +250,27 @@ class ElearningController extends Controller
             'id_e_learning' => $course->id,
         ]);
 
+        $wasAlreadyCompleted = ($overallProgress->status === 'selesai');
         $overallProgress->progress_percentage = $percentage;
         if ($percentage >= 100) {
             $overallProgress->status = 'selesai';
-            $overallProgress->completed_at = now();
+            if (!$overallProgress->completed_at) {
+                $overallProgress->completed_at = now();
+            }
 
-            // Kirim notifikasi jika baru saja menuntaskan 100% kursus
-            \App\Models\Notification::create([
-                'id_user' => $userId,
-                'type' => 'elearning',
-                'title' => 'Selamat! Kursus Selesai',
-                'message' => 'Anda telah menyelesaikan seluruh modul pada kursus: ' . $course->judul,
-                'data' => [
-                    'slug' => $course->slug,
-                    'url' => route('public.elearning.show', $course->slug),
-                ],
-                'is_read' => false,
-            ]);
+            if (!$wasAlreadyCompleted) {
+                \App\Models\Notification::create([
+                    'id_user' => $userId,
+                    'type' => 'elearning',
+                    'title' => 'Selamat! Kursus Selesai',
+                    'message' => 'Anda telah menyelesaikan seluruh modul pada kursus: ' . $course->judul,
+                    'data' => [
+                        'slug' => $course->slug,
+                        'url' => route('public.elearning.show', $course->slug),
+                    ],
+                    'is_read' => false,
+                ]);
+            }
         } else {
             $overallProgress->status = $percentage > 0 ? 'sedang_belajar' : 'belum_mulai';
             $overallProgress->completed_at = null;
@@ -273,119 +285,6 @@ class ElearningController extends Controller
             'total_lessons' => $totalLessons,
             'message' => $message,
         ]);
-    }
-
-    /**
-     * Tandai materi telah selesai dipelajari (Mark as Completed) atau toggle kembali.
-     */
-    public function toggleProgress(Request $request, $id)
-    {
-        if (!Auth::check()) {
-            if ($request->ajax() || $request->wantsJson()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Silakan login terlebih dahulu untuk menyimpan progres belajar Anda.',
-                ], 401);
-            }
-            return redirect()->guest(route('login'))->with('error', 'Silakan login terlebih dahulu.');
-        }
-
-        $course = Elearning::findOrFail($id);
-
-        $isPurchased = ($course->harga == 0 || !$course->is_premium);
-        if (!$isPurchased) {
-            $isPurchased = \App\Models\ElearningTransaction::where('id_user', Auth::id())
-                ->where('id_e_learning', $course->id)
-                ->where('payment_status', 'completed')
-                ->exists();
-            if (!$isPurchased) {
-                $isPurchased = session()->get("elearning_purchased_{$course->id}", false);
-            }
-        }
-
-        if (!$isPurchased) {
-            if ($request->ajax() || $request->wantsJson()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Kursus ini berbayar. Silakan selesaikan pembayaran terlebih dahulu.',
-                ], 403);
-            }
-            return redirect()->route('public.elearning.checkout', $course->slug)->with('warning', 'Silakan selesaikan pembayaran kursus terlebih dahulu.');
-        }
-
-        $progress = \App\Models\ELearningProgress::firstOrNew([
-            'id_user' => Auth::id(),
-            'id_e_learning' => $course->id,
-        ]);
-
-        if ($progress->exists && $progress->status === 'selesai') {
-            // Toggle kembali ke belum selesai
-            $progress->status = 'sedang_belajar';
-            $progress->progress_percentage = 50;
-            $progress->completed_at = null;
-            $progress->save();
-
-            // Sinkronkan status ke seluruh tahapan belajar
-            \App\Models\ElearningLessonProgress::where('id_user', Auth::id())
-                ->where('id_elearning', $course->id)
-                ->update([
-                    'is_completed' => false,
-                    'completed_at' => null,
-                ]);
-
-            $isCompleted = false;
-            $message = 'Status materi diubah menjadi sedang dipelajari.';
-        } else {
-            // Tandai selesai
-            $progress->status = 'selesai';
-            $progress->progress_percentage = 100;
-            $progress->completed_at = now();
-            $progress->save();
-
-            // Sinkronkan ke seluruh tahapan belajar agar sertifikat dapat diterbitkan
-            $lessons = $course->lessons()->get();
-            foreach ($lessons as $lesson) {
-                \App\Models\ElearningLessonProgress::updateOrCreate(
-                    [
-                        'id_user' => Auth::id(),
-                        'id_lesson' => $lesson->id,
-                        'id_elearning' => $course->id,
-                    ],
-                    [
-                        'is_completed' => true,
-                        'completed_at' => now(),
-                    ]
-                );
-            }
-
-            $isCompleted = true;
-            $message = 'Selamat! Materi berhasil ditandai telah selesai dipelajari.';
-
-            // In-app Notification ke User (Rule #26)
-            \App\Models\Notification::create([
-                'id_user' => Auth::id(),
-                'type' => 'elearning',
-                'title' => 'Modul E-Learning Selesai!',
-                'message' => 'Selamat, Anda telah menyelesaikan modul: ' . $course->judul,
-                'data' => [
-                    'slug' => $course->slug,
-                    'url' => route('public.elearning.show', $course->slug),
-                ],
-                'is_read' => false,
-            ]);
-        }
-
-        if ($request->ajax() || $request->wantsJson()) {
-            return response()->json([
-                'success' => true,
-                'is_completed' => $isCompleted,
-                'status' => $progress->status,
-                'completed_at' => $progress->completed_at ? $progress->completed_at->format('d M Y, H:i') : null,
-                'message' => $message,
-            ]);
-        }
-
-        return redirect()->back()->with('success', $message);
     }
 
     /**
@@ -420,11 +319,17 @@ class ElearningController extends Controller
             return redirect()->route('public.elearning.show', $course->slug)->with('info', 'Anda sudah memiliki akses penuh ke kursus ini.');
         }
 
-        return view('public.elearning.checkout', compact('course'));
+        $pendingTransaction = \App\Models\ElearningTransaction::where('id_user', Auth::id())
+            ->where('id_e_learning', $course->id)
+            ->where('payment_status', 'pending')
+            ->latest()
+            ->first();
+
+        return view('public.elearning.checkout', compact('course', 'pendingTransaction'));
     }
 
     /**
-     * Proses Konfirmasi Pembayaran Kursus E-Learning (Tercatat di Database).
+     * Proses Konfirmasi Pembayaran Kursus E-Learning (Upload Bukti Transfer + Verifikasi Admin).
      */
     public function processCheckout(Request $request, $slug)
     {
@@ -435,71 +340,103 @@ class ElearningController extends Controller
         $user = Auth::user();
         $course = Elearning::where('slug', $slug)->firstOrFail();
 
+        if ($course->harga == 0 || !$course->is_premium) {
+            \App\Models\ELearningProgress::firstOrCreate(
+                ['id_user' => $user->id, 'id_e_learning' => $course->id],
+                ['status' => 'sedang_belajar', 'progress_percentage' => 0]
+            );
+            return redirect()->route('public.elearning.show', $course->slug)->with('info', 'Kursus ini gratis dan langsung terbuka untuk Anda.');
+        }
+
         $request->validate([
             'payment_method' => 'nullable|in:qris,bank,ewallet',
+            'bukti_transfer' => 'required|image|mimes:jpeg,png,jpg,webp|max:5120',
+        ], [
+            'bukti_transfer.required' => 'Silakan unggah bukti pembayaran terlebih dahulu.',
+            'bukti_transfer.image' => 'Bukti pembayaran harus berupa file gambar.',
+            'bukti_transfer.mimes' => 'Format bukti pembayaran harus JPG, PNG, atau WEBP.',
+            'bukti_transfer.max' => 'Ukuran file bukti pembayaran maksimal 5 MB.',
         ]);
 
+        $path = $request->file('bukti_transfer')->store('elearning_payment_proofs', 'public');
+        $buktiUrl = asset('storage/' . $path);
         $method = $request->input('payment_method', 'qris');
         $invoiceCode = 'INV-ELN-' . date('Ymd') . '-' . strtoupper(\Illuminate\Support\Str::random(6));
 
-        // Cek apakah transaksi sudah ada
-        $existingTx = \App\Models\ElearningTransaction::where('id_user', Auth::id())
-            ->where('id_e_learning', $course->id)
-            ->where('payment_status', 'completed')
-            ->first();
+        $txResult = \Illuminate\Support\Facades\DB::transaction(function () use ($course, $user, $invoiceCode, $method, $buktiUrl) {
+            \App\Models\User::where('id', $user->id)->lockForUpdate()->firstOrFail();
 
-        if (!$existingTx) {
-            $existingTx = \App\Models\ElearningTransaction::create([
-                'id_user' => Auth::id(),
+            $completedTx = \App\Models\ElearningTransaction::where('id_user', $user->id)
+                ->where('id_e_learning', $course->id)
+                ->where('payment_status', 'completed')
+                ->lockForUpdate()
+                ->first();
+
+            if ($completedTx) {
+                return ['status' => 'already_completed'];
+            }
+
+            $pendingTx = \App\Models\ElearningTransaction::where('id_user', $user->id)
+                ->where('id_e_learning', $course->id)
+                ->where('payment_status', 'pending')
+                ->lockForUpdate()
+                ->first();
+
+            if ($pendingTx) {
+                if ($pendingTx->bukti_transfer && str_contains($pendingTx->bukti_transfer, '/storage/elearning_payment_proofs/')) {
+                    $oldPath = str_replace(asset('storage/'), '', $pendingTx->bukti_transfer);
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete(ltrim($oldPath, '/'));
+                }
+                $pendingTx->update([
+                    'payment_method' => $method,
+                    'bukti_transfer' => $buktiUrl,
+                ]);
+                return ['status' => 'updated_pending', 'tx' => $pendingTx];
+            }
+
+            $newTx = \App\Models\ElearningTransaction::create([
+                'id_user' => $user->id,
                 'id_e_learning' => $course->id,
                 'invoice_code' => $invoiceCode,
                 'nominal' => $course->harga ?: 0,
                 'payment_method' => $method,
-                'payment_status' => 'completed',
-                'paid_at' => now(),
+                'bukti_transfer' => $buktiUrl,
+                'payment_status' => 'pending',
+                'paid_at' => null,
             ]);
 
-            // Aktifkan progress pembelajaran
-            \App\Models\ELearningProgress::firstOrCreate(
-                ['id_user' => Auth::id(), 'id_e_learning' => $course->id],
-                ['status' => 'sedang_belajar', 'progress_percentage' => 0]
-            );
+            return ['status' => 'created_pending', 'tx' => $newTx];
+        });
 
-            $formattedHarga = 'Rp ' . number_format($course->harga ?: 0, 0, ',', '.');
+        if ($txResult['status'] === 'already_completed') {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($path);
+            return redirect()->route('public.elearning.show', $course->slug)->with('info', 'Anda sudah memiliki akses penuh ke kursus ini.');
+        }
 
-            // Kirim Notifikasi in-app ke Pembeli
-            \App\Models\Notification::send(
-                Auth::id(),
-                'Pembelian Kursus Berhasil',
-                "Pembayaran untuk kursus '{$course->judul}' sebesar {$formattedHarga} berhasil dikonfirmasi. Akses kurikulum terbuka penuh.",
-                'course_enrolled',
-                route('public.elearning.show', $course->slug)
-            );
+        $tx = $txResult['tx'];
+        $formattedHarga = 'Rp ' . number_format($course->harga ?: 0, 0, ',', '.');
 
-            // Kirim Notifikasi in-app ke Staf Admin
+        if ($txResult['status'] === 'created_pending') {
             $adminStaff = \App\Models\User::whereIn('role', ['admin', 'super_admin'])->get();
             foreach ($adminStaff as $adm) {
                 \App\Models\Notification::send(
                     $adm->id,
-                    'Pembelian Kursus E-Learning',
-                    "Pengguna {$user->nama} telah membeli kursus '{$course->judul}' ({$formattedHarga}).",
-                    'course_purchased_admin',
-                    route('admin.elearning.curriculum', $course->id)
+                    'Verifikasi Pembayaran E-Learning',
+                    "Pengguna {$user->nama} mengunggah bukti bayar kursus '{$course->judul}' ({$formattedHarga}). Mohon verifikasi di panel Transaksi.",
+                    'course_payment_pending',
+                    route('admin.transactions')
                 );
             }
 
-            // Rekam ke Activity Log
             \App\Models\ActivityLog::record(
-                'elearning_purchase',
-                "Pengguna " . Auth::user()->nama . " membeli kursus '{$course->judul}' ({$invoiceCode}) seharga {$formattedHarga}",
+                'elearning_payment_uploaded',
+                "Pengguna {$user->nama} mengunggah bukti pembayaran kursus '{$course->judul}' ({$tx->invoice_code}) seharga {$formattedHarga}",
                 $course,
-                ['nominal' => $course->harga, 'invoice_code' => $invoiceCode, 'method' => $method]
+                ['nominal' => $course->harga, 'invoice_code' => $tx->invoice_code, 'method' => $method]
             );
         }
 
-        session()->put("elearning_purchased_{$course->id}", true);
-
-        return redirect()->route('public.elearning.show', $course->slug)->with('success', 'Pembayaran berhasil dikonfirmasi! Seluruh materi kursus kini terbuka.');
+        return redirect()->route('public.elearning.checkout', $course->slug)->with('success', 'Bukti pembayaran berhasil dikirim dan sedang menunggu verifikasi Admin.');
     }
 
     /**
@@ -514,16 +451,13 @@ class ElearningController extends Controller
         $course = Elearning::with(['modules.lessons', 'lessons'])->where('slug', $slug)->firstOrFail();
         $user = Auth::user();
 
-        // Validasi hak akses kepemilikan kursus berbayar
+        // Validasi hak akses kepemilikan kursus berbayar berbasis record transaksi riil
         $isPurchased = ($course->harga == 0 || !$course->is_premium);
         if (!$isPurchased) {
             $isPurchased = \App\Models\ElearningTransaction::where('id_user', $user->id)
                 ->where('id_e_learning', $course->id)
                 ->where('payment_status', 'completed')
                 ->exists();
-            if (!$isPurchased) {
-                $isPurchased = session()->get("elearning_purchased_{$course->id}", false);
-            }
         }
 
         if (!$isPurchased) {

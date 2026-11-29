@@ -103,10 +103,18 @@
               Periode: <strong class="text-gray-800 dark:text-gray-200">{{ $contest->start_date ? $contest->start_date->translatedFormat('d M Y') : '-' }}</strong> s/d <strong class="text-gray-800 dark:text-gray-200">{{ $contest->end_date ? $contest->end_date->translatedFormat('d M Y') : '-' }}</strong>
             </div>
 
-            <div class="flex items-center gap-3">
-              @if($contest->status === 'buka' || $contest->status === 'selesai')
-                <a href="{{ route('public.contests.show', $contest->id) }}" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-gray-950 font-black text-xs transition shadow-2xs">
-                  Lihat Halaman Publik
+            <div class="flex items-center gap-2">
+              @if(in_array($contest->status, ['ditolak', 'pending_review']))
+                <a href="{{ route('public.contests.propose.edit', $contest->id) }}" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-gray-950 font-black text-xs transition shadow-2xs">
+                  Edit
+                </a>
+              @endif
+              @if(in_array($contest->status, ['buka', 'selesai', 'ditutup']))
+                <a href="{{ route('public.contests.manage', $contest->id) }}" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-gray-950 font-black text-xs transition shadow-2xs">
+                  Kelola
+                </a>
+                <a href="{{ route('public.contests.show', $contest->id) }}" class="px-4 py-2 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100 font-bold text-xs transition">
+                  Lihat
                 </a>
               @endif
             </div>

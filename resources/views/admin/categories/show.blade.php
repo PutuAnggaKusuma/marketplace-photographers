@@ -50,10 +50,10 @@
     <!-- Header Section (Breadcrumb, Title, & Action Buttons) -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <nav class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 mb-1.5">
-                <a href="{{ route('admin.categories') }}" class="hover:text-amber-500 transition">Kategori</a>
+            <nav class="flex items-center gap-1.5 min-w-0 overflow-hidden text-xs text-gray-500 dark:text-gray-400 mb-1.5">
+                <a href="{{ route('admin.categories') }}" class="hover:text-amber-500 transition whitespace-nowrap shrink-0">Kategori</a>
                 <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
-                <span class="text-gray-400 dark:text-gray-500 font-bold">{{ $category->nama_kategori }}</span>
+                <span class="text-gray-400 dark:text-gray-500 font-bold truncate min-w-0 max-w-[150px] sm:max-w-xs md:max-w-md">{{ $category->nama_kategori }}</span>
             </nav>
             <h1 class="text-lg sm:text-xl font-black text-gray-900 dark:text-white tracking-tight">
                 Detail Kategori Layanan

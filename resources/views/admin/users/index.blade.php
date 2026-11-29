@@ -156,7 +156,7 @@
 
         <!-- Table (min-h-[300px] dengan inline style untuk memastikan popover dropdown tidak terpotong & bebas scrollbar saat data 1-2 baris) -->
         <div class="overflow-x-auto min-h-[300px]" style="min-height: 300px;">
-            <table class="w-full text-left border-collapse">
+            <table class="w-full min-w-[760px] text-left border-collapse">
                 <thead>
                     <tr class="border-b border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                         <th class="py-3.5 px-4 sm:px-6">Klien</th>
@@ -227,7 +227,7 @@
                                 {{ $usr->created_at->format('d M Y') }}
                             </td>
 
-                            <!-- Aksi (Rule #80 & Rule #69 Compliant) -->
+                            <!-- Aksi (Rule #80 & Rule #69 Compliant: 1 Tombol Utama + 1 Kebab Dropdown) -->
                             <td class="py-4 px-4 sm:px-6 text-center whitespace-nowrap">
                                 @php
                                     $isDropup = ($loop->count > 2 && ($loop->last || $loop->remaining < 2)) || ($loop->count === 2 && $loop->last);
@@ -240,23 +240,7 @@
                                         Lihat
                                     </button>
 
-                                    <!-- 2. Tombol Kondisional: Verifikasi Email (Soft Emerald) jika belum verifikasi -->
-                                    @if(!$usr->isEmailVerified())
-                                        <button type="button" 
-                                                @click="$dispatch('open-confirm-modal', {
-                                                    title: 'Verifikasi Email Klien?',
-                                                    message: 'Apakah Anda yakin ingin memverifikasi email akun klien {{ addslashes($usr->nama) }} ({{ addslashes($usr->email) }}) secara manual? Akun akan langsung aktif seketika.',
-                                                    confirmText: 'Ya, Verifikasi Email',
-                                                    type: 'info',
-                                                    actionUrl: '{{ route('admin.users.verify-email', $usr->id) }}',
-                                                    method: 'POST'
-                                                })"
-                                                class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-900/60 font-bold text-xs transition text-center cursor-pointer shadow-2xs">
-                                            Verifikasi Email
-                                        </button>
-                                    @endif
-
-                                    <!-- 3. Kebab Dropdown Menu untuk Aksi Moderasi & Hapus (Rule #69) -->
+                                    <!-- 2. Kebab Dropdown Menu untuk Aksi Sekunder & Destruktif (Rule #69) -->
                                     <div class="relative inline-block text-left">
                                         <button type="button" 
                                                 @click="menuOpen = !menuOpen"
@@ -278,7 +262,23 @@
                                              x-transition:leave-end="transform opacity-0 scale-95" 
                                              class="absolute right-0 {{ $isDropup ? 'bottom-full mb-1.5 origin-bottom-right' : 'top-full mt-1.5 origin-top-right' }} w-44 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-100 dark:border-gray-700 z-50 text-left overflow-hidden py-1"
                                              style="display: none;">
-                                            <!-- Aksi Bekukan / Aktifkan Akun -->
+                                            <!-- Aksi Aktivasi Email (Jika Belum Terverifikasi) -->
+                                            @if(!$usr->isEmailVerified())
+                                                <button type="button" 
+                                                        @click="menuOpen = false; $dispatch('open-confirm-modal', {
+                                                            title: 'Aktivasi Akun Klien?',
+                                                            message: 'Apakah Anda yakin ingin memverifikasi email dan mengaktifkan akun klien {{ addslashes($usr->nama) }} ({{ addslashes($usr->email) }}) secara manual? Akun akan langsung aktif seketika.',
+                                                            confirmText: 'Ya, Aktivasi Akun',
+                                                            type: 'info',
+                                                            actionUrl: '{{ route('admin.users.verify-email', $usr->id) }}',
+                                                            method: 'POST'
+                                                        })"
+                                                        class="w-full px-4 py-2 text-xs font-bold text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-left cursor-pointer transition block">
+                                                    Aktivasi
+                                                </button>
+                                            @endif
+
+                                            <!-- Aksi Moderasi (Aktifkan / Bekukan) -->
                                             @if($usr->is_suspended)
                                                 <button type="button" 
                                                         @click="menuOpen = false; $dispatch('open-confirm-modal', {
@@ -289,18 +289,18 @@
                                                             actionUrl: '{{ route('admin.users.toggle-suspend', $usr->id) }}',
                                                             method: 'POST'
                                                         })"
-                                                        class="w-full px-4 py-2 text-xs font-bold text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-left cursor-pointer transition block">
-                                                    Aktifkan Akun
+                                                        class="w-full px-4 py-2 text-xs font-bold text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 text-left cursor-pointer transition block">
+                                                    Aktifkan
                                                 </button>
                                             @else
                                                 <button type="button" 
                                                         @click="menuOpen = false; openSuspendModal('{{ route('admin.users.toggle-suspend', $usr->id) }}', '{{ addslashes($usr->nama) }}')"
                                                         class="w-full px-4 py-2 text-xs font-bold text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/40 text-left cursor-pointer transition block">
-                                                    Bekukan Akun
+                                                    Bekukan
                                                 </button>
                                             @endif
 
-                                            <!-- Aksi Hapus (Hanya jika belum pernah transaksi) -->
+                                            <!-- Aksi Hapus (Destruktif - Hanya jika belum pernah transaksi) -->
                                             @php
                                                 $contractCount = $usr->roleClient?->contracts()->count() ?? 0;
                                             @endphp
@@ -350,10 +350,10 @@
     <!-- Modal 1: Detail Profil & Riwayat Transaksi Klien (Rule #59 Compliant) -->
     <div x-show="detailModalOpen" 
          x-cloak 
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs overflow-y-auto"
          @keydown.escape.window="detailModalOpen = false"
          style="display: none;">
-        <div class="w-full max-w-2xl bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-6 sm:p-7 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto"
+        <div class="relative w-full max-w-2xl bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-6 sm:p-7 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto my-auto"
              @click.away="detailModalOpen = false">
             
             <!-- Judul Modal Rata Tengah Tanpa Ikon (Rule #59) -->
@@ -444,8 +444,8 @@
                     </h5>
 
                     <template x-if="clientData?.recent_bookings && clientData?.recent_bookings.length > 0">
-                        <div class="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
-                            <table class="w-full text-left text-xs">
+                        <div class="border border-gray-200 dark:border-gray-700 rounded-xl overflow-x-auto">
+                            <table class="w-full min-w-[500px] text-left text-xs">
                                 <thead class="bg-gray-50 dark:bg-gray-900/50 text-[10px] font-extrabold uppercase text-gray-500 border-b border-gray-200 dark:border-gray-700">
                                     <tr>
                                         <th class="p-2.5">Layanan Fotografi</th>
@@ -495,13 +495,52 @@
                 </div>
             </div>
 
-            <!-- Tombol Bawah Rata Tengah (Rule #59) -->
-            <div class="flex items-center justify-center pt-2">
+            <!-- Tombol Bawah Rata Tengah (Rule #59: Maksimal 2 Tombol) -->
+            <div class="flex items-center justify-center gap-3 pt-2">
                 <button type="button" 
                         @click="detailModalOpen = false" 
                         class="px-6 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 font-bold text-xs transition cursor-pointer shadow-2xs">
                     Tutup
                 </button>
+
+                <!-- Tombol Aksi Kontekstual (Rule #59: Berdampingan di sebelah kanan Tutup) -->
+                <template x-if="clientData && !clientData.email_verified">
+                    <button type="button" 
+                            @click="const cId = clientData.id; const cName = clientData.nama; const cEmail = clientData.email; detailModalOpen = false; $dispatch('open-confirm-modal', {
+                                title: 'Aktivasi Akun Klien?',
+                                message: 'Apakah Anda yakin ingin memverifikasi email dan mengaktifkan akun klien ' + cName + ' (' + cEmail + ') secara manual? Akun akan langsung aktif seketika.',
+                                confirmText: 'Ya, Aktivasi Akun',
+                                type: 'info',
+                                actionUrl: '{{ url('/admin/users') }}/' + cId + '/verify-email',
+                                method: 'POST'
+                            })"
+                            class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition cursor-pointer">
+                        Aktivasi
+                    </button>
+                </template>
+
+                <template x-if="clientData && clientData.email_verified && !clientData.is_suspended">
+                    <button type="button" 
+                            @click="const cId = clientData.id; const cName = clientData.nama; detailModalOpen = false; openSuspendModal('{{ url('/admin/users') }}/' + cId + '/toggle-suspend', cName)"
+                            class="px-6 py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs rounded-xl shadow-xs transition cursor-pointer">
+                        Bekukan
+                    </button>
+                </template>
+
+                <template x-if="clientData && clientData.is_suspended">
+                    <button type="button" 
+                            @click="const cId = clientData.id; const cName = clientData.nama; detailModalOpen = false; $dispatch('open-confirm-modal', {
+                                title: 'Aktifkan Kembali Akun Klien?',
+                                message: 'Apakah Anda yakin ingin memulihkan status aktif untuk akun klien ' + cName + '?',
+                                confirmText: 'Ya, Aktifkan Akun',
+                                type: 'info',
+                                actionUrl: '{{ url('/admin/users') }}/' + cId + '/toggle-suspend',
+                                method: 'POST'
+                            })"
+                            class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition cursor-pointer">
+                        Aktifkan
+                    </button>
+                </template>
             </div>
 
         </div>
@@ -510,12 +549,14 @@
     <!-- Modal 2: Form Bekukan Akun Klien (Rule #59 Compliant) -->
     <div x-show="suspendModalOpen" 
          x-cloak 
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs overflow-y-auto"
          @keydown.escape.window="suspendModalOpen = false"
          style="display: none;">
-        <div class="w-full max-w-md bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-6 sm:p-7 shadow-2xl space-y-5"
+        <div class="relative w-full max-w-md bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-6 sm:p-7 shadow-2xl space-y-5 my-auto max-h-[85vh] overflow-y-auto"
              @click.away="suspendModalOpen = false">
             
+
+
             <!-- Judul Rata Tengah Tanpa Ikon (Rule #59) -->
             <div class="text-center space-y-1.5">
                 <h3 class="text-base sm:text-lg font-black text-gray-900 dark:text-white tracking-tight">

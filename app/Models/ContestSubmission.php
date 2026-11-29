@@ -22,6 +22,7 @@ class ContestSubmission extends Model
         'media_link',
         'status_submission',
         'catatan_juri',
+        'disqualification_reason',
     ];
 
     public function contest()

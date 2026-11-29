@@ -15,12 +15,12 @@
 
 
     <!-- Breadcrumb Navigation -->
-    <nav class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
-      <a href="{{ url('/') }}" class="hover:text-amber-500 transition">Beranda</a>
+    <nav class="flex items-center gap-1.5 min-w-0 overflow-hidden text-xs text-gray-500 dark:text-gray-400">
+      <a href="{{ url('/') }}" class="hover:text-amber-500 transition whitespace-nowrap shrink-0">Beranda</a>
       <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
-      <a href="{{ route('public.forum.index') }}" class="hover:text-amber-500 transition">Forum Diskusi</a>
+      <a href="{{ route('public.forum.index') }}" class="hover:text-amber-500 transition whitespace-nowrap shrink-0">Forum Diskusi</a>
       <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
-      <span class="text-gray-400 dark:text-gray-500 font-bold truncate max-w-md">{{ $post->judul }}</span>
+      <span class="text-gray-400 dark:text-gray-500 font-bold truncate min-w-0 max-w-[150px] sm:max-w-xs md:max-w-md">{{ $post->judul }}</span>
     </nav>
 
 
@@ -39,7 +39,7 @@
 
         <!-- Main Thread Content Card -->
 
-        <div class="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700/80 shadow-sm p-6 sm:p-8 space-y-6">
+        <div class="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700/80 shadow-sm p-5 sm:p-8 space-y-6">
 
           
 
@@ -47,13 +47,21 @@
 
           <div class="space-y-2.5">
 
-            <div>
+            <div class="flex items-center justify-between gap-3">
 
               <span class="px-4 py-1.5 rounded-full font-black uppercase tracking-widest text-[10px] bg-gray-900 text-white dark:bg-amber-400 dark:text-gray-900 shadow-xs inline-block">
 
                 Diskusi Forum
 
               </span>
+
+              @if(auth()->check() && ((int) auth()->id() === (int) $post->id_user || in_array(auth()->user()->role, ['admin', 'super_admin'])))
+                <button type="button"
+                        @click="$dispatch('open-confirm-modal', { title: 'Hapus Topik Diskusi?', message: 'Apakah Anda yakin ingin menghapus topik diskusi ini beserta seluruh komentarnya?', confirmText: 'Ya, Hapus', type: 'danger', actionUrl: '{{ route('public.forum.post.delete', $post->id) }}', method: 'POST' })"
+                        class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400 font-bold text-xs transition cursor-pointer">
+                  Hapus
+                </button>
+              @endif
 
             </div>
 
@@ -77,26 +85,15 @@
 
 
 
-          <!-- Title H1 (Uninterrupted Focus for Reader) -->
-
-          <div>
-
+          <!-- Title & Post Description (Unified Editorial Unit, Proportional Micro-Spacing) -->
+          <div class="space-y-3 sm:space-y-3.5">
             <h1 class="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white leading-tight tracking-tight">
-
               {{ $post->judul }}
-
             </h1>
 
-          </div>
-
-
-
-          <!-- Main Post Paragraph Content (Sub-Text Deskripsi - Added Proportional Bottom Spacing pb-6 sm:pb-7) -->
-
-          <div class="text-xs sm:text-sm text-gray-700 dark:text-gray-300 leading-relaxed space-y-4 whitespace-pre-line pb-6 sm:pb-7">
-
-            {{ $post->deskripsi }}
-
+            <div class="text-xs sm:text-sm text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-line">
+              {{ $post->deskripsi }}
+            </div>
           </div>
 
 
@@ -255,7 +252,7 @@
 
                   @foreach($post->medias as $idx => $m)
 
-                    <div @click="openLightbox({{ $idx }})" class="relative h-48 sm:h-60 rounded-2xl overflow-hidden border border-gray-200/80 dark:border-gray-700/80 bg-gray-100 dark:bg-gray-900 group cursor-pointer">
+                    <div @click="openLightbox({{ $idx }})" class="relative h-36 sm:h-60 rounded-2xl overflow-hidden border border-gray-200/80 dark:border-gray-700/80 bg-gray-100 dark:bg-gray-900 group cursor-pointer">
 
                       <img src="{{ $m->foto_url }}" alt="Foto {{ $idx + 1 }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
 
@@ -297,11 +294,11 @@
 
                   </div>
 
-                  <div class="grid grid-cols-3 gap-3.5">
+                  <div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
 
                     @foreach($post->medias->slice(2, 3) as $idx => $m)
 
-                      <div @click="openLightbox({{ $idx + 2 }})" class="relative h-36 sm:h-44 rounded-2xl overflow-hidden border border-gray-200/80 dark:border-gray-700/80 bg-gray-100 dark:bg-gray-900 group cursor-pointer">
+                      <div @click="openLightbox({{ $idx + 2 }})" class="relative h-32 sm:h-44 rounded-2xl overflow-hidden border border-gray-200/80 dark:border-gray-700/80 bg-gray-100 dark:bg-gray-900 group cursor-pointer">
 
                         <img src="{{ $m->foto_url }}" alt="Foto {{ $idx + 3 }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
 
@@ -387,19 +384,80 @@
 
             <div class="flex items-center gap-3">
 
-              <!-- Sukai Diskusi Button (Standard Social Media Thumbs-Up Like Icon) -->
+              <!-- Sukai Diskusi Button (Dynamic Toggle with Counter & Real Database Persistence) -->
+              <div x-data="{
+                isLiked: {{ ($isLikedByCurrentUser ?? false) ? 'true' : 'false' }},
+                likesCount: {{ (int) ($post->likes ?? 0) }},
+                loading: false,
+                toggleLike() {
+                  @guest
+                    $dispatch('open-login-modal', {
+                      message: 'Untuk dapat menyukai topik diskusi ini, Anda harus masuk ke akun LensMatch terlebih dahulu.',
+                      redirectUrl: window.location.href
+                    });
+                    return;
+                  @endguest
 
-              <button type="button" class="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200/80 dark:border-amber-900/60 font-bold text-xs transition flex items-center gap-2 shadow-xs group">
+                  if (this.loading) return;
+                  this.loading = true;
 
-                <svg class="w-4 h-4 text-amber-500 group-hover:scale-110 transition-transform" fill="currentColor" viewBox="0 0 24 24">
-
-                  <path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.58 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/>
-
-                </svg>
-
-                <span>Sukai Diskusi</span>
-
-              </button>
+                  fetch('{{ route('public.forum.like', $post->id) }}', {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                      'Accept': 'application/json'
+                    }
+                  })
+                  .then(res => {
+                    if (res.status === 401) {
+                      $dispatch('open-login-modal', {
+                        message: 'Sesi Anda telah berakhir. Silakan masuk kembali untuk menyukai topik diskusi ini.',
+                        redirectUrl: window.location.href
+                      });
+                      throw new Error('Unauthorized');
+                    }
+                    if (!res.ok) throw new Error('Network error');
+                    return res.json();
+                  })
+                  .then(data => {
+                    if (data.success) {
+                      this.isLiked = data.is_liked;
+                      this.likesCount = data.likes_count;
+                      $dispatch('show-toast', {
+                        message: data.message,
+                        type: 'success'
+                      });
+                    }
+                  })
+                  .catch(err => {
+                    if (err.message !== 'Unauthorized') {
+                      $dispatch('show-toast', {
+                        message: 'Gagal memproses suka.',
+                        type: 'error'
+                      });
+                    }
+                  })
+                  .finally(() => {
+                    this.loading = false;
+                  });
+                }
+              }">
+                <button type="button" 
+                        @click="toggleLike()"
+                        :disabled="loading"
+                        class="px-4 py-2 rounded-xl border font-bold text-xs transition flex items-center gap-2 shadow-xs group cursor-pointer focus:outline-none"
+                        :class="isLiked 
+                          ? 'bg-amber-50 hover:bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300 border-amber-300 dark:border-amber-800' 
+                          : 'bg-white hover:bg-gray-50 text-gray-700 dark:bg-gray-800 dark:hover:bg-gray-750 dark:text-gray-300 border-gray-200 dark:border-gray-700'">
+                  <svg class="w-4 h-4 transition-transform group-hover:scale-110" 
+                       :class="isLiked ? 'text-amber-500 fill-current' : 'text-gray-400 dark:text-gray-500 fill-none stroke-current stroke-2'" 
+                       viewBox="0 0 24 24">
+                    <path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.58 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/>
+                  </svg>
+                  <span x-text="isLiked ? ('Disukai (' + likesCount + ')') : ('Suka (' + likesCount + ')')"></span>
+                </button>
+              </div>
 
 
 
@@ -468,6 +526,8 @@
         <!-- Comments Section Main Card Container -->
 
         <div x-data="{
+
+          totalCommentsCount: {{ (int) ($post->comments_count ?? $post->comments->whereNull('parent_id')->count()) }},
 
           loginModal: false,
 
@@ -577,9 +637,13 @@
 
             if (!list) return;
 
-            const items = Array.from(list.children);
+            const items = Array.from(list.children).filter(el => el.id !== 'emptyCommentsPlaceholder');
 
             items.sort((a, b) => {
+
+              const timeA = parseInt(a.dataset.time || '0', 10);
+
+              const timeB = parseInt(b.dataset.time || '0', 10);
 
               if (mode === 'popular') {
 
@@ -587,17 +651,11 @@
 
                 const likesB = parseInt(b.dataset.likes || '0', 10);
 
-                return likesB - likesA;
-
-              } else {
-
-                const timeA = parseInt(a.dataset.time || '0', 10);
-
-                const timeB = parseInt(b.dataset.time || '0', 10);
-
-                return timeB - timeA;
+                if (likesB !== likesA) return likesB - likesA;
 
               }
+
+              return timeB - timeA;
 
             });
 
@@ -611,7 +669,7 @@
 
           }
 
-        }" class="bg-white dark:bg-gray-800 p-7 sm:p-9 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs space-y-7 relative">
+        }" @open-login-modal.window="loginModal = true" class="bg-white dark:bg-gray-800 p-7 sm:p-9 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs space-y-7 relative">
 
           
 
@@ -623,7 +681,7 @@
 
               <span>Comments</span>
 
-              <span class="text-gray-400 font-extrabold text-base">({{ number_format($post->comments_count ?? $post->comments->count()) }})</span>
+              <span class="text-gray-400 font-extrabold text-base" x-text="'(' + totalCommentsCount + ')'">({{ number_format($post->comments_count ?? $post->comments->whereNull('parent_id')->count()) }})</span>
 
             </h3>
 
@@ -716,6 +774,7 @@
                     comment: '',
                     touched: {{ $errors->has('comment') ? 'true' : 'false' }},
                     error: '{{ $errors->first('comment') ?: '' }}',
+                    submitting: false,
                     validateComment() {
                       if (!this.comment || !this.comment.trim()) {
                         this.error = 'Komentar tidak boleh kosong.';
@@ -728,14 +787,87 @@
                       this.error = '';
                       return true;
                     },
-                    submitComment(e) {
+                    validateIfNotEmpty() {
+                      if (!this.comment || !this.comment.trim()) {
+                        this.touched = false;
+                        this.error = '';
+                        return;
+                      }
                       this.touched = true;
-                      if (!this.validateComment()) {
-                        e.preventDefault();
+                      this.validateComment();
+                    },
+                    submitComment(e) {
+                      e.preventDefault();
+                      this.touched = true;
+                      if (!this.validateComment() || this.submitting) {
                         this.$refs.commentInput?.focus();
                         return false;
                       }
-                      return true;
+                      this.submitting = true;
+
+                      const formData = new FormData();
+                      formData.append('_token', '{{ csrf_token() }}');
+                      formData.append('comment', this.comment.trim());
+
+                      fetch('{{ route('public.forum.comment', $post->id) }}', {
+                        method: 'POST',
+                        headers: {
+                          'Accept': 'application/json',
+                          'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        body: formData
+                      })
+                      .then(async response => {
+                        const data = await response.json().catch(() => ({}));
+                        if (!response.ok) {
+                          throw new Error(data.message || (data.errors ? Object.values(data.errors)[0][0] : 'Gagal mengirim komentar.'));
+                        }
+                        return data;
+                      })
+                      .then(data => {
+                        this.comment = '';
+                        this.touched = false;
+                        this.error = '';
+                        if (this.$refs.commentInput) {
+                          this.$refs.commentInput.style.height = 'auto';
+                        }
+                        
+                        const placeholder = document.getElementById('emptyCommentsPlaceholder');
+                        if (placeholder) {
+                          placeholder.remove();
+                        }
+
+                        if (data.comment_html && this.$refs.commentsList) {
+                          const temp = document.createElement('div');
+                          temp.innerHTML = data.comment_html.trim();
+                          const newCommentEl = temp.firstElementChild;
+                          if (newCommentEl) {
+                            this.$refs.commentsList.prepend(newCommentEl);
+                            if (window.Alpine) {
+                              window.Alpine.initTree(newCommentEl);
+                            }
+                          }
+                        }
+
+                        if (data.comments_count !== undefined) {
+                          this.totalCommentsCount = data.comments_count;
+                        } else {
+                          this.totalCommentsCount++;
+                        }
+
+                        window.dispatchEvent(new CustomEvent('show-toast', {
+                          detail: { type: 'success', message: data.message || 'Komentar berhasil dikirimkan.' }
+                        }));
+                      })
+                      .catch(err => {
+                        this.error = err.message || 'Terjadi kesalahan saat mengirim komentar.';
+                        window.dispatchEvent(new CustomEvent('show-toast', {
+                          detail: { type: 'error', message: this.error }
+                        }));
+                      })
+                      .finally(() => {
+                        this.submitting = false;
+                      });
                     }
                   }"
                   @submit="submitComment($event)"
@@ -753,35 +885,44 @@
               <!-- Spacious Input Textarea Container Box -->
 
               <div class="flex-1 space-y-1">
-                <div class="relative bg-gray-50/80 dark:bg-gray-900/60 border rounded-3xl p-4 sm:p-5 transition focus-within:ring-2 focus-within:bg-white dark:focus-within:bg-gray-900 min-h-[105px]"
-                     :class="touched && error ? 'border-red-400 focus-within:ring-red-400 focus-within:border-red-400' : 'border-gray-200 dark:border-gray-700/80 focus-within:ring-amber-500'">
+                <div class="flex flex-col bg-gray-50/80 dark:bg-gray-900/60 border rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 transition focus-within:ring-2 focus-within:bg-white dark:focus-within:bg-gray-900 focus-within:border-transparent min-h-[95px]"
+                     :class="touched && error ? 'border-red-400 focus-within:ring-red-400' : 'border-gray-200 dark:border-gray-700/80 focus-within:ring-amber-500'">
 
                   <textarea name="comment" 
                             x-ref="commentInput"
                             x-model="comment"
-                            @input="touched = true; validateComment()"
-                            @blur="touched = true; validateComment()"
-                            rows="2" 
+                            @input="validateIfNotEmpty(); $el.style.height = 'auto'; $el.style.height = Math.max(48, $el.scrollHeight) + 'px';"
+                            @blur="validateIfNotEmpty()"
+                            rows="1" 
                             placeholder="Tulis komentar atau tanggapan Anda di sini..." 
-                            class="w-full bg-transparent border-0 outline-none resize-none text-xs sm:text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:ring-0 pr-12 leading-relaxed"></textarea>
+                            class="w-full bg-transparent border-0 outline-none resize-none text-xs sm:text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:ring-0 p-0 leading-relaxed overflow-hidden transition-all duration-100"></textarea>
 
-                  
+                  <!-- Dedicated Bottom Action Row: YouTube Style Natural Flow -->
+                  <div class="flex items-center justify-between pt-2.5 mt-2 border-t border-gray-100 dark:border-gray-800/80">
+                    <div class="text-[11px] text-gray-400 dark:text-gray-500 font-medium">
+                      <span x-text="comment.length"></span>/1000
+                    </div>
 
-                  <!-- Proportional Yellow Send Circle Button -->
+                    <div class="flex items-center gap-2">
+                      <button type="button" 
+                              x-show="comment.trim().length > 0" 
+                              @click="comment = ''; touched = false; error = ''; if ($refs.commentInput) { $refs.commentInput.style.height = 'auto'; }"
+                              class="px-3 py-1.5 text-xs font-bold text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 transition cursor-pointer">
+                        Batal
+                      </button>
 
-                  <button type="submit" 
-
-                          class="absolute right-3.5 bottom-3.5 w-8.5 h-8.5 rounded-full bg-amber-400 hover:bg-amber-500 text-gray-900 flex items-center justify-center shadow-xs hover:scale-105 transition shrink-0 cursor-pointer" 
-
-                          title="Kirim Balasan">
-
-                    <svg class="w-4 h-4 flex items-center justify-center" fill="currentColor" viewBox="0 0 24 24">
-
-                      <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
-
-                    </svg>
-
-                  </button>
+                      <button type="submit" 
+                              :disabled="submitting || !comment.trim()"
+                              :class="!comment.trim() || submitting ? 'opacity-40 cursor-not-allowed bg-amber-300 text-gray-700' : 'bg-amber-400 hover:bg-amber-500 text-gray-900 cursor-pointer shadow-xs hover:scale-[1.02]'"
+                              class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl font-bold text-xs transition shrink-0" 
+                              title="Kirim Komentar">
+                        <span x-text="submitting ? 'Mengirim...' : 'Kirim'">Kirim</span>
+                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+                          <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
 
                 </div>
                 <p x-show="touched && error" x-text="error" x-cloak class="text-[11px] font-bold text-red-500 pl-3"></p>
@@ -833,536 +974,11 @@
           <div x-ref="commentsList" class="divide-y divide-gray-100 dark:divide-gray-700/60 pt-2">
 
             @forelse($post->comments as $index => $comment)
-
-              <div class="py-4 first:pt-0 last:pb-0" 
-
-                   data-likes="{{ $comment->likes ?? 0 }}"
-
-                   data-time="{{ $comment->created_at->timestamp }}"
-
-                   x-data="{ likesCount: {{ $comment->likes ?? 0 }}, dislikesCount: {{ $comment->dislikes ?? 0 }}, liked: false, disliked: false, menuOpen: false, replyOpen: false, showReplies: false }">
-
-                
-
-                <div class="flex items-start gap-3">
-
-                  <!-- Avatar Circle (x-user-avatar: foto or initials) -->
-
-                  <x-user-avatar :user="$comment->user" size="w-9 h-9 sm:w-10 sm:h-10" class="mt-0.5" />
-
-
-
-                  <!-- Comment Main Content Block -->
-
-                  <div class="flex-1 min-w-0">
-
-                    <!-- Author Name, Date & Three-Dots Menu -->
-
-                    <div class="flex items-center justify-between">
-
-                      <div class="flex items-center gap-2 flex-wrap">
-
-                        <h4 class="font-extrabold text-xs sm:text-sm text-gray-900 dark:text-white line-clamp-1">{{ $comment->user->nama ?? 'Anggota Komunitas' }}</h4>
-
-                        <span class="text-[11px] font-bold text-gray-400 dark:text-gray-500">{{ $comment->created_at->format('M d, Y') }}</span>
-
-                      </div>
-
-                      <!-- Three-Dots Kebab Action Menu -->
-
-                      <div class="relative" @click.away="menuOpen = false">
-
-                        <button type="button" 
-
-                                @click="menuOpen = !menuOpen" 
-
-                                class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700/50 transition cursor-pointer"
-
-                                title="Opsi Komentar">
-
-                          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
-
-                        </button>
-
-
-
-                        <div x-show="menuOpen" 
-
-                             x-cloak 
-
-                             x-transition:enter="transition ease-out duration-100"
-
-                             x-transition:enter-start="opacity-0 scale-95"
-
-                             x-transition:enter-end="opacity-100 scale-100"
-
-                             x-transition:leave="transition ease-in duration-75"
-
-                             x-transition:leave-start="opacity-100 scale-100"
-
-                             x-transition:leave-end="opacity-0 scale-95"
-
-                             class="absolute right-0 mt-1 w-44 bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-100 dark:border-gray-700/80 py-1 z-30 divide-y divide-gray-100 dark:divide-gray-700/50">
-
-                          
-
-                          <!-- Option 1: Salin Teks -->
-
-                          <div class="py-0.5">
-
-                            <button type="button" 
-
-                                    @click="copyComment({{ json_encode($comment->comment) }}); menuOpen = false;"
-
-                                    class="w-full text-left px-3.5 py-2 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition cursor-pointer">
-
-                              Salin Teks Komentar
-
-                            </button>
-
-                          </div>
-
-
-
-                          <!-- Option 2: Laporkan Komentar -->
-
-                          @auth
-
-                            @if(auth()->id() !== $comment->id_user)
-
-                              <div class="py-0.5">
-
-                                @if($isHoldPhotographer)
-                                  <button type="button"
-                                          @click="menuOpen = false; openPhotographerHoldModal('melaporkan komentar forum');"
-                                          class="w-full text-left px-3.5 py-2 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition cursor-pointer">
-
-                                    Laporkan Komentar
-
-                                  </button>
-                                @else
-                                  <button type="button" 
-
-                                          @click="openReportModal({{ $comment->id }}, {{ json_encode($comment->user->nama ?? 'Anggota Komunitas') }}, {{ json_encode(Str::limit($comment->comment, 80)) }}); menuOpen = false;"
-
-                                          class="w-full text-left px-3.5 py-2 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition cursor-pointer">
-
-                                    Laporkan Komentar
-
-                                  </button>
-                                @endif
-
-                              </div>
-
-                            @endif
-
-                          @else
-
-                            <div class="py-0.5">
-
-                              <button type="button" 
-
-                                      @click="menuOpen = false; handleGuestClick();"
-
-                                      class="w-full text-left px-3.5 py-2 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition cursor-pointer">
-
-                                Laporkan Komentar
-
-                              </button>
-
-                            </div>
-
-                          @endauth
-
-
-
-                          <!-- Option 3: Hapus Komentar (Author or Admin) -->
-
-                          @auth
-
-                            @if(auth()->id() === $comment->id_user || auth()->user()->isAdmin())
-
-                              <div class="py-0.5">
-
-                                <button type="button" 
-                                        @click="$dispatch('open-confirm-modal', {
-                                            title: 'Hapus Komentar Forum?',
-                                            message: 'Apakah Anda yakin ingin menghapus komentar ini dari topik diskusi?',
-                                            confirmText: 'Ya, Hapus Komentar',
-                                            type: 'danger',
-                                            actionUrl: '{{ route('public.forum.comment.delete', $comment->id) }}',
-                                            method: 'POST'
-                                        })"
-                                        class="w-full text-left px-3.5 py-2 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition cursor-pointer">Hapus</button>
-
-                              </div>
-
-                            @endif
-
-                          @endauth
-
-
-
-                        </div>
-
-                      </div>
-
-                    </div>
-
-
-
-                    <!-- Comment Body Paragraph (Crisp YouTube Layout, No Artificial Blank Space) -->
-
-                    @if($comment->is_hidden)
-
-                      <div class="mt-1 p-3 rounded-xl bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400 italic leading-relaxed">
-
-                        Komentar ini disembunyikan sementara karena menerima banyak laporan dari komunitas dan sedang ditinjau oleh admin.
-
-                      </div>
-
-                    @else
-
-                      <p class="mt-0.5 text-xs sm:text-sm text-gray-800 dark:text-gray-200 leading-relaxed whitespace-pre-line">{{ trim($comment->comment) }}</p>
-
-                    @endif
-
-
-
-                    <!-- Bottom Action Row: Dynamic Likes, Dislikes, Reply (Crisp YouTube Spacing) -->
-
-                    <div class="mt-1.5 flex items-center gap-4 text-xs font-semibold text-gray-500 dark:text-gray-400">
-
-                      <!-- Real Dynamic Like Button -->
-
-                      @auth
-
-                        @if($isHoldPhotographer)
-
-                          <button type="button"
-                                  @click="openPhotographerHoldModal('menyukai komentar forum')"
-                                  class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300 hover:text-amber-500 transition cursor-pointer">
-
-                            <svg class="w-4 h-4 text-gray-400 hover:text-amber-500" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.58 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
-
-                            <span x-text="likesCount"></span>
-
-                          </button>
-
-                          <button type="button"
-                                  @click="openPhotographerHoldModal('memberi tanda tidak suka pada komentar forum')"
-                                  class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300 hover:text-red-500 transition cursor-pointer">
-
-                            <svg class="w-4 h-4 transform rotate-180 text-gray-400 hover:text-red-500" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.58 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
-
-                            <span x-text="dislikesCount"></span>
-
-                          </button>
-
-                          <button type="button"
-                                  @click="openPhotographerHoldModal('membalas komentar forum')"
-                                  class="flex items-center gap-1.5 hover:text-amber-500 transition cursor-pointer">
-
-                            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
-
-                            <span>Reply</span>
-
-                          </button>
-
-                        @else
-
-                          <button type="button" 
-
-                                  @click="if(!liked) { 
-
-                                    likesCount++; 
-
-                                    liked = true; 
-
-                                    fetch('/forum/comment/{{ $comment->id }}/like', { method: 'POST', headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' } }); 
-
-                                  }" 
-
-                                  :class="liked ? 'text-amber-500 font-black' : 'text-gray-600 dark:text-gray-300 hover:text-amber-500'" 
-
-                                  class="flex items-center gap-1.5 transition">
-
-                            <svg class="w-4 h-4" :class="liked ? 'text-amber-500' : 'text-gray-400 hover:text-amber-500'" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.58 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
-
-                            <span x-text="likesCount"></span>
-
-                          </button>
-
-
-
-                          <button type="button" 
-
-                                  @click="if(!disliked) { 
-
-                                    dislikesCount++; 
-
-                                    disliked = true; 
-
-                                    fetch('/forum/comment/{{ $comment->id }}/dislike', { method: 'POST', headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' } }); 
-
-                                  }" 
-
-                                  :class="disliked ? 'text-red-500 font-black' : 'text-gray-600 dark:text-gray-300 hover:text-red-500'" 
-
-                                  class="flex items-center gap-1.5 transition">
-
-                            <svg class="w-4 h-4 transform rotate-180" :class="disliked ? 'text-red-500' : 'text-gray-400 hover:text-red-500'" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.58 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
-
-                            <span x-text="dislikesCount"></span>
-
-                          </button>
-
-
-
-                          <button type="button" @click="replyOpen = !replyOpen" class="flex items-center gap-1.5 hover:text-amber-500 transition cursor-pointer">
-
-                            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
-
-                            <span>Reply</span>
-
-                          </button>
-
-                        @endif
-
-                      @else
-
-                        <button type="button" @click="handleGuestClick()" class="flex items-center gap-1.5 hover:text-amber-500 transition cursor-pointer">
-
-                          <svg class="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.58 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
-
-                          <span x-text="likesCount"></span>
-
-                        </button>
-
-
-
-                        <button type="button" @click="handleGuestClick()" class="flex items-center gap-1.5 hover:text-red-500 transition cursor-pointer">
-
-                          <svg class="w-4 h-4 text-gray-400 transform rotate-180" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.58 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
-
-                          <span x-text="dislikesCount"></span>
-
-                        </button>
-
-
-
-                        <button type="button" @click="handleGuestClick()" class="flex items-center gap-1.5 hover:text-amber-500 transition cursor-pointer">
-
-                          <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
-
-                          <span>Reply</span>
-
-                        </button>
-
-                      @endauth
-
-                    </div>
-
-
-
-                    <!-- Inline Reply Form (Shown when user clicks Reply) -->
-                    @if(auth()->check() && !$isHoldPhotographer)
-                      <div x-show="replyOpen" x-cloak class="mt-2.5">
-                        <form action="{{ route('public.forum.comment', $post->id) }}" method="POST"
-                              x-data="{
-                                replyComment: '',
-                                touched: false,
-                                error: '',
-                                validateReply() {
-                                  if (!this.replyComment || !this.replyComment.trim()) {
-                                    this.error = 'Balasan komentar tidak boleh kosong.';
-                                    return false;
-                                  }
-                                  if (this.replyComment.trim().length < 2) {
-                                    this.error = 'Balasan minimal 2 karakter.';
-                                    return false;
-                                  }
-                                  this.error = '';
-                                  return true;
-                                },
-                                submitReply(e) {
-                                  this.touched = true;
-                                  if (!this.validateReply()) {
-                                    e.preventDefault();
-                                    this.$refs.replyInput?.focus();
-                                    return false;
-                                  }
-                                  return true;
-                                }
-                              }"
-                              @submit="submitReply($event)"
-                              novalidate
-                              class="flex items-start gap-2.5">
-                          @csrf
-                          <input type="hidden" name="parent_id" value="{{ $comment->id }}">
-                          <x-user-avatar :user="auth()->user()" size="w-7 h-7 sm:w-8 sm:h-8" bg="bg-amber-400" textColor="text-gray-900" class="mt-0.5" />
-                          <div class="flex-1 min-w-0">
-                            <textarea name="comment" 
-                                      x-ref="replyInput"
-                                      x-model="replyComment"
-                                      @input="touched = true; validateReply()"
-                                      @blur="touched = true; validateReply()"
-                                      rows="2" 
-                                      placeholder="Balas komentar {{ $comment->user->nama ?? 'pengguna' }}..." 
-                                      :class="touched && error ? 'border-red-400 focus:ring-red-400 focus:border-red-400' : 'border-gray-200 dark:border-gray-700 focus:ring-amber-400 focus:border-amber-400'"
-                                      class="w-full text-xs sm:text-sm p-2.5 rounded-xl border bg-gray-50 dark:bg-gray-900/50 text-gray-900 dark:text-white focus:outline-none resize-none"></textarea>
-                            <p x-show="touched && error" x-text="error" x-cloak class="text-[11px] font-bold text-red-500 mt-1"></p>
-                            <div class="mt-1 flex items-center justify-end gap-2">
-                              <button type="button" @click="replyOpen = false" class="px-2.5 py-1 text-xs font-bold text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 transition cursor-pointer">Batal</button>
-                              <button type="submit" class="px-3 py-1 text-xs font-bold bg-amber-400 hover:bg-amber-500 text-gray-900 rounded-lg shadow-xs transition cursor-pointer">Balas</button>
-                            </div>
-                          </div>
-                        </form>
-                      </div>
-                    @endif
-
-                    @if($comment->replies && $comment->replies->count() > 0)
-                      {{-- Toggle Balasan --}}
-                      <div class="mt-1.5">
-                        <button type="button" 
-                                @click="showReplies = !showReplies" 
-                                class="text-xs font-bold text-gray-500 hover:text-gray-900 dark:hover:text-white flex items-center gap-1 focus:outline-none border-0 outline-none cursor-pointer transition">
-                          <span x-text="showReplies ? '▴ Sembunyikan Balasan' : '▾ Lihat Balasan (' + {{ $comment->replies->count() }} + ')'">▾ Lihat Balasan ({{ $comment->replies->count() }})</span>
-                        </button>
-                      </div>
-
-                      <!-- Nested Child Replies List -->
-                      <div x-show="showReplies" x-cloak class="mt-2.5 ml-2 sm:ml-4 pl-3.5 border-l-2 border-gray-100 dark:border-gray-700 space-y-3">
-                        @foreach($comment->replies as $reply)
-                          <div class="pt-2 first:pt-0" 
-                               x-data="{ replyLikes: {{ $reply->likes ?? 0 }}, replyDislikes: {{ $reply->dislikes ?? 0 }}, rLiked: false, rDisliked: false, rMenuOpen: false }">
-                            <div class="flex items-start gap-2.5">
-                              <x-user-avatar :user="$reply->user" size="w-7 h-7 sm:w-8 sm:h-8" class="mt-0.5" />
-                              <div class="flex-1 min-w-0">
-                                <div class="flex items-center justify-between">
-                                  <div class="flex items-center gap-2 flex-wrap">
-                                    <h5 class="font-extrabold text-xs text-gray-900 dark:text-white line-clamp-1">{{ $reply->user->nama ?? 'Anggota Komunitas' }}</h5>
-                                    <span class="text-[10px] font-bold text-gray-400 dark:text-gray-500">{{ $reply->created_at->format('M d, Y') }}</span>
-                                  </div>
-                                  
-                                  <!-- Three-dots kebab menu for reply -->
-                                  <div class="relative" @click.away="rMenuOpen = false">
-                                    <button type="button" @click="rMenuOpen = !rMenuOpen" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700/50 transition cursor-pointer">
-                                      <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
-                                    </button>
-                                    <div x-show="rMenuOpen" x-cloak class="absolute right-0 mt-1 w-40 bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-100 dark:border-gray-700/80 py-1 z-30 divide-y divide-gray-100 dark:divide-gray-700/50">
-                                      <div class="py-0.5">
-                                        <button type="button" @click="copyComment({{ json_encode($reply->comment) }}); rMenuOpen = false;" class="w-full text-left px-3 py-1.5 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition cursor-pointer">Salin Teks</button>
-                                      </div>
-                                      @auth
-                                        @if(auth()->id() !== $reply->id_user)
-                                          <div class="py-0.5">
-                                            @if($isHoldPhotographer)
-                                              <button type="button" @click="rMenuOpen = false; openPhotographerHoldModal('melaporkan komentar forum');" class="w-full text-left px-3 py-1.5 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition cursor-pointer">Laporkan</button>
-                                            @else
-                                              <button type="button" @click="openReportModal({{ $reply->id }}, {{ json_encode($reply->user->nama ?? 'Anggota Komunitas') }}, {{ json_encode(Str::limit($reply->comment, 80)) }}); rMenuOpen = false;" class="w-full text-left px-3 py-1.5 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition cursor-pointer">Laporkan</button>
-                                            @endif
-                                          </div>
-                                        @else
-                                          <div class="py-0.5">
-                                            <button type="button" @click="$dispatch('open-confirm-modal', { title: 'Hapus Balasan?', message: 'Apakah Anda yakin ingin menghapus balasan komentar ini?', confirmText: 'Ya, Hapus Balasan', type: 'danger', actionUrl: '{{ route('public.forum.comment.delete', $reply->id) }}', method: 'POST' })" class="w-full text-left px-3 py-1.5 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition cursor-pointer">Hapus</button>
-                                          </div>
-                                        @endif
-                                      @else
-                                        <div class="py-0.5">
-                                          <button type="button" @click="rMenuOpen = false; handleGuestClick();" class="w-full text-left px-3 py-1.5 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition cursor-pointer">Laporkan</button>
-                                        </div>
-                                      @endauth
-                                    </div>
-                                  </div>
-                                </div>
-
-                                <!-- Reply Comment Text -->
-                                @if($reply->is_hidden)
-                                  <div class="mt-0.5 p-2 rounded-lg bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 text-[11px] text-gray-500 italic">
-                                    Komentar ini disembunyikan sementara.
-                                  </div>
-                                @else
-                                  <p class="mt-0.5 text-xs text-gray-800 dark:text-gray-200 leading-relaxed whitespace-pre-line">{{ trim($reply->comment) }}</p>
-                                @endif
-
-                                <!-- Reply Action Row (Likes, Dislikes, Reply back) -->
-                                <div class="mt-1 flex items-center gap-3.5 text-[11px] font-semibold text-gray-500 dark:text-gray-400">
-                                  @auth
-                                    @if($isHoldPhotographer)
-                                      <button type="button"
-                                              @click="openPhotographerHoldModal('menyukai komentar forum')"
-                                              class="flex items-center gap-1 text-gray-600 dark:text-gray-300 hover:text-amber-500 transition cursor-pointer">
-                                        <svg class="w-3.5 h-3.5 text-gray-400 hover:text-amber-500" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.58 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
-                                        <span x-text="replyLikes"></span>
-                                      </button>
-                                      <button type="button"
-                                              @click="openPhotographerHoldModal('memberi tanda tidak suka pada komentar forum')"
-                                              class="flex items-center gap-1 text-gray-600 dark:text-gray-300 hover:text-red-500 transition cursor-pointer">
-                                        <svg class="w-3.5 h-3.5 transform rotate-180 text-gray-400 hover:text-red-500" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.58 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
-                                        <span x-text="replyDislikes"></span>
-                                      </button>
-                                      <button type="button" @click="openPhotographerHoldModal('membalas komentar forum')" class="flex items-center gap-1 hover:text-amber-500 transition cursor-pointer">
-                                        <span>Reply</span>
-                                      </button>
-                                    @else
-                                      <button type="button" 
-                                              @click="if(!rLiked) { replyLikes++; rLiked = true; fetch('/forum/comment/{{ $reply->id }}/like', { method: 'POST', headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' } }); }" 
-                                              :class="rLiked ? 'text-amber-500 font-black' : 'text-gray-600 dark:text-gray-300 hover:text-amber-500'" 
-                                              class="flex items-center gap-1 transition cursor-pointer">
-                                        <svg class="w-3.5 h-3.5" :class="rLiked ? 'text-amber-500' : 'text-gray-400 hover:text-amber-500'" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.58 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
-                                        <span x-text="replyLikes"></span>
-                                      </button>
-                                      <button type="button" 
-                                              @click="if(!rDisliked) { replyDislikes++; rDisliked = true; fetch('/forum/comment/{{ $reply->id }}/dislike', { method: 'POST', headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' } }); }" 
-                                              :class="rDisliked ? 'text-red-500 font-black' : 'text-gray-600 dark:text-gray-300 hover:text-red-500'" 
-                                              class="flex items-center gap-1 transition cursor-pointer">
-                                        <svg class="w-3.5 h-3.5 transform rotate-180" :class="rDisliked ? 'text-red-500' : 'text-gray-400 hover:text-red-500'" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.58 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
-                                        <span x-text="replyDislikes"></span>
-                                      </button>
-                                      <button type="button" @click="replyOpen = true" class="flex items-center gap-1 hover:text-amber-500 transition cursor-pointer">
-                                        <span>Reply</span>
-                                      </button>
-                                    @endif
-                                  @else
-                                    <button type="button" @click="handleGuestClick()" class="flex items-center gap-1 hover:text-amber-500 transition cursor-pointer">
-                                      <svg class="w-3.5 h-3.5 text-gray-400" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.58 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
-                                      <span x-text="replyLikes"></span>
-                                    </button>
-                                    <button type="button" @click="handleGuestClick()" class="flex items-center gap-1 hover:text-red-500 transition cursor-pointer">
-                                      <svg class="w-3.5 h-3.5 text-gray-400 transform rotate-180" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.58 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
-                                      <span x-text="replyDislikes"></span>
-                                    </button>
-                                    <button type="button" @click="handleGuestClick()" class="flex items-center gap-1 hover:text-amber-500 transition cursor-pointer">
-                                      <span>Reply</span>
-                                    </button>
-                                  @endauth
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        @endforeach
-                      </div>
-                    @endif
-
-
-
-                  </div>
-
-                </div>
-
-
-
-              </div>
-
+              @include('public.forum._comment_item', ['comment' => $comment, 'post' => $post, 'isHoldPhotographer' => $isHoldPhotographer])
             @empty
-
-              <div class="py-12 text-center text-xs text-gray-400 font-bold">
-
+              <div id="emptyCommentsPlaceholder" class="py-12 text-center text-xs text-gray-400 font-bold">
                 Belum ada balasan komentar pada topik ini. Jadilah yang pertama memberikan tanggapan!
-
               </div>
-
             @endforelse
 
           </div>
@@ -1397,7 +1013,9 @@
 
             <div class="flex min-h-full items-center justify-center p-4">
 
-              <div class="relative transform overflow-hidden rounded-2xl bg-white dark:bg-gray-800 text-center shadow-xl transition-all sm:my-8 w-full max-w-[460px] border border-gray-200 dark:border-gray-700 p-6 sm:p-8 flex flex-col gap-5">
+              <div class="relative transform overflow-y-auto max-h-[85vh] rounded-2xl bg-white dark:bg-gray-800 text-center shadow-xl transition-all sm:my-8 w-full max-w-[460px] border border-gray-200 dark:border-gray-700 p-6 sm:p-8 flex flex-col gap-5">
+
+
 
                 
 
@@ -1566,7 +1184,7 @@
 
             <div class="flex min-h-full items-center justify-center p-4">
 
-              <div class="relative transform overflow-hidden rounded-2xl bg-white dark:bg-gray-800 text-center shadow-xl transition-all sm:my-8 w-full max-w-[420px] border border-gray-200 dark:border-gray-700 p-7 sm:p-8 flex flex-col gap-4">
+              <div class="relative transform max-h-[85vh] overflow-y-auto rounded-2xl bg-white dark:bg-gray-800 text-center shadow-xl transition-all sm:my-8 w-full max-w-[420px] border border-gray-200 dark:border-gray-700 p-7 sm:p-8 flex flex-col gap-4">
 
                 
 
@@ -1672,9 +1290,9 @@
 
 
 
-        <!-- Sidebar Widget 2: Forum Lainnya -->
-
-        <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl border border-gray-200 dark:border-gray-700/80 shadow-sm space-y-4">
+        <!-- Sidebar Widget 2: Forum Lainnya (Hanya Muncul Jika Terdapat Minimal 1 Topik Lain) -->
+        @if($relatedPosts->isNotEmpty())
+        <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl border border-gray-200 dark:border-gray-700/80 shadow-xs space-y-4">
 
           <h3 class="text-xs font-black uppercase tracking-wider text-gray-900 dark:text-white border-l-4 border-amber-500 pl-2">
 
@@ -1688,7 +1306,7 @@
 
             @foreach($relatedPosts as $relPost)
 
-              <a href="{{ route('public.forum.show', $relPost->id) }}" class="py-3 block space-y-1 group">
+              <a href="{{ route('public.forum.show', $relPost->id) }}" class="py-3 first:pt-1 last:pb-1 block space-y-1 group">
 
                 <h4 class="font-extrabold text-xs text-gray-900 dark:text-white group-hover:text-amber-500 transition line-clamp-2 leading-snug">
 
@@ -1700,7 +1318,7 @@
 
                   <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
 
-                  <span>{{ $relPost->created_at->format('d F Y H:i') }}</span>
+                  <span>{{ $relPost->created_at->format('d M Y') }}</span>
 
                 </p>
 
@@ -1711,6 +1329,7 @@
           </div>
 
         </div>
+        @endif
 
 
 

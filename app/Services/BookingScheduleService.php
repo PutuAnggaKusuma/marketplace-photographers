@@ -56,6 +56,23 @@ class BookingScheduleService
         return sprintf('%02d:%02d:00', $h, $m);
     }
 
+    public static function getTimezone(): string
+    {
+        return (string) config('app.timezone', 'Asia/Makassar');
+    }
+
+    public static function getTimezoneLabel(): string
+    {
+        $tz = self::getTimezone();
+        if (str_contains($tz, 'Makassar')) {
+            return 'WITA';
+        }
+        if (str_contains($tz, 'Jayapura')) {
+            return 'WIT';
+        }
+        return 'WIB';
+    }
+
     public static function distanceInMeters(?float $lat1, ?float $lng1, ?float $lat2, ?float $lng2): ?float
     {
         if ($lat1 === null || $lng1 === null || $lat2 === null || $lng2 === null) {
@@ -174,7 +191,8 @@ class BookingScheduleService
         }
 
         // Cek jika hari ini sisa jam operasionalnya sudah tidak mencukupi jeda persiapan + durasi minimal
-        $tz = config('app.timezone', 'Asia/Jakarta');
+        $tz = self::getTimezone();
+        $tzLabel = self::getTimezoneLabel();
         $now = Carbon::now($tz);
         $todayStr = $now->toDateString();
         if ($todayStr >= $fromDate) {
@@ -214,7 +232,8 @@ class BookingScheduleService
             return 'Pilihan jam sesi reguler harus dalam kelipatan 1 jam penuh.';
         }
 
-        $tz = config('app.timezone', 'Asia/Jakarta');
+        $tz = self::getTimezone();
+        $tzLabel = self::getTimezoneLabel();
         $now = Carbon::now($tz);
         $todayStr = $now->toDateString();
 
@@ -226,7 +245,7 @@ class BookingScheduleService
             $minAllowedMinutes = $currentMinutes + 60; // Jeda persiapan minimal 1 jam untuk pemesanan hari ini
             if ($startMin < $minAllowedMinutes) {
                 $earliestSlot = self::formatMinutesToTime((int) ceil($minAllowedMinutes / 60) * 60);
-                return "Pemesanan untuk hari ini memerlukan jeda persiapan minimal 1 jam dari waktu saat ini (slot tercepat tersedia mulai pukul {$earliestSlot} WIB).";
+                return "Pemesanan untuk hari ini memerlukan jeda persiapan minimal 1 jam dari waktu saat ini (slot tercepat tersedia mulai pukul {$earliestSlot} {$tzLabel}).";
             }
         }
 
@@ -249,7 +268,7 @@ class BookingScheduleService
                     if ($startMin < $openMin || $endMin > $closeMin) {
                         $bukaStr = self::formatMinutesToTime($openMin);
                         $tutupStr = self::formatMinutesToTime($closeMin);
-                        return "Jam sesi harus berada dalam jam operasional {$workingHour->day_name} ({$bukaStr} s/d {$tutupStr} WIB).";
+                        return "Jam sesi harus berada dalam jam operasional {$workingHour->day_name} ({$bukaStr} s/d {$tutupStr} {$tzLabel}).";
                     }
                 }
             }
@@ -270,7 +289,7 @@ class BookingScheduleService
             $blkStart = self::parseTimeToMinutes($blk->jam_mulai) ?? 0;
             $blkEnd = self::parseEndTimeToMinutes($blk->jam_selesai) ?? 1440;
             if ($startMin < $blkEnd && $endMin > $blkStart) {
-                return 'Rentang jam berbenturan dengan penutupan jadwal fotografer (' . self::formatMinutesToTime($blkStart) . ' - ' . self::formatMinutesToTime($blkEnd) . ' WIB).';
+                return 'Rentang jam berbenturan dengan penutupan jadwal fotografer (' . self::formatMinutesToTime($blkStart) . ' - ' . self::formatMinutesToTime($blkEnd) . " {$tzLabel}).";
             }
         }
 
@@ -296,7 +315,7 @@ class BookingScheduleService
             // 1. Bentrok langsung jam sesi utama
             if ($startMin < $ebEnd && $endMin > $ebStart) {
                 return 'Jadwal ' . self::formatMinutesToTime($startMin) . ' - ' . self::formatMinutesToTime($endMin)
-                    . ' WIB berbenturan dengan sesi aktif lain (' . self::formatMinutesToTime($ebStart) . ' - ' . self::formatMinutesToTime($ebEnd) . ' WIB).';
+                    . " {$tzLabel} berbenturan dengan sesi aktif lain (" . self::formatMinutesToTime($ebStart) . ' - ' . self::formatMinutesToTime($ebEnd) . " {$tzLabel}).";
             }
 
             // 2. Cek apakah kedua booking berhak bypass spare time karena 1 lokasi <= 500m
@@ -322,7 +341,7 @@ class BookingScheduleService
 
             if ($hitsExistingBuffer || $hitsTargetBuffer) {
                 return 'Jadwal ' . self::formatMinutesToTime($startMin) . ' - ' . self::formatMinutesToTime($endMin)
-                    . ' WIB terlalu mepet dan masuk ke waktu jeda persiapan sesi lain.';
+                    . " {$tzLabel} terlalu mepet dan masuk ke waktu jeda persiapan sesi lain.";
             }
         }
 
@@ -343,6 +362,22 @@ class BookingScheduleService
     ): ?string {
         if ($endDate < $startDate) {
             return 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.';
+        }
+
+        $tz = self::getTimezone();
+        $tzLabel = self::getTimezoneLabel();
+        $now = Carbon::now($tz);
+        $todayStr = $now->toDateString();
+
+        if ($startDate < $todayStr) {
+            return 'Tanggal pemesanan sudah terlewati dan tidak dapat disetujui lagi.';
+        }
+
+        if ($startDate === $todayStr && $startMin !== null) {
+            $currentMinutes = ($now->hour * 60) + $now->minute;
+            if ($startMin <= $currentMinutes) {
+                return 'Jam mulai sesi pemotretan pada hari ini sudah terlewati.';
+            }
         }
 
         $isSingleDay = ($startDate === $endDate);
@@ -371,7 +406,7 @@ class BookingScheduleService
                 $blkStart = self::parseTimeToMinutes($blk->jam_mulai) ?? 0;
                 $blkEnd = self::parseEndTimeToMinutes($blk->jam_selesai) ?? 1440;
                 if ($startMin < $blkEnd && $endMin > $blkStart) {
-                    return 'Jadwal pada ' . $dt->format('d M Y') . ' berbenturan dengan penutupan jam fotografer (' . self::formatMinutesToTime($blkStart) . ' - ' . self::formatMinutesToTime($blkEnd) . ' WIB).';
+                    return 'Jadwal pada ' . $dt->format('d M Y') . ' berbenturan dengan penutupan jam fotografer (' . self::formatMinutesToTime($blkStart) . ' - ' . self::formatMinutesToTime($blkEnd) . " {$tzLabel}).";
                 }
             }
 
@@ -391,7 +426,7 @@ class BookingScheduleService
 
                 if ($startMin < ($ebEnd + $ebAfter) && $endMin > ($ebStart - $ebBefore)) {
                     return 'Jam ' . self::formatMinutesToTime($startMin) . ' - ' . self::formatMinutesToTime($endMin)
-                        . ' WIB pada ' . $dt->format('d M Y') . ' berbenturan dengan jadwal atau jeda sesi klien lain.';
+                        . " {$tzLabel} pada " . $dt->format('d M Y') . ' berbenturan dengan jadwal atau jeda sesi klien lain.';
                 }
             }
         }
@@ -437,7 +472,8 @@ class BookingScheduleService
             }
         }
 
-        $tz = config('app.timezone', 'Asia/Jakarta');
+        $tz = self::getTimezone();
+        $tzLabel = self::getTimezoneLabel();
         $now = Carbon::now($tz);
         $isToday = ($date === $now->toDateString());
         $currentMinutes = ($now->hour * 60) + $now->minute;
@@ -462,7 +498,7 @@ class BookingScheduleService
                 if ($err === null) {
                     $validEnds[] = [
                         'value' => self::formatMinutesToTime($e),
-                        'label' => self::formatMinutesToTime($e) . ' WIB (' . (($e - $s) / 60) . ' Jam)',
+                        'label' => self::formatMinutesToTime($e) . " {$tzLabel} (" . (($e - $s) / 60) . ' Jam)',
                         'hours' => (int) (($e - $s) / 60),
                     ];
                 } else {
@@ -479,7 +515,7 @@ class BookingScheduleService
                 $hasAnySlot = true;
                 $startOptions[] = [
                     'value' => $timeVal,
-                    'label' => $timeVal . ' WIB',
+                    'label' => $timeVal . " {$tzLabel}",
                     'available' => true,
                 ];
                 $endOptionsByStart[$timeVal] = $validEnds;
@@ -668,8 +704,8 @@ class BookingScheduleService
         }
 
         $hariText = $urgentSession->is_today ? 'hari ini' : 'besok';
-        $jamText = substr($urgentSession->jam_mulai, 0, 5) . ' WIB';
-        $serviceName = $urgentSession->service->nama_layanan ?? 'Sesi Foto';
+        $jamText = substr($urgentSession->jam_mulai, 0, 5) . ' ' . self::getTimezoneLabel();
+        $serviceName = $urgentSession->service?->nama_layanan ?? 'Sesi Foto';
 
         if ($role === 'photographer') {
             $clientName = $urgentSession->contract->client->nama ?? ($urgentSession->contract->client->user->nama ?? 'Klien');

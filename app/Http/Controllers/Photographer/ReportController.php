@@ -64,14 +64,21 @@ class ReportController extends Controller
             (in_array($c->status_contract, ['active', 'completed']) && $c->status_payout !== null)
         );
 
-        $totalNetIncome = $allContracts->where('status_payout', 'paid')->sum('payout_amount');
+        $totalNetIncome = $allContracts->where('status_payout', 'paid')->sum(fn($c) => $c->net_payout_amount);
         $totalEscrowPending = $allContracts->whereIn('status_payout', ['holding', 'ready'])
             ->where('status_contract', '!=', 'cancelled')
             ->filter(fn($c) => $c->payments->where('payment_status', 'completed')->isNotEmpty())
-            ->sum('payout_amount');
+            ->sum(fn($c) => $c->actual_escrow_holding);
         $completedCount = $allContracts->where('status_contract', 'completed')->count();
-        $avgRevenuePerSession = $completedCount > 0 ? ($totalNetIncome / $completedCount) : 0;
-        $totalMarketplaceFee = $settledContracts->sum(fn($c) => (float) ($c->fee_marketplace > 0 ? $c->fee_marketplace : ($c->jumlah * 0.10)));
+        $paidCount = $allContracts->where('status_payout', 'paid')->count();
+        $avgRevenuePerSession = $paidCount > 0 ? ($totalNetIncome / $paidCount) : 0;
+        $totalMarketplaceFee = $settledContracts->sum(function ($c) {
+            $paid = $c->actual_paid_amount > 0 ? (float) $c->actual_paid_amount : (float) $c->jumlah;
+            if ($c->payment_type === 'dp' && $paid < (float) $c->jumlah) {
+                return $paid * 0.10;
+            }
+            return (float) ($c->fee_marketplace > 0 ? $c->fee_marketplace : ($paid * 0.10));
+        });
 
         // Monthly Revenue Calculation for Chart (Current Year)
         $months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -81,7 +88,7 @@ class ReportController extends Controller
         foreach ($settledContracts as $c) {
             if ($c->created_at && $c->created_at->format('Y') == $selectedYear) {
                 $m = (int) $c->created_at->format('n');
-                $monthlyRevenue[$m] += $c->payout_amount > 0 ? $c->payout_amount : ($c->jumlah * 0.9);
+                $monthlyRevenue[$m] += $c->actual_escrow_holding;
                 $monthlyBookings[$m] += 1;
             }
         }
@@ -115,10 +122,11 @@ class ReportController extends Controller
             ['nama' => $user->nama]
         );
 
-        $selectedYear = $request->query('year', date('Y'));
+        $selectedYear = (int) $request->query('year', date('Y'));
 
         $contracts = Contract::where('id_photographer', $photographer->id)
             ->whereNotIn('status_contract', ['cancelled'])
+            ->whereYear('created_at', $selectedYear)
             ->with(['client.user', 'bookingDetail.service', 'payments'])
             ->orderBy('created_at', 'desc')
             ->get();
@@ -128,12 +136,18 @@ class ReportController extends Controller
             (in_array($c->status_contract, ['active', 'completed']) && $c->status_payout !== null)
         );
 
-        $totalNetIncome = $contracts->where('status_payout', 'paid')->sum('payout_amount');
+        $totalNetIncome = $contracts->where('status_payout', 'paid')->sum(fn($c) => $c->net_payout_amount);
         $totalEscrowPending = $contracts->whereIn('status_payout', ['holding', 'ready'])
             ->filter(fn($c) => $c->payments->where('payment_status', 'completed')->isNotEmpty())
-            ->sum('payout_amount');
-        $totalMarketplaceFee = $settledContracts->sum(fn($c) => (float) ($c->fee_marketplace > 0 ? $c->fee_marketplace : ($c->jumlah * 0.10)));
-        $totalGrossVolume = $settledContracts->sum('jumlah');
+            ->sum(fn($c) => $c->actual_escrow_holding);
+        $totalMarketplaceFee = $settledContracts->sum(function ($c) {
+            $paid = $c->actual_paid_amount > 0 ? (float) $c->actual_paid_amount : (float) $c->jumlah;
+            if ($c->payment_type === 'dp' && $paid < (float) $c->jumlah) {
+                return $paid * 0.10;
+            }
+            return (float) ($c->fee_marketplace > 0 ? $c->fee_marketplace : ($paid * 0.10));
+        });
+        $totalGrossVolume = $settledContracts->sum(fn($c) => $c->actual_paid_amount > 0 ? $c->actual_paid_amount : $c->jumlah);
 
         return view('photographer.reports.export', compact(
             'photographer',
@@ -157,33 +171,50 @@ class ReportController extends Controller
             ['nama' => $user->nama]
         );
 
-        $contract = Contract::where('id_photographer', $photographer->id)->findOrFail($id);
-
-        if ($contract->status_payout !== 'ready') {
-            return redirect()->back()->with('error', 'Status pesanan belum siap dicairkan atau dana telah diproses sebelumnya.');
-        }
-
-        if ($contract->payout_requested_at !== null) {
-            return redirect()->back()->with('info', 'Pencairan dana untuk pesanan ini sudah diajukan dan sedang menunggu verifikasi Admin.');
-        }
-
-        if (empty($photographer->nama_bank) || empty($photographer->nomor_rekening)) {
+        if (empty($photographer->nama_bank) || empty($photographer->nomor_rekening) || empty($photographer->atas_nama_rekening)) {
             return redirect()->route('photographer.profile')
                 ->with('warning', 'Silakan lengkapi informasi Rekening Bank (Nama Bank, Nomor Rekening, Atas Nama) di profil Anda sebelum mengajukan pencairan payout.');
         }
 
-        $feeRate = 0.10;
-        $feeMarketplace = $contract->jumlah * $feeRate;
-        $netPayout = $contract->jumlah - $feeMarketplace;
+        $txResult = DB::transaction(function () use ($id, $photographer) {
+            $contract = Contract::where('id_photographer', $photographer->id)
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            if ($contract->status_payout !== 'ready') {
+                return ['type' => 'error', 'message' => 'Status pesanan belum siap dicairkan atau dana telah diproses sebelumnya.'];
+            }
+
+            if ($contract->payout_requested_at !== null) {
+                return ['type' => 'info', 'message' => 'Pencairan dana untuk pesanan ini sudah diajukan dan sedang menunggu verifikasi Admin.'];
+            }
+
+            $feeRate = 0.10;
+            $feeMarketplace = $contract->jumlah * $feeRate;
+            $netPayout = $contract->jumlah - $feeMarketplace;
+
+            $contract->update([
+                'payout_requested_at' => now(),
+                'fee_marketplace' => $feeMarketplace,
+                'payout_amount' => $netPayout,
+                'payout_notes' => "Diajukan oleh Fotografer pada " . now()->format('d M Y, H:i') . " " . \App\Services\BookingScheduleService::getTimezoneLabel() . " ke {$photographer->nama_bank} ({$photographer->nomor_rekening}) a.n {$photographer->atas_nama_rekening}.",
+            ]);
+
+            return [
+                'ok' => true,
+                'contract' => $contract,
+                'netPayout' => $netPayout,
+            ];
+        });
+
+        if (empty($txResult['ok'])) {
+            return redirect()->back()->with($txResult['type'], $txResult['message']);
+        }
+
+        $contract = $txResult['contract'];
+        $netPayout = $txResult['netPayout'];
         $formattedAmount = 'Rp ' . number_format($netPayout, 0, ',', '.');
         $contractCode = 'KTRK-' . str_pad($contract->id, 5, '0', STR_PAD_LEFT);
-
-        $contract->update([
-            'payout_requested_at' => now(),
-            'fee_marketplace' => $feeMarketplace,
-            'payout_amount' => $netPayout,
-            'payout_notes' => "Diajukan oleh Fotografer pada " . now()->format('d M Y, H:i') . " WIB ke {$photographer->nama_bank} ({$photographer->nomor_rekening}) a.n {$photographer->atas_nama_rekening}.",
-        ]);
 
         // Notifikasi ke seluruh Admin & Super Admin
         $admins = \App\Models\User::whereIn('role', ['super_admin', 'admin'])->get();

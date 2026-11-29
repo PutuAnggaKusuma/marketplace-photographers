@@ -291,7 +291,7 @@
                  x-transition:leave="ease-in duration-200"
                  x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
                  x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                 class="relative inline-block align-bottom bg-white dark:bg-gray-800 rounded-2xl p-6 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border border-gray-100 dark:border-gray-700">
+                 class="relative inline-block align-bottom bg-white dark:bg-gray-800 rounded-2xl p-6 text-left max-h-[85vh] overflow-y-auto shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border border-gray-100 dark:border-gray-700">
                 
                 <!-- Centered Title (NO ICON, Rule #59) -->
                 <h3 class="text-base sm:text-lg font-black text-gray-900 dark:text-white text-center" id="faq-modal-title" x-text="isEdit ? 'Edit Pertanyaan' : 'Tambah Pertanyaan'"></h3>

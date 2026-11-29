@@ -59,9 +59,22 @@ class OnboardingController extends Controller
 
         $photographer = RolePhotographer::where('id_user', Auth::id())->firstOrFail();
 
+        if ($photographer->is_onboarded && $photographer->services()->exists()) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Profil onboarding Anda sudah dikirim sebelumnya.',
+                    'redirect' => route('photographer.dashboard'),
+                ]);
+            }
+
+            return redirect()->route('photographer.dashboard')
+                ->with('info', 'Profil onboarding Anda sudah dikirim sebelumnya.');
+        }
+
         DB::transaction(function () use ($photographer, $request) {
             // 1. Update profil fotografer dengan data domisili, sosmed, rekening, dan tandai is_onboarded = true
-            $photographer->update([
+            $updateData = [
                 'province_code' => $request->province_code,
                 'city_code' => $request->city_code,
                 'alamat' => $request->alamat,
@@ -71,7 +84,14 @@ class OnboardingController extends Controller
                 'nomor_rekening' => $request->nomor_rekening,
                 'atas_nama_rekening' => $request->atas_nama_rekening,
                 'is_onboarded' => true,
-            ]);
+            ];
+
+            if ($photographer->status_verifikasi === 'ditolak') {
+                $updateData['status_verifikasi'] = 'menunggu';
+                $updateData['catatan_penolakan'] = null;
+            }
+
+            $photographer->update($updateData);
 
             // 2. Hubungkan kategori spesialisasi terpilih (pertahankan kategori yang sedang dipakai portofolio)
             $usedCategoryIds = array_keys($photographer->getUsedPortfolioCategoryCounts());

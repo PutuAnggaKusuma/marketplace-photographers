@@ -86,10 +86,22 @@ class ForumController extends Controller
         $post = ForumPost::with('medias')->findOrFail($id);
 
         foreach ($post->medias as $media) {
-            if ($media->foto && Storage::disk('public')->exists($media->foto)) {
-                Storage::disk('public')->delete($media->foto);
+            if ($media->foto) {
+                $storagePath = str_contains($media->foto, '/storage/')
+                    ? ltrim(str_replace(asset('storage/'), '', $media->foto), '/')
+                    : ltrim($media->foto, '/');
+
+                if ($storagePath && Storage::disk('public')->exists($storagePath)) {
+                    Storage::disk('public')->delete($storagePath);
+                }
             }
         }
+
+        $commentIds = $post->comments()->pluck('id');
+        if ($commentIds->isNotEmpty()) {
+            \App\Models\ForumCommentReport::whereIn('id_comment', $commentIds)->delete();
+        }
+        \App\Models\ForumPostLike::where('id_forum_post', $post->id)->delete();
 
         $post->medias()->delete();
         $post->comments()->delete();
@@ -104,8 +116,12 @@ class ForumController extends Controller
     public function destroyComment($id)
     {
         $comment = ForumComment::findOrFail($id);
+        $targetIds = $comment->replies()->pluck('id')->push($comment->id)->all();
+        \App\Models\ForumCommentReport::whereIn('id_comment', $targetIds)
+            ->where('status', 'pending')
+            ->update(['status' => 'reviewed']);
+
         $comment->replies()->delete();
-        \App\Models\ForumCommentReport::where('id_comment', $comment->id)->update(['status' => 'reviewed']);
         $comment->delete();
 
         return redirect()->back()->with('success', 'Komentar forum berhasil dihapus.');

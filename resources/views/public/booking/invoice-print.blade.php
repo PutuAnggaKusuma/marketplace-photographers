@@ -215,7 +215,7 @@
 
                         @if($contract->payout_at)
                             <div class="pt-1 text-[11px] text-gray-500">
-                                Ditransfer: {{ $contract->payout_at->format('d M Y, H:i') }} WIB
+                                Ditransfer: {{ $contract->payout_at->format('d M Y, H:i') }} {{ \App\Services\BookingScheduleService::getTimezoneLabel() }}
                             </div>
                         @endif
                     </div>
@@ -450,7 +450,7 @@
             <div class="text-left sm:text-right space-y-1">
                 <h1 class="text-2xl font-black text-gray-900 tracking-tight">Invoice</h1>
                 <p class="text-xs font-mono text-gray-500">{{ $activePayment->external_id ?? ('KTRK-' . str_pad($contract->id, 5, '0', STR_PAD_LEFT)) }}</p>
-                <p class="text-xs text-gray-500">Tanggal Terbit: {{ $contract->created_at->format('d F Y, H:i') }} WIB</p>
+                <p class="text-xs text-gray-500">Tanggal Terbit: {{ $contract->created_at->format('d F Y, H:i') }} {{ \App\Services\BookingScheduleService::getTimezoneLabel() }}</p>
             </div>
         </div>
 
@@ -458,7 +458,7 @@
             $isCancelled = $contract->status_contract === 'cancelled';
             $isDpPaid = isset($dpPayment) && $dpPayment && $dpPayment->payment_status === 'completed';
             $isPelunasanPaid = isset($fullPayment) && $fullPayment && $fullPayment->payment_status === 'completed';
-            $isAllPaid = !$isCancelled && (($contract->payment_type === 'dp') ? ($isDpPaid && $isPelunasanPaid) : ($activePayment->payment_status === 'completed'));
+            $isAllPaid = !$isCancelled && (($contract->payment_type === 'dp') ? ($isDpPaid && $isPelunasanPaid) : ($activePayment?->payment_status === 'completed'));
         @endphp
 
         <!-- Status Watermark Ribbon / Banner -->
@@ -509,7 +509,7 @@
             <div class="bg-gray-50/80 rounded-2xl p-4 border border-gray-100 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
                 <div>
                     <span class="text-gray-400 block text-xs">Paket Layanan:</span>
-                    <strong class="font-bold text-gray-900 text-xs">{{ $contract->bookingDetail->service->nama_layanan ?? 'Paket Fotografi' }}</strong>
+                    <strong class="font-bold text-gray-900 text-xs">{{ $contract->bookingDetail?->service?->nama_layanan ?? 'Paket Kustom' }}</strong>
                 </div>
                 <div>
                     <span class="text-gray-400 block text-xs">Tanggal Sesi:</span>
@@ -521,7 +521,7 @@
                         $prtStart = $contract->bookingDetail?->jam_mulai ? substr($contract->bookingDetail->jam_mulai, 0, 5) : null;
                         $prtEnd = $contract->bookingDetail?->jam_selesai ? substr($contract->bookingDetail->jam_selesai, 0, 5) : null;
                     @endphp
-                    <strong class="font-bold text-gray-900 text-xs">{{ $prtStart ? ($prtEnd ? "{$prtStart} - {$prtEnd} WIB" : "{$prtStart} WIB") . ' (' . ($contract->bookingDetail->effective_duration_hours ?? 1) . ' Jam)' : '-' }}</strong>
+                    <strong class="font-bold text-gray-900 text-xs">{{ $prtStart ? ($prtEnd ? "{$prtStart} - {$prtEnd} " . \App\Services\BookingScheduleService::getTimezoneLabel() : "{$prtStart} " . \App\Services\BookingScheduleService::getTimezoneLabel()) . ' (' . ($contract->bookingDetail->effective_duration_hours ?? 1) . ' Jam)' : '-' }}</strong>
                 </div>
                 <div>
                     <span class="text-gray-400 block text-xs">Lokasi Acara:</span>
@@ -545,7 +545,7 @@
                     <!-- Paket Utama -->
                     <tr>
                         <td class="py-3.5 pr-4">
-                            <span class="font-bold text-gray-900 block">{{ $contract->bookingDetail->service->nama_layanan ?? 'Paket Foto' }}</span>
+                            <span class="font-bold text-gray-900 block">{{ $contract->bookingDetail?->service?->nama_layanan ?? 'Paket Kustom' }}</span>
                         </td>
                         <td class="py-3.5 px-4 text-center text-gray-600">
                             {{ $contract->payment_type === 'dp' ? 'Uang Muka (DP 30%)' : 'Pembayaran Penuh' }}

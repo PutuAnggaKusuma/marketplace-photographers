@@ -210,7 +210,7 @@ class CategoryController extends Controller
             \Illuminate\Support\Facades\Storage::disk('public')->delete(ltrim($oldPath, '/'));
         }
 
-        $category->forceDelete();
+        $category->delete();
 
         return redirect()->back()->with('success', 'Master kategori berhasil dihapus.');
     }

@@ -650,9 +650,9 @@ class ContestController extends Controller
     {
         $contest = PhotoContest::findOrFail($id);
 
-        $hasPaidRegistrations = $contest->registrations()->where('status_pembayaran', 'lunas')->exists();
-        if ($hasPaidRegistrations && $contest->status === 'buka') {
-            return redirect()->back()->with('error', 'Lomba ini tidak dapat dihapus karena sedang berlangsung dan memiliki peserta yang telah membayar biaya pendaftaran.');
+        $hasPaidRegistrations = $contest->registrations()->whereIn('status_pembayaran', ['lunas', 'menunggu_konfirmasi'])->exists();
+        if ($hasPaidRegistrations) {
+            return redirect()->back()->with('error', 'Lomba ini tidak dapat dihapus karena memiliki peserta yang telah membayar atau menunggu konfirmasi pembayaran.');
         }
 
         // Hapus poster banner lomba dari storage jika tersimpan di disk lokal
@@ -719,6 +719,15 @@ class ContestController extends Controller
     {
 
         $registration = \App\Models\ContestRegistration::with('contest')->findOrFail($registrationId);
+
+        if ($registration->contest && $registration->contest->isCommunityContest()) {
+            // Admin hanya boleh memverifikasi pembayaran escrow peserta pada lomba komunitas, bukan mengubah seleksi peserta penyelenggara
+            if ($request->filled('status_pembayaran') && $request->status_pembayaran !== $registration->status_pembayaran) {
+                $registration->update(['status_pembayaran' => $request->status_pembayaran]);
+                return redirect()->back()->with('success', 'Status pembayaran peserta berhasil diperbarui.');
+            }
+            return redirect()->back()->with('error', 'Seleksi peserta lomba komunitas dikelola langsung oleh penyelenggara lomba.');
+        }
 
 
 
@@ -874,6 +883,10 @@ class ContestController extends Controller
 
         $contest = $registration->contest;
 
+        if ($contest && $contest->isCommunityContest()) {
+            return redirect()->back()->with('error', 'Seleksi peserta lomba komunitas dikelola langsung oleh penyelenggara lomba.');
+        }
+
 
 
         $statusBayar = ($contest->biaya_pendaftaran > 0) ? 'menunggu_pembayaran' : 'gratis';
@@ -945,6 +958,10 @@ class ContestController extends Controller
     {
 
         $registration = \App\Models\ContestRegistration::with('contest')->findOrFail($registrationId);
+
+        if ($registration->contest && $registration->contest->isCommunityContest()) {
+            return redirect()->back()->with('error', 'Seleksi peserta lomba komunitas dikelola langsung oleh penyelenggara lomba.');
+        }
 
 
 
@@ -1317,7 +1334,11 @@ class ContestController extends Controller
 
     {
 
-        $submission = ContestSubmission::findOrFail($submissionId);
+        $submission = ContestSubmission::with('contest')->findOrFail($submissionId);
+
+        if ($submission->contest && $submission->contest->isCommunityContest() && in_array($request->status_submission, ['winner_1', 'winner_2', 'winner_3'], true)) {
+            return redirect()->back()->with('error', 'Penetapan pemenang lomba komunitas dilakukan oleh penyelenggara lomba.');
+        }
 
 
 
@@ -1331,40 +1352,44 @@ class ContestController extends Controller
 
 
 
-        if (in_array($request->status_submission, ['winner_1', 'winner_2', 'winner_3'])) {
+        $submission = \Illuminate\Support\Facades\DB::transaction(function () use ($submissionId, $request) {
+            $lockedSubmission = ContestSubmission::where('id', $submissionId)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            // Reset existing winner for this rank in the same contest to avoid duplicates
+            PhotoContest::where('id', $lockedSubmission->id_contest)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            ContestSubmission::where('id_contest', $submission->id_contest)
-
-                ->where('id', '!=', $submission->id)
-
-                ->where('status_submission', $request->status_submission)
-
-                ->update(['status_submission' => 'verified']);
-
-        }
-
-
-
-        $submission->update([
-            'status_submission' => $request->status_submission,
-            'catatan_juri' => $request->catatan_juri,
-        ]);
-
-        $contest = $submission->contest;
-        if ($contest) {
-            $hasAnyWinners = ContestSubmission::where('id_contest', $contest->id)
-                ->whereIn('status_submission', ['winner_1', 'winner_2', 'winner_3'])
-                ->exists();
-
-            if ($hasAnyWinners && $contest->status !== 'selesai') {
-                $contest->update(['status' => 'selesai']);
-            } elseif (!$hasAnyWinners && $contest->status === 'selesai') {
-                $isPastDeadline = $contest->end_date && \Carbon\Carbon::parse($contest->end_date)->endOfDay()->isPast();
-                $contest->update(['status' => $isPastDeadline ? 'ditutup' : 'buka']);
+            if (in_array($request->status_submission, ['winner_1', 'winner_2', 'winner_3'])) {
+                // Reset existing winner for this rank in the same contest to avoid duplicates
+                ContestSubmission::where('id_contest', $lockedSubmission->id_contest)
+                    ->where('id', '!=', $lockedSubmission->id)
+                    ->where('status_submission', $request->status_submission)
+                    ->update(['status_submission' => 'verified']);
             }
-        }
+
+            $lockedSubmission->update([
+                'status_submission' => $request->status_submission,
+                'catatan_juri' => $request->catatan_juri,
+            ]);
+
+            $contest = $lockedSubmission->contest;
+            if ($contest) {
+                $hasAnyWinners = ContestSubmission::where('id_contest', $contest->id)
+                    ->whereIn('status_submission', ['winner_1', 'winner_2', 'winner_3'])
+                    ->exists();
+
+                if ($hasAnyWinners && $contest->status !== 'selesai') {
+                    $contest->update(['status' => 'selesai']);
+                } elseif (!$hasAnyWinners && $contest->status === 'selesai') {
+                    $isPastDeadline = $contest->end_date && \Carbon\Carbon::parse($contest->end_date)->endOfDay()->isPast();
+                    $contest->update(['status' => $isPastDeadline ? 'ditutup' : 'buka']);
+                }
+            }
+
+            return $lockedSubmission->fresh('contest');
+        });
 
         if ($submission->id_user) {
             $contestTitle = $submission->contest ? $submission->contest->judul_lomba : 'Lomba Foto';
@@ -1401,6 +1426,238 @@ class ContestController extends Controller
 
         return redirect()->back()->with('success', "Penilaian karya '{$submission->judul_karya}' berhasil disimpan.");
 
+    }
+
+    /**
+     * Intervensi Admin 1: Tutup Paksa Lomba Komunitas akibat pelanggaran / penyelenggara mangkir.
+     */
+    public function forceClose(Request $request, $id)
+    {
+        $request->validate([
+            'reason' => 'required|string|min:5|max:1000',
+        ], [
+            'reason.required' => 'Alasan penutupan paksa wajib diisi.',
+        ]);
+
+        $reason = trim((string) $request->input('reason'));
+
+        $contest = \Illuminate\Support\Facades\DB::transaction(function () use ($id, $reason) {
+            $locked = PhotoContest::lockForUpdate()->findOrFail($id);
+            $locked->status = 'ditutup';
+            $locked->admin_intervention_note = $reason;
+            if ((float) $locked->biaya_pendaftaran > 0 && $locked->payout_status !== 'paid') {
+                $locked->payout_status = 'held_by_admin';
+            }
+            $locked->save();
+            return $locked;
+        });
+
+        if ($contest->user_id) {
+            Notification::create([
+                'id_user' => $contest->user_id,
+                'type' => 'contest_intervention',
+                'title' => 'Lomba Ditutup Paksa oleh Admin',
+                'message' => "Lomba '{$contest->judul_lomba}' ditutup oleh Admin. Alasan: {$reason}",
+                'data' => ['contest_id' => $contest->id, 'url' => route('public.contests.manage', $contest->id)],
+                'is_read' => false,
+            ]);
+        }
+
+        ActivityLog::record('contest_force_closed', "Admin menutup paksa lomba '{$contest->judul_lomba}': {$reason}", $contest);
+
+        return redirect()->back()->with('success', 'Lomba berhasil ditutup paksa dan catatan intervensi telah dikirim.');
+    }
+
+    /**
+     * Intervensi Admin 2: Diskualifikasi Karya Bermasalah (Plagiat / SARA / Pelanggaran).
+     */
+    public function disqualifySubmission(Request $request, $submissionId)
+    {
+        $request->validate([
+            'reason' => 'required|string|min:5|max:1000',
+        ], [
+            'reason.required' => 'Alasan diskualifikasi karya wajib diisi.',
+        ]);
+
+        $reason = trim((string) $request->input('reason'));
+
+        $submission = \Illuminate\Support\Facades\DB::transaction(function () use ($submissionId, $reason) {
+            $locked = ContestSubmission::lockForUpdate()->findOrFail($submissionId);
+            $locked->update([
+                'status_submission' => 'rejected',
+                'disqualification_reason' => $reason,
+                'catatan_juri' => $reason,
+            ]);
+            return $locked->fresh('contest');
+        });
+
+        if ($submission->id_user) {
+            Notification::create([
+                'id_user' => $submission->id_user,
+                'type' => 'contest_submission_disqualified',
+                'title' => 'Karya Didiskualifikasi oleh Admin',
+                'message' => "Karya '{$submission->judul_karya}' didiskualifikasi karena pelanggaran aturan. Alasan: {$reason}",
+                'data' => ['contest_id' => $submission->id_contest, 'url' => route('public.contests.show', $submission->id_contest)],
+                'is_read' => false,
+            ]);
+        }
+
+        ActivityLog::record('contest_submission_disqualified', "Admin mendiskualifikasi karya '{$submission->judul_karya}': {$reason}", $submission->contest);
+
+        return redirect()->back()->with('success', 'Karya berhasil didiskualifikasi.');
+    }
+
+    /**
+     * Intervensi Admin 3: Cabut Status Juara Bermasalah & Tahan Payout.
+     */
+    public function revokeWinner(Request $request, $submissionId)
+    {
+        $request->validate([
+            'reason' => 'required|string|min:5|max:1000',
+        ], [
+            'reason.required' => 'Alasan pencabutan status juara wajib diisi.',
+        ]);
+
+        $reason = trim((string) $request->input('reason'));
+
+        $submission = \Illuminate\Support\Facades\DB::transaction(function () use ($submissionId, $reason) {
+            $locked = ContestSubmission::lockForUpdate()->findOrFail($submissionId);
+            $contest = PhotoContest::lockForUpdate()->findOrFail($locked->id_contest);
+
+            $locked->update([
+                'status_submission' => 'rejected',
+                'disqualification_reason' => $reason,
+                'catatan_juri' => $reason,
+            ]);
+
+            if ($contest->isCommunityContest() && (float) $contest->biaya_pendaftaran > 0 && $contest->payout_status !== 'paid') {
+                $contest->payout_status = 'held_by_admin';
+                $contest->admin_intervention_note = $reason;
+                $contest->save();
+            }
+
+            return $locked->fresh('contest');
+        });
+
+        if ($submission->contest && $submission->contest->user_id) {
+            Notification::create([
+                'id_user' => $submission->contest->user_id,
+                'type' => 'contest_winner_revoked',
+                'title' => 'Status Juara Dicabut oleh Admin',
+                'message' => "Admin mencabut status juara karya '{$submission->judul_karya}' pada lomba '{$submission->contest->judul_lomba}'. Alasan: {$reason}",
+                'data' => ['contest_id' => $submission->id_contest, 'url' => route('public.contests.manage', $submission->id_contest)],
+                'is_read' => false,
+            ]);
+        }
+
+        ActivityLog::record('contest_winner_revoked', "Admin mencabut status juara karya '{$submission->judul_karya}': {$reason}", $submission->contest);
+
+        return redirect()->back()->with('success', 'Status juara berhasil dicabut dan payout ditahan sementara.');
+    }
+
+    /**
+     * Intervensi Admin 4: Tahan atau Lepas Penahanan Payout Penyelenggara.
+     */
+    public function toggleHoldPayout(Request $request, $id)
+    {
+        $request->validate([
+            'reason' => 'nullable|string|max:1000',
+        ]);
+
+        $reason = trim((string) $request->input('reason'));
+
+        $txResult = \Illuminate\Support\Facades\DB::transaction(function () use ($id, $reason) {
+            $contest = PhotoContest::lockForUpdate()->findOrFail($id);
+            if ($contest->payout_status === 'paid') {
+                return ['error' => 'Payout sudah dicairkan sebelumnya.'];
+            }
+            if ($contest->payout_status === 'held_by_admin') {
+                $escrow = $contest->calculateEscrowSummary();
+                $contest->payout_status = $escrow['net_payout'] > 0 ? 'ready' : 'holding';
+                $contest->admin_intervention_note = null;
+                $msg = 'Penahanan payout dilepaskan.';
+            } else {
+                $contest->payout_status = 'held_by_admin';
+                $contest->admin_intervention_note = $reason ?: 'Payout ditahan sementara oleh Admin untuk pemeriksaan.';
+                $msg = 'Payout penyelenggara berhasil ditahan oleh Admin.';
+            }
+            $contest->save();
+            return ['ok' => true, 'contest' => $contest, 'msg' => $msg];
+        });
+
+        if (isset($txResult['error'])) {
+            return redirect()->back()->with('error', $txResult['error']);
+        }
+
+        return redirect()->back()->with('success', $txResult['msg']);
+    }
+
+    /**
+     * Cairkan Payout 90% ke Rekening Penyelenggara Lomba Komunitas.
+     */
+    public function payoutContest(Request $request, $id)
+    {
+        $request->validate([
+            'payout_proof' => 'required|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'payout_note' => 'nullable|string|max:500',
+        ], [
+            'payout_proof.required' => 'Bukti transfer pencairan wajib diunggah.',
+        ]);
+
+        $path = $request->file('payout_proof')->store('contest_payout_proofs', 'public');
+        $proofUrl = asset('storage/' . $path);
+
+        $txResult = \Illuminate\Support\Facades\DB::transaction(function () use ($id, $proofUrl, $request) {
+            $contest = PhotoContest::lockForUpdate()->findOrFail($id);
+
+            if (!$contest->isCommunityContest() || (float) $contest->biaya_pendaftaran <= 0) {
+                return ['error' => 'Lomba ini tidak memiliki skema pencairan dana penyelenggara.'];
+            }
+            if ($contest->payout_status === 'paid') {
+                return ['error' => 'Dana penyelenggara untuk lomba ini sudah dicairkan sebelumnya.'];
+            }
+            if ($contest->payout_status === 'held_by_admin') {
+                return ['error' => 'Payout sedang ditahan oleh Admin dan tidak dapat dicairkan.'];
+            }
+
+            $escrow = $contest->calculateEscrowSummary();
+            if ($escrow['net_payout'] <= 0) {
+                return ['error' => 'Belum ada dana peserta lunas yang dapat dicairkan.'];
+            }
+
+            $contest->update([
+                'platform_fee_amount' => $escrow['platform_fee'],
+                'payout_amount' => $escrow['net_payout'],
+                'payout_status' => 'paid',
+                'payout_proof_url' => $proofUrl,
+                'payout_note' => $request->input('payout_note'),
+                'payout_at' => now(),
+            ]);
+
+            return ['ok' => true, 'contest' => $contest, 'net' => $escrow['net_payout']];
+        });
+
+        if (isset($txResult['error'])) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($path);
+            return redirect()->back()->with('error', $txResult['error']);
+        }
+
+        $contest = $txResult['contest'];
+        if ($contest->user_id) {
+            $formatted = 'Rp ' . number_format($txResult['net'], 0, ',', '.');
+            Notification::create([
+                'id_user' => $contest->user_id,
+                'type' => 'contest_payout_paid',
+                'title' => 'Dana Lomba Telah Dicairkan',
+                'message' => "Pencairan dana penyelenggara lomba '{$contest->judul_lomba}' sebesar {$formatted} (90% setelah komisi platform 10%) telah ditransfer ke rekening Anda.",
+                'data' => ['contest_id' => $contest->id, 'url' => route('public.contests.manage', $contest->id)],
+                'is_read' => false,
+            ]);
+        }
+
+        ActivityLog::record('contest_payout_paid', "Admin mencairkan payout 90% lomba '{$contest->judul_lomba}'", $contest);
+
+        return redirect()->back()->with('success', 'Pencairan dana 90% ke penyelenggara berhasil dikonfirmasi.');
     }
 
 }

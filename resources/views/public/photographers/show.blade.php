@@ -94,21 +94,39 @@
       </a>
     </div>
 
-    <!-- Main Profile Master Card (Refined Proportions & Micro-Typography Harmonized with Reservation Page) -->
-    <div class="bg-white dark:bg-gray-800 rounded-2xl sm:rounded-3xl p-6 sm:p-8 lg:p-9 border border-gray-200/80 dark:border-gray-700/80 shadow-none space-y-8 sm:space-y-10">
+    @php
+      $coverUrl = $photographer->foto_sampul_url;
+    @endphp
+
+    <!-- Main Profile Master Card (Hero Banner Integrated & Editorial Proportions) -->
+    <div class="bg-white dark:bg-gray-800 rounded-2xl sm:rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-none overflow-hidden">
       
-      <!-- Top Row: Photo + Editorial Creator Header -->
-      <div class="flex flex-col md:flex-row md:items-start gap-6 sm:gap-8 lg:gap-9">
-        
-        <!-- Left: Portrait Photo (Refined 4:5 Aspect Ratio, Compact & Proportional) -->
-        <div class="w-full sm:w-[200px] md:w-[220px] lg:w-[240px] aspect-[4/5] rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-700 shrink-0 border border-gray-200/80 dark:border-gray-700/80 shadow-none relative">
-          <img onerror="this.onerror=null;this.src=window.SVG_IMAGE_FALLBACK;" 
-               src="{{ $avatarUrl }}" 
+      @if($coverUrl)
+        <!-- Top Hero Cover Banner (16:9 Landscape Ratio, Sharp & Immersive) -->
+        <div class="relative w-full h-44 sm:h-60 md:h-72 overflow-hidden bg-gray-100 dark:bg-gray-700">
+          <img src="{{ $coverUrl }}" 
                alt="{{ $photographer->nama }}" 
+               class="w-full h-full object-cover select-none" 
                draggable="false"
-               oncontextmenu="return false;"
-               class="w-full h-full object-cover select-none">
+               oncontextmenu="return false;" />
         </div>
+      @endif
+
+      <!-- Inner Profile Content Wrapper -->
+      <div class="p-6 sm:p-8 lg:p-9 space-y-8 sm:space-y-10">
+        
+        <!-- Top Row: Photo + Editorial Creator Header -->
+        <div class="flex flex-col md:flex-row md:items-start gap-6 sm:gap-8 lg:gap-9">
+          
+          <!-- Left: Portrait Photo (Refined 4:5 Aspect Ratio, Compact & Proportional) -->
+          <div class="{{ $coverUrl ? 'w-32 sm:w-[200px] md:w-[220px] lg:w-[240px] -mt-16 sm:-mt-24 md:-mt-28 border-4 border-white dark:border-gray-800 shadow-md' : 'w-full sm:w-[200px] md:w-[220px] lg:w-[240px] border border-gray-200/80 dark:border-gray-700/80 shadow-none' }} aspect-[4/5] rounded-2xl sm:rounded-3xl overflow-hidden bg-gray-100 dark:bg-gray-700 shrink-0 relative z-10">
+            <img onerror="this.onerror=null;this.src=window.SVG_IMAGE_FALLBACK;" 
+                 src="{{ $avatarUrl }}" 
+                 alt="{{ $photographer->nama }}" 
+                 draggable="false"
+                 oncontextmenu="return false;"
+                 class="w-full h-full object-cover select-none">
+          </div>
 
         <!-- Right: Editorial Identity, Inline Trust Signals & Commercial CTA -->
         <div class="flex-1 min-w-0 flex flex-col justify-between space-y-5">
@@ -133,18 +151,18 @@
                 <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg>
                 <span class="font-bold text-gray-900 dark:text-white">{{ $photographer->city ? ucwords(strtolower($photographer->city->name)) : ($photographer->alamat ?: 'Indonesia') }}</span>
               </div>
-              <span class="text-gray-300 dark:text-gray-700 select-none">|</span>
+              <span class="text-gray-300 dark:text-gray-700 select-none hidden sm:inline">|</span>
               <div class="flex items-center gap-1">
                 <span class="{{ $totalReviews > 0 ? 'text-amber-400' : 'text-gray-300 dark:text-gray-600' }} text-sm">★</span>
                 <span class="font-black text-gray-900 dark:text-white">{{ $avgRating }}</span>
                 <span class="text-gray-400">({{ $totalReviews }} ulasan)</span>
               </div>
-              <span class="text-gray-300 dark:text-gray-700 select-none">|</span>
+              <span class="text-gray-300 dark:text-gray-700 select-none hidden sm:inline">|</span>
               <div>
                 <span class="font-bold text-gray-900 dark:text-white">{{ $completedSessionsCount ?? 0 }}</span>
                 <span class="text-gray-500">Sesi Selesai</span>
               </div>
-              <span class="text-gray-300 dark:text-gray-700 select-none">|</span>
+              <span class="text-gray-300 dark:text-gray-700 select-none hidden sm:inline">|</span>
               <div>
                 <span class="font-bold text-gray-900 dark:text-white">{{ $photographer->portfolios->count() }}</span>
                 <span class="text-gray-500">Portofolio Karya</span>
@@ -771,7 +789,7 @@
           </div>
 
           <!-- Main Calendar Container Card -->
-          <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 shadow-none p-5 sm:p-7 space-y-5">
+          <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 shadow-none p-4 sm:p-7 space-y-5">
             
             <!-- Month Navigation Header -->
             <div class="flex items-center justify-between pb-1">
@@ -796,59 +814,63 @@
               </div>
             </div>
 
-            <!-- 7-Day Name Grid Headers -->
-            <div class="grid grid-cols-7 gap-1.5 sm:gap-2 text-center text-[10px] sm:text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
-              <template x-for="dname in dayNames" :key="dname">
-                <div class="py-0.5" x-text="dname"></div>
-              </template>
-            </div>
-
-            <!-- Days Grid -->
-            <div class="grid grid-cols-7 gap-1.5 sm:gap-2.5">
-              <template x-for="(day, idx) in calendarDays" :key="idx">
-                <div @click="selectDay(day)"
-                     class="min-h-[64px] sm:min-h-[76px] p-2 rounded-xl border transition-all duration-200 flex flex-col justify-between shadow-none"
-                     :class="{
-                       'bg-gray-50 dark:bg-gray-900/60 border-gray-100 dark:border-gray-800 cursor-default select-none': !day.isCurrentMonth,
-                       'bg-gray-50 dark:bg-gray-900/60 border-gray-100 dark:border-gray-800 cursor-not-allowed select-none': day.isCurrentMonth && day.isPast,
-                       'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 cursor-pointer hover:border-amber-400 dark:hover:border-amber-500': day.isCurrentMonth && !day.isPast && !day.isToday,
-                       'bg-amber-50/50 dark:bg-amber-950/20 border-amber-400 dark:border-amber-500 cursor-pointer': day.isToday,
-                       'ring-2 ring-amber-500': selectedDate === day.dateStr
-                     }">
-                  
-                  <!-- Date Number & Today Text Indicator Beside Number (Rule #67 Compliant) -->
-                  <div class="flex items-center gap-1 flex-wrap">
-                    <span class="text-xs sm:text-sm font-black" 
-                          :class="{
-                            'text-gray-300 dark:text-gray-600': !day.isCurrentMonth,
-                            'text-gray-400 dark:text-gray-500': day.isCurrentMonth && day.isPast,
-                            'text-amber-600 dark:text-amber-400': day.isToday,
-                            'text-gray-900 dark:text-white': day.isCurrentMonth && !day.isPast && !day.isToday
-                          }"
-                          x-text="day.dayNumber">
-                    </span>
-                    <template x-if="day.isToday">
-                      <span class="text-[10px] font-black text-amber-600 dark:text-amber-400">
-                        (Hari Ini)
-                      </span>
-                    </template>
-                  </div>
-
-                  <!-- Mini Status Label in Cell (Pure Colored Text - Rule #67 Compliant, Zero Dots) -->
-                  <div class="text-[10px] font-bold truncate">
-                    <template x-if="day.isCurrentMonth && !day.isPast && day.status === 'available'">
-                      <span class="text-emerald-600 dark:text-emerald-400 font-bold">Tersedia</span>
-                    </template>
-                    <template x-if="day.isCurrentMonth && !day.isPast && day.status === 'booked'">
-                      <span class="text-blue-600 dark:text-blue-400 font-bold">Terisi</span>
-                    </template>
-                    <template x-if="day.isCurrentMonth && !day.isPast && day.status === 'blocked'">
-                      <span class="text-rose-600 dark:text-rose-400 font-bold">Libur</span>
-                    </template>
-                  </div>
-
+            <div class="overflow-x-auto -mx-1 px-1">
+              <div class="min-w-[280px] space-y-3">
+                <!-- 7-Day Name Grid Headers -->
+                <div class="grid grid-cols-7 gap-1.5 sm:gap-2 text-center text-[10px] sm:text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+                  <template x-for="dname in dayNames" :key="dname">
+                    <div class="py-0.5" x-text="dname"></div>
+                  </template>
                 </div>
-              </template>
+
+                <!-- Days Grid -->
+                <div class="grid grid-cols-7 gap-1.5 sm:gap-2.5">
+                  <template x-for="(day, idx) in calendarDays" :key="idx">
+                    <div @click="selectDay(day)"
+                         class="min-h-[54px] sm:min-h-[76px] p-1.5 sm:p-2 rounded-xl border transition-all duration-200 flex flex-col justify-between shadow-none"
+                         :class="{
+                           'bg-gray-50 dark:bg-gray-900/60 border-gray-100 dark:border-gray-800 cursor-default select-none': !day.isCurrentMonth,
+                           'bg-gray-50 dark:bg-gray-900/60 border-gray-100 dark:border-gray-800 cursor-not-allowed select-none': day.isCurrentMonth && day.isPast,
+                           'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 cursor-pointer hover:border-amber-400 dark:hover:border-amber-500': day.isCurrentMonth && !day.isPast && !day.isToday,
+                           'bg-amber-50/50 dark:bg-amber-950/20 border-amber-400 dark:border-amber-500 cursor-pointer': day.isToday,
+                           'ring-2 ring-amber-500': selectedDate === day.dateStr
+                         }">
+                      
+                      <!-- Date Number & Today Text Indicator Beside Number (Rule #67 Compliant) -->
+                      <div class="flex items-center gap-1 flex-wrap">
+                        <span class="text-xs sm:text-sm font-black" 
+                              :class="{
+                                'text-gray-300 dark:text-gray-600': !day.isCurrentMonth,
+                                'text-gray-400 dark:text-gray-500': day.isCurrentMonth && day.isPast,
+                                'text-amber-600 dark:text-amber-400': day.isToday,
+                                'text-gray-900 dark:text-white': day.isCurrentMonth && !day.isPast && !day.isToday
+                              }"
+                              x-text="day.dayNumber">
+                        </span>
+                        <template x-if="day.isToday">
+                          <span class="hidden sm:inline text-[10px] font-black text-amber-600 dark:text-amber-400">
+                            (Hari Ini)
+                          </span>
+                        </template>
+                      </div>
+
+                      <!-- Mini Status Label in Cell (Pure Colored Text - Rule #67 Compliant, Zero Dots) -->
+                      <div class="text-[9px] sm:text-[10px] font-bold truncate">
+                        <template x-if="day.isCurrentMonth && !day.isPast && day.status === 'available'">
+                          <span class="text-emerald-600 dark:text-emerald-400 font-bold">Tersedia</span>
+                        </template>
+                        <template x-if="day.isCurrentMonth && !day.isPast && day.status === 'booked'">
+                          <span class="text-blue-600 dark:text-blue-400 font-bold">Terisi</span>
+                        </template>
+                        <template x-if="day.isCurrentMonth && !day.isPast && day.status === 'blocked'">
+                          <span class="text-rose-600 dark:text-rose-400 font-bold">Libur</span>
+                        </template>
+                      </div>
+
+                    </div>
+                  </template>
+                </div>
+              </div>
             </div>
 
             <!-- Selected Day Detail Drawer / Panel -->
@@ -917,7 +939,7 @@
               <span>Standar Jam Kerja Operasional Studio</span>
             </h3>
             <p class="text-xs sm:text-[13px] text-gray-600 dark:text-gray-300 leading-relaxed">
-              Sesi pemotretan reguler dilayani setiap hari kerja pukul <strong>08:00 &mdash; 18:00 WITA/WIB</strong>. Pemesanan sesi khusus malam hari atau luar pulau dapat dikoordinasikan secara langsung melalui menu chat fotografer.
+              Sesi pemotretan reguler dilayani setiap hari kerja pukul <strong>08:00 &mdash; 18:00 {{ \App\Services\BookingScheduleService::getTimezoneLabel() }}</strong>. Pemesanan sesi khusus malam hari atau luar pulau dapat dikoordinasikan secara langsung melalui menu chat fotografer.
             </p>
           </div>
 
@@ -1120,6 +1142,8 @@
 
       </div>
 
+      </div>
+
     </div>
 
   </div>
@@ -1197,7 +1221,7 @@
        aria-modal="true">
     <div class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm transition-opacity" @click="closeLoginModal()"></div>
     <div class="flex min-h-full items-center justify-center p-4">
-      <div class="relative transform overflow-hidden rounded-2xl bg-white dark:bg-gray-800 text-center shadow-xl transition-all sm:my-8 w-full max-w-[420px] border border-gray-200 dark:border-gray-700 p-7 sm:p-8 flex flex-col gap-4" @click.stop>
+      <div class="relative transform max-h-[85vh] overflow-y-auto rounded-2xl bg-white dark:bg-gray-800 text-center shadow-xl transition-all sm:my-8 w-full max-w-[420px] border border-gray-200 dark:border-gray-700 p-7 sm:p-8 flex flex-col gap-4" @click.stop>
         
         <!-- Plain Close Button Absolute Top Right (SVG Vector per Rule #6 & #59) -->
         <button type="button" @click="closeLoginModal()" class="absolute top-5 right-5 text-gray-400 hover:text-gray-600 dark:hover:text-white transition cursor-pointer p-1" aria-label="Tutup">

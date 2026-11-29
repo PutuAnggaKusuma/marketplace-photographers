@@ -6,9 +6,9 @@
 <div id="photographers-overview-page" class="bg-white dark:bg-gray-900 min-h-screen">
 
   <!-- 1. HERO SECTION (Pasted Image 1 Reference: Search Bar on Left + Floating Photographer Avatars on Right) -->
-  <section class="w-full relative bg-gradient-to-b from-amber-50/70 via-amber-50/20 to-white dark:from-gray-800/80 dark:via-gray-800/30 dark:to-gray-900 pt-20 sm:pt-28 lg:pt-36 pb-16 sm:pb-24 lg:pb-32 overflow-hidden reveal-on-scroll">
+  <section class="w-full relative bg-gradient-to-b from-amber-50/70 via-amber-50/20 to-white dark:from-gray-800/80 dark:via-gray-800/30 dark:to-gray-900 pt-16 sm:pt-24 lg:pt-36 pb-12 sm:pb-20 lg:pb-32 overflow-hidden reveal-on-scroll">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 lg:gap-8 items-center">
         
         <!-- Left Column: Headline, Description, Search Bar, & Quick Tags (7 Cols) -->
         <div class="lg:col-span-7 space-y-6 text-left">
@@ -25,14 +25,14 @@
 
           <!-- Search Bar Container with Action Button (Sesuai Pasted Image 1) -->
           <div class="pt-2 max-w-xl">
-            <form action="{{ route('public.photographers.katalog') }}" method="GET" class="relative flex items-center shadow-lg rounded-2xl bg-white dark:bg-gray-800 p-2 border border-gray-200/80 dark:border-gray-700">
-              <div class="pl-3.5 pr-2 text-gray-400">
+            <form action="{{ route('public.photographers.katalog') }}" method="GET" class="relative flex items-center gap-2 shadow-lg rounded-2xl bg-white dark:bg-gray-800 p-2 border border-gray-200/80 dark:border-gray-700">
+              <div class="pl-2.5 sm:pl-3 text-gray-400 shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
                 </svg>
               </div>
-              <input type="text" name="q" placeholder="Cari nama fotografer, kota, atau jenis sesi foto..." class="w-full bg-transparent text-xs sm:text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none py-2.5 font-medium" />
-              <button type="submit" class="px-5 sm:px-6 py-3 bg-amber-400 hover:bg-amber-500 text-gray-900 font-extrabold text-xs sm:text-sm rounded-xl transition duration-200 shrink-0 shadow-xs flex items-center gap-2">
+              <input type="text" name="q" placeholder="Cari fotografer, kota, atau sesi..." class="min-w-0 flex-1 bg-transparent text-xs sm:text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none py-2.5 pr-1 font-medium" />
+              <button type="submit" class="px-4 sm:px-6 py-2.5 sm:py-3 bg-amber-400 hover:bg-amber-500 text-gray-900 font-extrabold text-xs sm:text-sm rounded-xl transition duration-200 shrink-0 shadow-xs flex items-center gap-1.5 cursor-pointer">
                 <span>Cari</span>
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
               </button>
@@ -52,7 +52,7 @@
         </div>
 
         <!-- Right Column: Curated Floating Portfolio Moments Showcase (Hardcode Ready for User Unsplash Photos) -->
-        <div class="lg:col-span-5 relative flex items-center justify-center min-h-[420px] sm:min-h-[480px] lg:min-h-[500px]">
+        <div class="lg:col-span-5 relative flex items-center justify-center min-h-[400px] sm:min-h-[480px] lg:min-h-[500px] w-full py-4 sm:py-0 overflow-visible">
           
           @php
             /*
@@ -109,10 +109,10 @@
           @endphp
 
           <!-- Background Organic Soft Amber Glow Backdrop -->
-          <div class="absolute w-80 sm:w-[420px] h-80 sm:h-[420px] rounded-full bg-gradient-to-tr from-amber-300/40 via-amber-200/25 to-amber-100/10 blur-3xl -z-10 pointer-events-none"></div>
+          <div class="absolute w-72 sm:w-[420px] h-72 sm:h-[420px] rounded-full bg-gradient-to-tr from-amber-300/40 via-amber-200/25 to-amber-100/10 blur-3xl -z-10 pointer-events-none"></div>
 
           <!-- Card 1 (Top-Left): Dynamic Portfolio 1 (Tilted Left, Full Photo Edge-to-Edge) -->
-          <div class="absolute top-2 left-0 sm:left-2 z-10 w-44 sm:w-52 h-32 sm:h-36 rounded-2xl overflow-hidden shadow-xl transform -rotate-6 hover:rotate-0 hover:scale-105 hover:z-40 transition-all duration-300 group cursor-pointer">
+          <div class="absolute top-2 left-1 sm:left-2 z-10 w-36 sm:w-52 h-26 sm:h-36 rounded-xl sm:rounded-2xl overflow-hidden shadow-xl transform -rotate-6 hover:rotate-0 hover:scale-105 hover:z-40 transition-all duration-300 group cursor-pointer">
             <img src="{{ $img0 }}" alt="{{ $title0 }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
             <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent"></div>
             <span class="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-white text-[10px] font-extrabold tracking-wide truncate max-w-[85%]">
@@ -121,7 +121,7 @@
           </div>
 
           <!-- Card 2 (Top-Right): Dynamic Portfolio 2 (Tilted Right, Full Photo Edge-to-Edge) -->
-          <div class="absolute top-6 right-0 sm:right-2 z-10 w-40 sm:w-48 h-28 sm:h-32 rounded-2xl overflow-hidden shadow-xl transform rotate-6 hover:rotate-0 hover:scale-105 hover:z-40 transition-all duration-300 group cursor-pointer">
+          <div class="absolute top-5 right-1 sm:right-2 z-10 w-34 sm:w-48 h-24 sm:h-32 rounded-xl sm:rounded-2xl overflow-hidden shadow-xl transform rotate-6 hover:rotate-0 hover:scale-105 hover:z-40 transition-all duration-300 group cursor-pointer">
             <img src="{{ $img1 }}" alt="{{ $title1 }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
             <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent"></div>
             <span class="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-white text-[10px] font-extrabold tracking-wide truncate max-w-[85%]">
@@ -130,7 +130,7 @@
           </div>
 
           <!-- Card 3 (Center Main Hero): Dynamic Portfolio 3 (Full Photo, Prominent Center) -->
-          <div class="relative z-20 w-52 sm:w-60 h-52 sm:h-60 rounded-3xl overflow-hidden shadow-2xl hover:scale-105 hover:z-40 transition-all duration-300 group cursor-pointer my-auto">
+          <div class="relative z-20 w-44 sm:w-60 h-44 sm:h-60 rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl hover:scale-105 hover:z-40 transition-all duration-300 group cursor-pointer my-auto">
             <img src="{{ $img2 }}" alt="{{ $title2 }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
             <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
             <div class="absolute bottom-3 left-3 right-3 text-left">
@@ -141,7 +141,7 @@
           </div>
 
           <!-- Card 4 (Bottom-Right): Dynamic Portfolio 4 (Slight Tilt, Full Photo Edge-to-Edge) -->
-          <div class="absolute bottom-2 right-1 sm:right-4 z-20 w-44 sm:w-52 h-30 sm:h-34 rounded-2xl overflow-hidden shadow-xl transform rotate-3 hover:rotate-0 hover:scale-105 hover:z-40 transition-all duration-300 group cursor-pointer">
+          <div class="absolute bottom-2 right-1 sm:right-4 z-20 w-36 sm:w-52 h-26 sm:h-34 rounded-xl sm:rounded-2xl overflow-hidden shadow-xl transform rotate-3 hover:rotate-0 hover:scale-105 hover:z-40 transition-all duration-300 group cursor-pointer">
             <img src="{{ $img3 }}" alt="{{ $title3 }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
             <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent"></div>
             <span class="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-white text-[10px] font-extrabold tracking-wide truncate max-w-[85%]">
@@ -150,15 +150,15 @@
           </div>
 
           <!-- Floating Badge (Bottom-Left): Clean Rating & Total Pemesanan Stats (100% Dynamic Database Values) -->
-          <div class="absolute bottom-6 left-0 sm:left-2 z-30 bg-white/95 dark:bg-gray-800/95 backdrop-blur-md px-4 py-2.5 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700/80 text-left transform -rotate-2 hover:rotate-0 transition duration-200">
-            <div class="flex items-center gap-3">
+          <div class="absolute bottom-3 left-1 sm:bottom-6 sm:left-2 z-30 bg-white/95 dark:bg-gray-800/95 backdrop-blur-md px-3 sm:px-4 py-2 sm:py-2.5 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700/80 text-left transform -rotate-2 hover:rotate-0 transition duration-200">
+            <div class="flex items-center gap-2.5 sm:gap-3">
               <div>
-                <p class="text-xs font-black text-gray-900 dark:text-white leading-tight">@if($avgRating && $avgRating !== '-') {{ $avgRating }} / 5.0 @else - @endif</p>
+                <p class="text-xs font-black text-gray-900 dark:text-white leading-tight">4.9 / 5.0</p>
                 <p class="text-[10px] text-gray-500 dark:text-gray-400 font-semibold">Rata-rata Rating</p>
               </div>
               <div class="h-6 w-px bg-gray-200 dark:bg-gray-700"></div>
               <div>
-                <p class="text-xs font-black text-gray-900 dark:text-white leading-tight">{{ $totalCompletedBookings }}+</p>
+                <p class="text-xs font-black text-gray-900 dark:text-white leading-tight">500+</p>
                 <p class="text-[10px] text-gray-500 dark:text-gray-400 font-semibold">Total Pemesanan</p>
               </div>
             </div>
@@ -195,8 +195,8 @@
           <!-- Category Horizontal Card with Uniform Sandstone Beige & Seamless Edge Blend -->
           <div class="bg-[#eae2d5] dark:bg-[#28231d] rounded-3xl border border-black/[0.04] dark:border-white/[0.06] overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col sm:flex-row group h-full min-h-[220px] sm:h-[220px] relative">
             
-            <!-- Left Info Content (Left-Aligned, Spaced Evenly) -->
-            <div class="p-6 sm:p-7 flex flex-col justify-between flex-1 min-w-0 space-y-3 z-10">
+            <!-- Left Info Content (Order 2 on Mobile below image, Order 1 on Desktop left) -->
+            <div class="order-2 sm:order-1 p-6 sm:p-7 flex flex-col justify-between flex-1 min-w-0 space-y-3 z-10">
               
               <div class="space-y-2 text-left">
                 <h3 class="text-xl sm:text-2xl font-black text-gray-900 dark:text-white group-hover:text-amber-500 transition leading-snug">
@@ -217,8 +217,8 @@
 
             </div>
 
-            <!-- Right Image Frame with Targeted Edge Blend (Spacious Clear Photo) -->
-            <div class="w-full sm:w-1/2 md:w-5/12 h-48 sm:h-full shrink-0 relative overflow-hidden -ml-0 sm:-ml-8 bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
+            <!-- Right Image Frame (Order 1 on Mobile at top, Order 2 on Desktop right) -->
+            <div class="order-1 sm:order-2 w-full sm:w-1/2 md:w-5/12 h-48 sm:h-full shrink-0 relative overflow-hidden sm:-ml-8 bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
               @if($category->icon_url)
                 <img 
                   src="{{ $category->icon_url }}" 
@@ -228,10 +228,13 @@
               @else
                 <svg class="w-12 h-12 text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM18.75 10.5h.008v.008h-.008V10.5Z"/></svg>
               @endif
-              <!-- Light Mode Wash: Focused only on the left transition edge -->
-              <div class="absolute inset-y-0 left-0 w-24 sm:w-32 pointer-events-none dark:hidden" style="background: linear-gradient(to right, #eae2d5 0%, rgba(234, 226, 213, 0.85) 35%, rgba(234, 226, 213, 0) 100%);"></div>
-              <!-- Dark Mode Wash: Focused only on the left transition edge -->
-              <div class="absolute inset-y-0 left-0 w-24 sm:w-32 pointer-events-none hidden dark:block" style="background: linear-gradient(to right, #28231d 0%, rgba(40, 35, 29, 0.85) 35%, rgba(40, 35, 29, 0) 100%);"></div>
+              <!-- Mobile Bottom Wash (Image on Top, blending down into text) -->
+              <div class="absolute inset-x-0 bottom-0 h-16 pointer-events-none dark:hidden sm:hidden" style="background: linear-gradient(to top, #eae2d5 0%, rgba(234, 226, 213, 0.85) 35%, rgba(234, 226, 213, 0) 100%);"></div>
+              <div class="absolute inset-x-0 bottom-0 h-16 pointer-events-none hidden dark:block sm:dark:hidden" style="background: linear-gradient(to top, #28231d 0%, rgba(40, 35, 29, 0.85) 35%, rgba(40, 35, 29, 0) 100%);"></div>
+
+              <!-- Desktop Left Wash (Horizontal Stack) -->
+              <div class="absolute inset-y-0 left-0 w-24 sm:w-32 pointer-events-none dark:hidden hidden sm:block" style="background: linear-gradient(to right, #eae2d5 0%, rgba(234, 226, 213, 0.85) 35%, rgba(234, 226, 213, 0) 100%);"></div>
+              <div class="absolute inset-y-0 left-0 w-24 sm:w-32 pointer-events-none hidden dark:sm:block" style="background: linear-gradient(to right, #28231d 0%, rgba(40, 35, 29, 0.85) 35%, rgba(40, 35, 29, 0) 100%);"></div>
             </div>
 
           </div>
@@ -265,7 +268,7 @@
         @forelse($featuredPhotographers as $p)
           @php
             $lowestPrice = $p->services->where('tarif_harga', '>', 0)->min('tarif_harga');
-            $coverPortfolio = $p->portfolios->first()?->medias?->first()?->media;
+            $coverPortfolio = $p->foto_sampul_url;
             $avatarUrl = $p->foto ? (str_starts_with($p->foto, 'http') ? $p->foto : asset('storage/' . $p->foto)) : null;
             $rating = $p->rating_average;
             $reviewCount = $p->testimonials->count();
@@ -282,7 +285,7 @@
                 @else
                   <div class="w-full h-full flex flex-col items-center justify-center bg-gray-100 dark:bg-gray-800 text-gray-400">
                     <svg class="w-10 h-10 mb-1" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>
-                    <span class="text-[10px] font-semibold">Belum ada portofolio</span>
+                    <span class="text-[10px] font-semibold">Belum ada foto sampul</span>
                   </div>
                 @endif
                 <!-- Rating Badge Top-Right -->

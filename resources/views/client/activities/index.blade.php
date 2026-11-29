@@ -19,10 +19,10 @@
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
 
     <!-- Breadcrumb Navigation (Rule #62 & Rule #72) -->
-    <nav class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
-      <a href="{{ url('/') }}" class="hover:text-amber-500 transition">Beranda</a>
+    <nav class="flex items-center gap-1.5 min-w-0 overflow-hidden text-xs text-gray-500 dark:text-gray-400">
+      <a href="{{ url('/') }}" class="hover:text-amber-500 transition whitespace-nowrap shrink-0">Beranda</a>
       <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
-      <span class="text-gray-400 dark:text-gray-500 font-bold">Aktivitas Komunitas</span>
+      <span class="text-gray-400 dark:text-gray-500 font-bold truncate min-w-0 max-w-[150px] sm:max-w-xs md:max-w-md">Aktivitas Komunitas</span>
     </nav>
 
     <!-- Page Header Title -->
@@ -38,7 +38,7 @@
     </div>
 
     <!-- 4 Clean Summary Metric Cards (Rule #64 Compliant: 2 Baris Murni text-xs) -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
       <!-- Card 1: E-Learning Berjalan -->
       <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700/80 shadow-2xs space-y-2">
         <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider block">E-Learning Aktif</span>

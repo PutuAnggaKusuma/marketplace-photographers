@@ -187,14 +187,15 @@ class AvailabilityController extends Controller
                 }
 
                 if ($bukaVal >= $tutupVal) {
-                    return redirect()->back()->withInput()->with('error', "Format jam {$dayNameVal} tidak valid: Jam tutup ({$tutupVal} WIB) harus lebih akhir daripada jam buka ({$bukaVal} WIB).");
+                    $tzLabel = \App\Services\BookingScheduleService::getTimezoneLabel();
+                    return redirect()->back()->withInput()->with('error', "Format jam {$dayNameVal} tidak valid: Jam tutup ({$tutupVal} {$tzLabel}) harus lebih akhir daripada jam buka ({$bukaVal} {$tzLabel}).");
                 }
             }
         }
 
         // 1. Zero-Break Guard: Cek apakah ada booking aktif mendatang yang terbentur oleh perubahan jam operasional baru
         $upcomingContracts = Contract::where('id_photographer', $photographer->id)
-            ->whereIn('status_contract', ['active', 'approved', 'pending_payment'])
+            ->whereIn('status_contract', ['draft', 'active', 'approved', 'pending_payment'])
             ->whereHas('bookingDetail', function ($q) {
                 $q->whereRaw('COALESCE(booking_end_date, booking_date) >= ?', [date('Y-m-d')]);
             })
@@ -232,7 +233,8 @@ class AvailabilityController extends Controller
                 $newTutup = substr(trim((string) ($newDayConfig['jam_tutup'] ?? '17:00')), 0, 5);
 
                 if ($bJamMulai < $newBuka || $bJamSelesai > $newTutup) {
-                    return redirect()->back()->withInput()->with('error', "Gagal menyimpan jadwal: Pesanan aktif ({$code}) pada {$dayName} (" . date('d M Y', strtotime($bDate)) . ") jam {$bJamMulai} - {$bJamSelesai} WIB berada di luar jam operasional baru ({$newBuka} - {$newTutup} WIB). Ajukan jadwal ulang terlebih dahulu.");
+                    $tzLabel = \App\Services\BookingScheduleService::getTimezoneLabel();
+                    return redirect()->back()->withInput()->with('error', "Gagal menyimpan jadwal: Pesanan aktif ({$code}) pada {$dayName} (" . date('d M Y', strtotime($bDate)) . ") jam {$bJamMulai} - {$bJamSelesai} {$tzLabel} berada di luar jam operasional baru ({$newBuka} - {$newTutup} {$tzLabel}). Ajukan jadwal ulang terlebih dahulu.");
                 }
             }
         }
@@ -309,7 +311,8 @@ class AvailabilityController extends Controller
                 return redirect()->back()->withInput()->with('error', 'Format jam penutupan jadwal tidak valid.');
             }
             if ($startSlot >= $endSlot) {
-                return redirect()->back()->withInput()->with('error', "Jam selesai penutupan jadwal ({$endSlot} WIB) harus lebih akhir daripada jam mulai ({$startSlot} WIB).");
+                $tzLabel = \App\Services\BookingScheduleService::getTimezoneLabel();
+                return redirect()->back()->withInput()->with('error', "Jam selesai penutupan jadwal ({$endSlot} {$tzLabel}) harus lebih akhir daripada jam mulai ({$startSlot} {$tzLabel}).");
             }
 
             $startTimeDb = $startSlot . ':00';
@@ -317,7 +320,7 @@ class AvailabilityController extends Controller
 
             // Zero-Break Guard: Cek apakah ada pesanan aktif pada tanggal/rentang jam tersebut (termasuk multi-hari)
             $conflict = Contract::where('id_photographer', $photographer->id)
-                ->whereIn('status_contract', ['active', 'approved', 'pending_payment'])
+                ->whereIn('status_contract', ['draft', 'active', 'approved', 'pending_payment'])
                 ->whereHas('bookingDetail', function ($q) use ($request, $startTimeDb, $endTimeDb) {
                     $q->whereDate('booking_date', '<=', $request->tanggal)
                       ->whereRaw('COALESCE(booking_end_date, booking_date) >= ?', [$request->tanggal])
@@ -336,7 +339,8 @@ class AvailabilityController extends Controller
                 $code = 'KTRK-' . str_pad($conflict->id, 5, '0', STR_PAD_LEFT);
                 $clientName = $conflict->client->nama ?? 'Klien';
                 $slotTime = substr($conflict->bookingDetail->jam_mulai, 0, 5) . ' - ' . substr($conflict->bookingDetail->jam_selesai, 0, 5);
-                return redirect()->back()->withInput()->with('error', "Gagal menutup slot jam: Ada pesanan aktif ({$code}) dari {$clientName} pada jam {$slotTime} WIB. Ajukan jadwal ulang terlebih dahulu.");
+                $tzLabel = \App\Services\BookingScheduleService::getTimezoneLabel();
+                return redirect()->back()->withInput()->with('error', "Gagal menutup slot jam: Ada pesanan aktif ({$code}) dari {$clientName} pada jam {$slotTime} {$tzLabel}. Ajukan jadwal ulang terlebih dahulu.");
             }
 
             PhotographerAvailability::create([
@@ -345,7 +349,7 @@ class AvailabilityController extends Controller
                 'jam_mulai' => $startTimeDb,
                 'jam_selesai' => $endTimeDb,
                 'status' => 'blocked',
-                'keterangan' => trim($request->keterangan) ?: "Penutupan jam {$startSlot} - {$endSlot} WIB",
+                'keterangan' => trim($request->keterangan) ?: ("Penutupan jam {$startSlot} - {$endSlot} " . \App\Services\BookingScheduleService::getTimezoneLabel()),
             ]);
         } else {
             // All day block (single date or date range)
@@ -372,7 +376,7 @@ class AvailabilityController extends Controller
                 $curDate = $dt->format('Y-m-d');
 
                 $conflict = Contract::where('id_photographer', $photographer->id)
-                    ->whereIn('status_contract', ['active', 'approved', 'pending_payment'])
+                    ->whereIn('status_contract', ['draft', 'active', 'approved', 'pending_payment'])
                     ->whereHas('bookingDetail', function ($q) use ($curDate) {
                         $q->whereDate('booking_date', '<=', $curDate)
                           ->whereRaw('COALESCE(booking_end_date, booking_date) >= ?', [$curDate]);

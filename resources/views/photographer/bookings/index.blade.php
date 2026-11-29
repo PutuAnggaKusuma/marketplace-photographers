@@ -370,7 +370,7 @@
 
 
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
 
 
 
@@ -517,10 +517,11 @@
                 @php
                     $statusLabels = [
                         'all' => 'Semua Status Order',
-                        'pending_review' => 'Perlu Direview',
+                        'pending_review' => 'Menunggu Konfirmasi Fotografer',
                         'pending_payment' => 'Menunggu Pembayaran Klien',
                         'confirmed' => 'Jadwal Terkonfirmasi',
                         'pending_client' => 'Menunggu Konfirmasi Klien',
+                        'revision' => 'Menunggu Revisi Fotografer',
                         'completed' => 'Selesai',
                         'cancelled' => 'Dibatalkan',
                         'expired' => 'Kadaluarsa',
@@ -665,7 +666,7 @@
 
 
 
-                <table class="w-full text-left border-collapse">
+                <table class="w-full min-w-[760px] text-left border-collapse">
 
 
 
@@ -759,7 +760,7 @@
 
                                         <p class="text-xs text-gray-400 dark:text-gray-500 font-medium">{{ $client->nomor_telepon ?: '-' }}</p>
 
-                                        @if($client && $client->receivedPhotographerReviews && $client->receivedPhotographerReviews->count() > 0)
+                                        @if($client && $client->receivedPhotographerReviews && $client->receivedPhotographerReviews->count() > 0 && $c->status_contract !== 'cancelled')
 
                                             <div class="flex items-center gap-1 text-xs font-extrabold text-amber-600 dark:text-amber-400 pt-0.5" title="Reputasi Klien berdasarkan {{ $client->receivedPhotographerReviews->count() }} penilaian fotografer">
 
@@ -795,7 +796,7 @@
 
 
 
-                                        <span class="font-bold text-gray-800 dark:text-gray-200 block">{{ $detail->service->nama_layanan ?? 'Paket Kustom' }}</span>
+                                        <span class="font-bold text-gray-800 dark:text-gray-200 block">{{ $detail?->service?->nama_layanan ?? 'Paket Kustom' }}</span>
 
 
 
@@ -811,7 +812,7 @@
                                                 $pStart = $detail?->jam_mulai ? substr($detail->jam_mulai, 0, 5) : null;
                                                 $pEnd = $detail?->jam_selesai ? substr($detail->jam_selesai, 0, 5) : null;
                                             @endphp
-                                            <div>{{ $pStart ? ($pEnd ? "{$pStart} - {$pEnd} WIB" : "{$pStart} WIB") . ' (' . ($detail->effective_duration_hours ?? 1) . ' Jam)' : '-' }}</div>
+                                            <div>{{ $pStart ? ($pEnd ? "{$pStart} - {$pEnd} " . \App\Services\BookingScheduleService::getTimezoneLabel() : "{$pStart} " . \App\Services\BookingScheduleService::getTimezoneLabel()) . ' (' . ($detail->effective_duration_hours ?? 1) . ' Jam)' : '-' }}</div>
 
 
 
@@ -855,7 +856,7 @@
 
 
 
-                                                    <span class="block text-xs text-gray-600 dark:text-gray-400">Jadwal baru: {{ $detail->reschedule_date ? \Carbon\Carbon::parse($detail->reschedule_date)->translatedFormat('d F Y') : '-' }} | {{ $detail->reschedule_time ? substr($detail->reschedule_time, 0, 5) . ' WIB' : '-' }}</span>
+                                                    <span class="block text-xs text-gray-600 dark:text-gray-400">Jadwal baru: {{ $detail->reschedule_date ? \Carbon\Carbon::parse($detail->reschedule_date)->translatedFormat('d F Y') : '-' }} | {{ $detail->reschedule_time ? substr($detail->reschedule_time, 0, 5) . ' ' . \App\Services\BookingScheduleService::getTimezoneLabel() : '-' }}</span>
 
 
 
@@ -883,7 +884,7 @@
 
 
 
-                                                        <span class="font-black text-gray-900 dark:text-white block mt-0.5">{{ $detail->reschedule_date ? \Carbon\Carbon::parse($detail->reschedule_date)->translatedFormat('d F Y') : '-' }} | {{ $detail->reschedule_time ? substr($detail->reschedule_time, 0, 5) . ' WIB' : '-' }}</span>
+                                                        <span class="font-black text-gray-900 dark:text-white block mt-0.5">{{ $detail->reschedule_date ? \Carbon\Carbon::parse($detail->reschedule_date)->translatedFormat('d F Y') : '-' }} | {{ $detail->reschedule_time ? substr($detail->reschedule_time, 0, 5) . ' ' . \App\Services\BookingScheduleService::getTimezoneLabel() : '-' }}</span>
 
 
 
@@ -1001,7 +1002,7 @@
                                     @php
                                         $hasPhotos = !empty($detail?->hasil_foto_url);
                                         $isValidated = (bool) $c->is_validated_client;
-                                        $isRevision = $hasPhotos && !$isValidated && ($c->status_contract === 'active' || str_starts_with($detail?->catatan_fotografer ?? '', 'Klien meminta revisi:'));
+                                        $isRevision = $hasPhotos && !$isValidated && str_starts_with($detail?->catatan_fotografer ?? '', 'Klien meminta revisi:');
                                         $clientName = $client->nama ?? ($client->user->nama ?? 'Klien');
                                         $serviceName = $detail?->service?->nama_layanan ?? 'sesi pemotretan';
                                         $bookingDateStr = $detail?->booking_date ? \Carbon\Carbon::parse($detail->booking_date)->translatedFormat('d M Y') : '';
@@ -1015,7 +1016,7 @@
                                     @elseif($c->status_contract === 'completed' && $isValidated)
                                         <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">Selesai</span>
                                     @elseif($isRevision)
-                                        <span class="text-xs font-bold text-amber-600 dark:text-amber-400">Revisi Diminta</span>
+                                        <span class="text-xs font-bold text-amber-600 dark:text-amber-400">Menunggu Revisi Fotografer</span>
                                     @elseif($hasPhotos && !$isValidated)
                                         <span class="text-xs font-bold text-blue-600 dark:text-blue-400">Menunggu Konfirmasi Klien</span>
                                     @elseif($c->status_contract === 'active')
@@ -1023,7 +1024,7 @@
                                     @elseif($c->status_contract === 'pending_payment' || ($detail?->status_booking === 'confirmed' && $c->is_validated_photographer))
                                         <span class="text-xs font-bold text-amber-600 dark:text-amber-400">Menunggu Pembayaran Klien</span>
                                     @else
-                                        <span class="text-xs font-bold text-amber-500 dark:text-amber-400">Perlu Direview</span>
+                                        <span class="text-xs font-bold text-amber-500 dark:text-amber-400">Menunggu Konfirmasi Fotografer</span>
                                     @endif
                                 </td>
 
@@ -1037,11 +1038,41 @@
                                 <td class="py-4 px-4 sm:px-6 align-top text-center whitespace-nowrap">
                                     @php
                                         $isDropup = ($loop->count > 2 && ($loop->last || $loop->remaining < 2)) || ($loop->count === 2 && $loop->last);
+                                        $clientName = $client->nama ?? 'Klien';
+                                        $serviceName = $detail?->service?->nama_layanan ?? 'sesi foto';
+                                        $isFullyCompleted = $c->status_contract === 'completed' && $isValidated;
+
+                                        if ($c->status_contract === 'pending_payment') {
+                                            $photographerChatPrefill = "Halo {$clientName}, saya telah menyetujui reservasi sesi {$serviceName}. Tagihan pembayaran telah aktif di sistem. Apakah ada hal yang ingin didiskusikan terlebih dahulu?";
+                                        } elseif ($isRevision) {
+                                            $photographerChatPrefill = "Halo {$clientName}, saya telah menerima catatan permintaan revisi untuk sesi {$serviceName}. Saya akan segera memperbarui hasil fotonya ya!";
+                                        } elseif ($hasPhotos && !$isValidated) {
+                                            $photographerChatPrefill = "Halo {$clientName}, tautan galeri hasil foto untuk sesi {$serviceName} sudah saya unggah. Silakan dicek dan konfirmasi jika hasilnya sudah sesuai ya!";
+                                        } elseif ($c->status_contract === 'active' && empty($detail?->hasil_foto_url)) {
+                                            $photographerChatPrefill = "Halo {$clientName}, jadwal sesi pemotretan {$serviceName} sudah terkonfirmasi. Apakah ada persiapan atau konsep khusus yang ingin disepakati?";
+                                        } elseif ($isFullyCompleted) {
+                                            $photographerChatPrefill = "Halo {$clientName}, terima kasih telah mempercayakan sesi pemotretan {$serviceName} kepada saya. Semoga Anda puas dengan hasilnya!";
+                                        } elseif ($detail && $detail->status_booking === 'pending') {
+                                            $photographerChatPrefill = "Halo {$clientName}, mengenai pengajuan reservasi sesi {$serviceName}, apakah ada catatan khusus mengenai lokasi atau konsep acara?";
+                                        } else {
+                                            $photographerChatPrefill = '';
+                                        }
+
+                                        $photographerChatUrl = $photographerChatPrefill
+                                            ? route('photographer.chat.client', ['clientId' => $c->id_client, 'prefill' => $photographerChatPrefill])
+                                            : route('photographer.chat.client', $c->id_client);
+
+                                        // Evaluasi Tombol Utama (Primary Action)
+                                        $isPrimaryTerima = $detail && $detail->status_booking === 'pending';
+                                        $isPrimaryUpload = ($c->status_contract === 'active' && empty($detail?->hasil_foto_url)) || $isRevision;
+                                        $isPrimaryNilai = $isFullyCompleted && !$c->photographerClientReview;
+                                        $isPrimaryBukaDrive = $isFullyCompleted && $c->photographerClientReview && !empty($detail?->hasil_foto_url);
+                                        $isPrimaryChat = !$isPrimaryTerima && !$isPrimaryUpload && !$isPrimaryNilai && !$isPrimaryBukaDrive;
                                     @endphp
                                     <div class="flex items-center justify-center gap-1.5" x-data="{ menuOpen: false }">
 
                                         {{-- 1. TOMBOL UTAMA (PRIMARY ACTION) --}}
-                                        @if($detail && $detail->status_booking === 'pending')
+                                        @if($isPrimaryTerima)
                                             <button type="button" 
                                                     @click="$dispatch('open-confirm-modal', {
                                                         title: 'Terima Booking Sesi Foto?',
@@ -1056,40 +1087,27 @@
                                                     class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 font-bold text-xs transition min-w-[60px] text-center shadow-2xs cursor-pointer">
                                                 Terima
                                             </button>
-                                        @elseif($c->status_contract === 'active')
+                                        @elseif($isPrimaryUpload)
                                             <button type="button" 
                                                     @click="selectedContractId = {{ $c->id }}; selectedClientName = '{{ addslashes($client->nama ?? 'Klien') }}'; uploadModal = true" 
                                                     class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/80 dark:border-amber-900/60 font-bold text-xs transition min-w-[60px] text-center shadow-2xs cursor-pointer">
-                                                Upload Hasil Foto
+                                                Upload
                                             </button>
-                                        @elseif($c->status_contract === 'pending_payment')
-                                            <a href="{{ route('photographer.chat.client', $c->id_client) }}" 
-                                               class="px-3 py-1.5 rounded-lg bg-gray-50 hover:bg-gray-100 text-gray-700 dark:bg-gray-700/60 dark:text-gray-200 border border-gray-200 dark:border-gray-700 font-bold text-xs transition min-w-[60px] text-center shadow-2xs inline-block">
-                                                Chat Klien
+                                        @elseif($isPrimaryNilai)
+                                            <button type="button" 
+                                                    @click="openRateModal({{ $c->id }}, '{{ addslashes($client->nama ?? 'Klien') }}', 5, '', 5, 5, 5)" 
+                                                    class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/80 dark:border-amber-900/60 font-bold text-xs transition min-w-[60px] text-center shadow-2xs cursor-pointer">
+                                                Nilai
+                                            </button>
+                                        @elseif($isPrimaryBukaDrive)
+                                            <a href="{{ $detail->hasil_foto_url }}" target="_blank" 
+                                               class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/60 font-bold text-xs transition min-w-[60px] text-center shadow-2xs inline-block">
+                                                Drive
                                             </a>
-                                        @elseif($c->status_contract === 'completed' || ($detail && $detail->status_booking === 'completed'))
-                                            @if(!$c->photographerClientReview)
-                                                <button type="button" 
-                                                        @click="openRateModal({{ $c->id }}, '{{ addslashes($client->nama ?? 'Klien') }}', 5, '', 5, 5, 5)" 
-                                                        class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/80 dark:border-amber-900/60 font-bold text-xs transition min-w-[60px] text-center shadow-2xs cursor-pointer">
-                                                    Nilai Klien
-                                                </button>
-                                            @elseif($detail && $detail->hasil_foto_url)
-                                                <a href="{{ $detail->hasil_foto_url }}" target="_blank" 
-                                                   class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/60 font-bold text-xs transition min-w-[60px] text-center shadow-2xs inline-block">
-                                                    Buka Link Drive
-                                                </a>
-                                            @else
-                                                <button type="button" 
-                                                        @click="openRateModal({{ $c->id }}, '{{ addslashes($client->nama ?? 'Klien') }}', {{ $c->photographerClientReview->rating }}, '{{ addslashes($c->photographerClientReview->ulasan ?? '') }}', {{ $c->photographerClientReview->ketepatan_waktu }}, {{ $c->photographerClientReview->komunikasi }}, {{ $c->photographerClientReview->kerjasama }})" 
-                                                        class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/80 dark:border-amber-900/60 font-bold text-xs transition min-w-[60px] text-center shadow-2xs cursor-pointer">
-                                                    Ubah Ulasan
-                                                </button>
-                                            @endif
                                         @else
-                                            <a href="{{ route('photographer.chat.client', $c->id_client) }}" 
+                                            <a href="{{ $photographerChatUrl }}" 
                                                class="px-3 py-1.5 rounded-lg bg-gray-50 hover:bg-gray-100 text-gray-700 dark:bg-gray-700/60 dark:text-gray-200 border border-gray-200 dark:border-gray-700 font-bold text-xs transition min-w-[60px] text-center shadow-2xs inline-block">
-                                                Chat Klien
+                                                Chat
                                             </a>
                                         @endif
 
@@ -1118,45 +1136,46 @@
                                                      style="display: none;">
 
                                                     <!-- Chat Klien (Hanya tampil jika bukan tombol utama di luar agar tidak duplikat per Rule #69) -->
-                                                    @if(($detail && $detail->status_booking === 'pending') || $c->status_contract === 'active' || ($c->status_contract === 'completed' || ($detail && $detail->status_booking === 'completed')))
-                                                        <a href="{{ route('photographer.chat.client', $c->id_client) }}" 
+                                                    @if(!$isPrimaryChat)
+                                                        <a href="{{ $photographerChatUrl }}" 
                                                            class="w-full px-4 py-2.5 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-amber-50 dark:hover:bg-amber-950/40 hover:text-amber-600 block transition text-left">
-                                                            Chat Klien
+                                                            Chat
                                                         </a>
                                                     @endif
 
-                                                    <!-- Ajukan Jadwal Ulang -->
-                                                    @if($detail && !in_array($c->status_contract, ['completed', 'cancelled']) && $detail->reschedule_status !== 'pending')
-                                                        <button type="button" 
-                                                                @click="menuOpen = false; rescheduleContractId = {{ $c->id }}; rescheduleClientName = '{{ addslashes($client->nama ?? 'Klien') }}'; rescheduleModal = true" 
-                                                                class="w-full px-4 py-2.5 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-amber-50 dark:hover:bg-amber-950/40 hover:text-amber-600 block transition text-left cursor-pointer">
-                                                            Ajukan Jadwal Ulang
-                                                        </button>
-                                                    @endif
-
-                                                    <!-- Menu Tambahan Status Completed -->
-                                                    @if($c->status_contract === 'completed' || ($detail && $detail->status_booking === 'completed'))
-                                                        @if($detail && $detail->hasil_foto_url)
-                                                            @if(!$c->photographerClientReview)
-                                                                <a href="{{ $detail->hasil_foto_url }}" target="_blank" 
-                                                                   class="w-full px-4 py-2.5 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-amber-50 dark:hover:bg-amber-950/40 hover:text-amber-600 block transition text-left">
-                                                                    Buka Link Drive
-                                                                </a>
-                                                            @endif
+                                                    <!-- Akses Hasil Foto (Buka Link Drive & Perbarui Link) -->
+                                                    @if($hasPhotos)
+                                                        @if(!$isPrimaryBukaDrive)
+                                                            <a href="{{ $detail->hasil_foto_url }}" target="_blank" 
+                                                               class="w-full px-4 py-2.5 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-amber-50 dark:hover:bg-amber-950/40 hover:text-amber-600 block transition text-left">
+                                                                Drive
+                                                            </a>
+                                                        @endif
+                                                        @if(!$isPrimaryUpload)
                                                             <button type="button" 
                                                                     @click="menuOpen = false; selectedContractId = {{ $c->id }}; selectedClientName = '{{ addslashes($client->nama ?? 'Klien') }}'; uploadModal = true" 
                                                                     class="w-full px-4 py-2.5 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-amber-50 dark:hover:bg-amber-950/40 hover:text-amber-600 block transition text-left cursor-pointer">
-                                                                Perbarui Link
+                                                                Upload
                                                             </button>
                                                         @endif
+                                                    @endif
 
-                                                        @if($c->photographerClientReview)
-                                                            <button type="button" 
-                                                                    @click="menuOpen = false; openRateModal({{ $c->id }}, '{{ addslashes($client->nama ?? 'Klien') }}', {{ $c->photographerClientReview->rating }}, '{{ addslashes($c->photographerClientReview->ulasan ?? '') }}', {{ $c->photographerClientReview->ketepatan_waktu }}, {{ $c->photographerClientReview->komunikasi }}, {{ $c->photographerClientReview->kerjasama }})" 
-                                                                    class="w-full px-4 py-2.5 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-amber-50 dark:hover:bg-amber-950/40 hover:text-amber-600 block transition text-left cursor-pointer">
-                                                                Ubah Ulasan
-                                                            </button>
-                                                        @endif
+                                                    <!-- Ubah Ulasan (Hanya jika sesi sudah selesai penuh & fotografer sudah pernah menilai) -->
+                                                    @if($isFullyCompleted && $c->photographerClientReview)
+                                                        <button type="button" 
+                                                                @click="menuOpen = false; openRateModal({{ $c->id }}, '{{ addslashes($client->nama ?? 'Klien') }}', {{ $c->photographerClientReview->rating }}, '{{ addslashes($c->photographerClientReview->ulasan ?? '') }}', {{ $c->photographerClientReview->ketepatan_waktu }}, {{ $c->photographerClientReview->komunikasi }}, {{ $c->photographerClientReview->kerjasama }})" 
+                                                                class="w-full px-4 py-2.5 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-amber-50 dark:hover:bg-amber-950/40 hover:text-amber-600 block transition text-left cursor-pointer">
+                                                            Ubah Nilai
+                                                        </button>
+                                                    @endif
+
+                                                    <!-- Ajukan Jadwal Ulang -->
+                                                    @if($detail && !in_array($c->status_contract, ['completed', 'cancelled']) && empty($detail->hasil_foto_url) && $detail->reschedule_status !== 'pending')
+                                                        <button type="button" 
+                                                                @click="menuOpen = false; rescheduleContractId = {{ $c->id }}; rescheduleClientName = '{{ addslashes($client->nama ?? 'Klien') }}'; rescheduleModal = true" 
+                                                                class="w-full px-4 py-2.5 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-amber-50 dark:hover:bg-amber-950/40 hover:text-amber-600 block transition text-left cursor-pointer">
+                                                            Reschedule
+                                                        </button>
                                                     @endif
 
                                                     <!-- Aksi Destruktif -->
@@ -1164,13 +1183,13 @@
                                                         <button type="button" 
                                                                 @click="menuOpen = false; cancelContractId = {{ $c->id }}; cancelClientName = '{{ addslashes($client->nama ?? 'Klien') }}'; cancelModal = true" 
                                                                 class="w-full px-4 py-2.5 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 block transition text-left cursor-pointer border-t border-gray-100 dark:border-gray-700/60">
-                                                            Tolak Sesi
+                                                            Tolak
                                                         </button>
-                                                    @elseif($detail && $detail->status_booking === 'confirmed')
+                                                    @elseif($detail && $detail->status_booking === 'confirmed' && empty($detail->hasil_foto_url))
                                                         <button type="button" 
                                                                 @click="menuOpen = false; cancelContractId = {{ $c->id }}; cancelClientName = '{{ addslashes($client->nama ?? 'Klien') }}'; cancelModal = true" 
                                                                 class="w-full px-4 py-2.5 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 block transition text-left cursor-pointer border-t border-gray-100 dark:border-gray-700/60">
-                                                            Batalkan Sesi
+                                                            Batal
                                                         </button>
                                                     @endif
                                                 </div>
@@ -1194,14 +1213,10 @@
 
 
 
-                                 <td colspan="5" class="py-12 text-center text-gray-400 font-bold text-xs">
-
-
-
-                                     Belum ada order booking masuk ditemukan.
-
-
-
+                                 <td colspan="5" class="py-12 px-4">
+                                     <div class="sticky left-0 w-[calc(100vw-4rem)] max-w-full sm:w-full sm:static mx-auto text-center text-gray-400 font-bold text-xs">
+                                         Belum ada order booking masuk ditemukan.
+                                     </div>
                                  </td>
 
 
@@ -1271,22 +1286,11 @@
 
 
      <div x-show="uploadModal" 
-
-
-
           @click.away="uploadModal = false" 
-
-
-
-          class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" 
-
-
-
+          class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" 
           style="display: none;">
 
-
-
-         <div class="bg-white dark:bg-gray-800 max-w-lg w-full p-6 sm:p-8 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-2xl flex flex-col gap-6">
+         <div class="relative bg-white dark:bg-gray-800 max-w-lg w-full p-6 sm:p-8 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-2xl flex flex-col gap-6 my-auto max-h-[85vh] overflow-y-auto">
 
 
 
@@ -1541,7 +1545,7 @@
 
 
 
-                 class="relative inline-block align-bottom bg-white dark:bg-gray-850 rounded-2xl p-6 sm:p-7 text-center overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full border border-gray-100 dark:border-gray-700">
+                 class="relative inline-block align-bottom bg-white dark:bg-gray-850 rounded-2xl p-6 sm:p-7 text-center max-h-[85vh] overflow-y-auto shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full border border-gray-100 dark:border-gray-700">
 
 
 
@@ -1687,7 +1691,7 @@
 
 
 
-                            Tolak Sesi
+                            Tolak
 
 
 
@@ -1827,7 +1831,7 @@
 
 
 
-                 class="relative inline-block align-bottom bg-white dark:bg-gray-850 rounded-2xl p-6 sm:p-7 text-center overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full border border-gray-100 dark:border-gray-700">
+                 class="relative inline-block align-bottom bg-white dark:bg-gray-850 rounded-2xl p-6 sm:p-7 text-center max-h-[85vh] overflow-y-auto shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full border border-gray-100 dark:border-gray-700">
 
 
 
@@ -1964,7 +1968,7 @@
 
                                 const hh = String(h).padStart(2, '0') + ':00';
 
-                                return { val: hh, label: hh + ' WIB' };
+                                return { val: hh, label: hh + ' {{ \App\Services\BookingScheduleService::getTimezoneLabel() }}' };
 
                             })
 
@@ -2000,7 +2004,7 @@
 
 
 
-                                    <span x-text="selectedTime ? (selectedTime + ' WIB') : 'Pilih Jam Mulai'"></span>
+                                    <span x-text="selectedTime ? (selectedTime + ' {{ \App\Services\BookingScheduleService::getTimezoneLabel() }}') : 'Pilih Jam Mulai'"></span>
 
 
 
@@ -2295,7 +2299,7 @@
 
 
 
-                 class="relative inline-block align-bottom bg-white dark:bg-gray-850 rounded-2xl p-6 sm:p-7 text-center overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border border-gray-100 dark:border-gray-700">
+                 class="relative inline-block align-bottom bg-white dark:bg-gray-850 rounded-2xl p-6 sm:p-7 text-center max-h-[85vh] overflow-y-auto shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border border-gray-100 dark:border-gray-700">
 
 
 

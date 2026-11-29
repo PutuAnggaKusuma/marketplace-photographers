@@ -68,15 +68,6 @@
       });
   }
 }">
-        window.history.pushState(null, '', url);
-        this.isLoading = false;
-      })
-      .catch(err => {
-        console.error(err);
-        this.isLoading = false;
-      });
-  }
-}">
 
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
 
@@ -90,27 +81,27 @@
     </div>
 
     <!-- 4 Clean Summary Metric Cards (Matching Dashboard & Table Standard - Rule #64) -->
-    <div id="dashboard-stats-container" class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+    <div id="dashboard-stats-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
       <!-- Card 1: Total Galeri -->
-      <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700/80 shadow-2xs space-y-2">
+      <div class="bg-white dark:bg-gray-800 p-3.5 sm:p-5 rounded-2xl border border-gray-200 dark:border-gray-700/80 shadow-2xs space-y-2">
         <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider block">Total Galeri</span>
         <h2 class="text-xs font-black text-gray-900 dark:text-white tracking-tight">{{ $stats['total'] ?? 0 }} Sesi</h2>
       </div>
 
       <!-- Card 2: Menunggu Konfirmasi -->
-      <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700/80 shadow-2xs space-y-2">
+      <div class="bg-white dark:bg-gray-800 p-3.5 sm:p-5 rounded-2xl border border-gray-200 dark:border-gray-700/80 shadow-2xs space-y-2">
         <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider block">Menunggu Konfirmasi</span>
         <h2 class="text-xs font-black text-gray-900 dark:text-white tracking-tight">{{ $stats['pending_client'] ?? 0 }} Sesi</h2>
       </div>
 
       <!-- Card 3: Selesai Disetujui -->
-      <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700/80 shadow-2xs space-y-2">
+      <div class="bg-white dark:bg-gray-800 p-3.5 sm:p-5 rounded-2xl border border-gray-200 dark:border-gray-700/80 shadow-2xs space-y-2">
         <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider block">Selesai Disetujui</span>
         <h2 class="text-xs font-black text-gray-900 dark:text-white tracking-tight">{{ $stats['completed'] ?? 0 }} Sesi</h2>
       </div>
 
       <!-- Card 4: Belum Diulas -->
-      <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700/80 shadow-2xs space-y-2">
+      <div class="bg-white dark:bg-gray-800 p-3.5 sm:p-5 rounded-2xl border border-gray-200 dark:border-gray-700/80 shadow-2xs space-y-2">
         <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider block">Belum Diulas</span>
         <h2 class="text-xs font-black text-gray-900 dark:text-white tracking-tight">{{ $stats['unreviewed'] ?? 0 }} Sesi</h2>
       </div>
@@ -125,6 +116,7 @@
           $statusLabels = [
             'all' => 'Semua Status Galeri',
             'pending' => 'Menunggu Konfirmasi Klien',
+            'revision' => 'Menunggu Revisi Fotografer',
             'completed' => 'Selesai Disetujui',
             'unreviewed' => 'Belum Diulas',
             'reviewed' => 'Sudah Diulas'
@@ -218,65 +210,38 @@
                   </h3>
 
                   <p class="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
-
-                    {{ $detail->service->nama_layanan ?? 'Sesi Fotografi' }}
-
+                    {{ $detail?->service?->nama_layanan ?? 'Penawaran Khusus' }}
                   </p>
-
                 </div>
-
               </div>
 
-              @if(!$testimonial)
-
-                <button type="button" 
-
-                        @click="$dispatch('open-review-modal', {
-
-                            contractId: {{ $c->id }},
-
-                            photoName: '{{ addslashes($photographer->nama ?? 'Fotografer') }}',
-
-                            serviceName: '{{ addslashes($detail->service->nama_layanan ?? 'Sesi Foto') }}',
-
-                            isEdit: false
-
-                        })"
-
-                        class="text-xs font-extrabold text-amber-400 dark:text-amber-400 underline underline-offset-4 decoration-amber-400 hover:text-amber-300 hover:decoration-amber-300 transition cursor-pointer shrink-0">
-
-                  Beri Ulasan
-
-                </button>
-
-              @else
-
-                <button type="button" 
-
-                        @click="$dispatch('open-review-modal', {
-
-                            contractId: {{ $c->id }},
-
-                            testimonialId: {{ $testimonial->id }},
-
-                            photoName: '{{ addslashes($photographer->nama ?? 'Fotografer') }}',
-
-                            serviceName: '{{ addslashes($detail->service->nama_layanan ?? 'Sesi Foto') }}',
-
-                            rating: {{ (int) $testimonial->rating }},
-
-                            reviewText: '{{ addslashes($testimonial->deskripsi_review) }}',
-
-                            isEdit: true
-
-                        })"
-
-                        class="text-xs font-bold text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 underline underline-offset-4 decoration-gray-400/60 hover:decoration-gray-600 transition cursor-pointer shrink-0">
-
-                  Sudah Direview
-
-                </button>
-
+              @if($c->status_contract === 'completed' && $c->is_validated_client)
+                @if(!$testimonial)
+                  <button type="button" 
+                          @click="$dispatch('open-review-modal', {
+                              contractId: {{ $c->id }},
+                              photoName: '{{ addslashes($photographer->nama ?? 'Fotografer') }}',
+                              serviceName: '{{ addslashes($detail?->service?->nama_layanan ?? 'Penawaran Khusus') }}',
+                              isEdit: false
+                          })"
+                          class="text-xs font-extrabold text-amber-500 dark:text-amber-400 underline underline-offset-4 decoration-amber-500 hover:text-amber-600 hover:decoration-amber-600 transition cursor-pointer shrink-0">
+                    Beri Ulasan
+                  </button>
+                @else
+                  <button type="button" 
+                          @click="$dispatch('open-review-modal', {
+                              contractId: {{ $c->id }},
+                              testimonialId: {{ $testimonial->id }},
+                              photoName: '{{ addslashes($photographer->nama ?? 'Fotografer') }}',
+                              serviceName: '{{ addslashes($detail?->service?->nama_layanan ?? 'Penawaran Khusus') }}',
+                              rating: {{ (int) $testimonial->rating }},
+                              reviewText: '{{ addslashes($testimonial->deskripsi_review) }}',
+                              isEdit: true
+                          })"
+                          class="text-xs font-bold text-gray-500 dark:text-gray-400 hover:text-amber-600 dark:hover:text-amber-400 underline underline-offset-4 decoration-gray-400/60 hover:decoration-amber-500 transition cursor-pointer shrink-0">
+                    Edit Ulasan
+                  </button>
+                @endif
               @endif
 
             </div>
@@ -305,68 +270,52 @@
 
                     <td class="text-gray-400 font-medium px-1 py-1.5">:</td>
 
-                    <td class="font-bold text-gray-900 dark:text-white pl-2 py-1.5 truncate">{{ $detail->lokasi }}</td>
+                    <td class="font-bold text-gray-900 dark:text-white pl-2 py-1.5 max-w-[170px] sm:max-w-xs truncate" title="{{ $detail->lokasi }}">{{ $detail->lokasi }}</td>
 
                   </tr>
 
                 @endif
 
+                @php
+                  $isRevisionPending = str_starts_with($detail?->catatan_fotografer ?? '', 'Klien meminta revisi:');
+                @endphp
                 <tr class="align-baseline">
-
                   <td class="text-gray-400 font-medium whitespace-nowrap pr-2.5 py-1.5">Status</td>
-
                   <td class="text-gray-400 font-medium px-1 py-1.5">:</td>
-
-                  <td class="font-bold pl-2 py-1.5 {{ $c->is_validated_client ? 'text-emerald-600 dark:text-emerald-400' : 'text-blue-600 dark:text-blue-400' }}">
-
-                    {{ $c->is_validated_client ? 'Selesai' : 'Menunggu Konfirmasi Klien' }}
-
+                  <td class="font-bold pl-2 py-1.5 {{ $c->is_validated_client ? 'text-emerald-600 dark:text-emerald-400' : ($isRevisionPending ? 'text-amber-600 dark:text-amber-400' : 'text-blue-600 dark:text-blue-400') }}">
+                    {{ $c->is_validated_client ? 'Selesai' : ($isRevisionPending ? 'Menunggu Revisi Fotografer' : 'Menunggu Konfirmasi Klien') }}
                   </td>
-
                 </tr>
-
               </tbody>
-
             </table>
 
             <!-- Tautan Album Google Drive -->
-
             <div class="space-y-1.5 text-xs">
-
               <span class="text-[10px] font-medium uppercase tracking-wider text-gray-400 dark:text-gray-500 block">
-
                 Tautan Album Google Drive:
-
               </span>
-
               <a href="{{ $detail->hasil_foto_url }}" target="_blank" class="font-mono text-xs text-gray-900 dark:text-white font-bold underline underline-offset-4 decoration-gray-900/40 dark:decoration-white/40 hover:text-gray-600 dark:hover:text-gray-300 inline-flex items-center gap-1.5 break-all leading-relaxed transition group">
-
                 <span class="break-all">{{ $detail->hasil_foto_url }}</span>
-
                 <svg class="w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 text-gray-900 dark:text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-
                   <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
-
                 </svg>
-
               </a>
-
             </div>
 
-            <!-- Pesan Pengantar Fotografer (Clean Text / Tanpa Kotak Badge) -->
+            <!-- Pesan Pengantar / Catatan Revisi (Clean Text / Tanpa Kotak Badge) -->
             <div class="space-y-1.5 pt-1">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400 block">
-                  Pesan Pengantar Fotografer
+                  {{ $isRevisionPending ? 'Catatan Permintaan Revisi' : 'Pesan Pengantar Fotografer' }}
                 </span>
                 <span class="text-[10px] font-bold text-gray-400 dark:text-gray-500 shrink-0">
-                  {{ $photographer->nama ?? 'Fotografer' }}
+                  {{ $isRevisionPending ? 'Oleh Anda' : ($photographer->nama ?? 'Fotografer') }}
                 </span>
               </div>
 
               @if(!empty($detail->catatan_fotografer))
                 <p class="text-xs sm:text-[13px] text-gray-700 dark:text-gray-300 leading-relaxed italic font-normal">
-                  “{{ $detail->catatan_fotografer }}”
+                  “{{ $isRevisionPending ? str_replace('Klien meminta revisi: ', '', $detail->catatan_fotografer) : $detail->catatan_fotografer }}”
                 </p>
               @else
                 <p class="text-xs text-gray-400 dark:text-gray-500 leading-relaxed italic font-normal">
@@ -512,13 +461,14 @@
 
        @keydown.escape.window="openRevisionModal = null" 
 
-       class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+       class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto"
 
        x-transition>
 
     <div @click.away="openRevisionModal = null" 
+         class="relative bg-white dark:bg-gray-800 max-w-md w-full max-h-[85vh] overflow-y-auto p-6 sm:p-7 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl flex flex-col gap-5 my-auto">
 
-         class="bg-white dark:bg-gray-800 max-w-md w-full p-6 sm:p-7 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl flex flex-col gap-5">
+
 
       <div class="flex flex-col gap-1 text-center">
 
@@ -618,7 +568,7 @@
 
           photoName: '{{ addslashes($revContract->photographer->nama ?? 'Fotografer') }}',
 
-          serviceName: '{{ addslashes($revContract->bookingDetail->service->nama_layanan ?? 'Sesi Foto') }}',
+          serviceName: '{{ addslashes($revContract->bookingDetail?->service?->nama_layanan ?? 'Penawaran Khusus') }}',
 
           isEdit: false
 

@@ -80,12 +80,117 @@ class Contract extends Model
         return $this->hasOne(PhotographerClientReview::class, 'id_contract');
     }
 
+    public function customOffer()
+    {
+        return $this->hasOne(ChatCustomOffer::class, 'id_contract');
+    }
+
+    /**
+     * Memeriksa apakah kontrak kadaluarsa otomatis oleh sistem
+     */
+    public function getIsExpiredAttribute(): bool
+    {
+        if ($this->cancellation) {
+            return $this->cancellation->dibatalkan_oleh === null
+                || str_contains(strtolower($this->cancellation->alasan ?? ''), 'kadaluarsa')
+                || str_contains(strtolower($this->cancellation->alasan ?? ''), 'terlewati')
+                || str_contains(strtolower($this->cancellation->alasan ?? ''), 'habis');
+        }
+
+        if ($this->status_contract === 'cancelled' && $this->expired_at && $this->expired_at->isPast()) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Resolusi Nama Layanan / Paket Resmi Kontrak (Rule #70 Anti-AI Slop)
+     */
+    public function getServiceNameAttribute(): string
+    {
+        if ($this->bookingDetail && $this->bookingDetail->service_title) {
+            return $this->bookingDetail->service_title;
+        }
+
+        if ($this->customOffer && $this->customOffer->judul_penawaran) {
+            return $this->customOffer->judul_penawaran;
+        }
+
+        if ($this->payout_notes && str_starts_with($this->payout_notes, 'Pemesanan Penawaran Khusus Chat: ')) {
+            $customTitle = trim(substr($this->payout_notes, strlen('Pemesanan Penawaran Khusus Chat: ')));
+            if ($customTitle) {
+                return $customTitle;
+            }
+        }
+
+        return 'Paket Layanan Fotografi';
+    }
+
     /**
      * Standardized Contract Code (Rule #89 Compliant: clean prefix KTRK-, zero hash symbols)
      */
     public function getContractCodeAttribute(): string
     {
         return 'KTRK-' . str_pad($this->id, 5, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Jumlah pembayaran riil yang telah diterima sistem
+     */
+    public function getActualPaidAmountAttribute(): float
+    {
+        if ($this->relationLoaded('payments')) {
+            $completedPayments = $this->payments->where('payment_status', 'completed');
+            if ($completedPayments->isNotEmpty()) {
+                return (float) $completedPayments->sum('payment_amount');
+            }
+        } else {
+            $completedSum = $this->payments()->where('payment_status', 'completed')->sum('payment_amount');
+            if ($completedSum > 0) {
+                return (float) $completedSum;
+            }
+        }
+
+        if (in_array($this->status_contract, ['active', 'completed']) || in_array($this->status_payout, ['holding', 'ready', 'paid'])) {
+            return (float) ($this->jumlah ?? 0);
+        }
+
+        return 0.0;
+    }
+
+    /**
+     * Pendapatan bersih fotografer (90% atau jumlah - fee marketplace)
+     */
+    public function getNetPayoutAmountAttribute(): float
+    {
+        if ($this->payout_amount > 0) {
+            return (float) $this->payout_amount;
+        }
+
+        $fee = $this->fee_marketplace > 0 ? $this->fee_marketplace : ($this->jumlah * 0.10);
+        return (float) max(0, $this->jumlah - $fee);
+    }
+
+    /**
+     * Dana riil yang ditahan di escrow platform saat ini
+     */
+    public function getActualEscrowHoldingAttribute(): float
+    {
+        if ($this->status_contract === 'cancelled') {
+            return 0.0;
+        }
+
+        $paid = $this->actual_paid_amount;
+        if ($paid <= 0) {
+            return 0.0;
+        }
+
+        if ($this->payment_type === 'dp' && $paid < $this->jumlah) {
+            return (float) ($paid * 0.90);
+        }
+
+        return (float) $this->net_payout_amount;
     }
 
     /**
@@ -110,7 +215,8 @@ class Contract extends Model
      */
     public function calculatePaymentDeadline(?\Carbon\Carbon $fromTime = null): \Carbon\Carbon
     {
-        $now = $fromTime ?: now();
+        $tz = \App\Services\BookingScheduleService::getTimezone();
+        $now = $fromTime ? $fromTime->copy()->timezone($tz) : \Carbon\Carbon::now($tz);
         $booking = $this->relationLoaded('bookingDetail') ? $this->bookingDetail : $this->bookingDetail()->first();
 
         // Fallback jika tidak ada data booking detail
@@ -119,7 +225,7 @@ class Contract extends Model
         }
 
         $timeStr = $booking->jam_mulai ? substr($booking->jam_mulai, 0, 5) : '08:00';
-        $sessionStart = \Carbon\Carbon::parse($booking->booking_date . ' ' . $timeStr);
+        $sessionStart = \Carbon\Carbon::parse($booking->booking_date . ' ' . $timeStr, $tz);
 
         $minutesUntilSession = (int) $now->diffInMinutes($sessionStart, false);
 
@@ -190,5 +296,39 @@ class Contract extends Model
         }
 
         return 'sebelum ' . $this->expired_at->translatedFormat('d F Y, H:i') . ' WIB';
+    }
+
+    /**
+     * Scope untuk kontrak kadaluarsa otomatis oleh sistem
+     */
+    public function scopeExpiredBySystem($query)
+    {
+        return $query->where('status_contract', 'cancelled')
+            ->where(function ($q) {
+                $q->whereDoesntHave('cancellation')
+                  ->orWhereHas('cancellation', function ($cq) {
+                      $cq->whereNull('dibatalkan_oleh')
+                         ->orWhere('alasan', 'like', '%kadaluarsa%')
+                         ->orWhere('alasan', 'like', '%terlewati%')
+                         ->orWhere('alasan', 'like', '%habis%');
+                  })
+                  ->orWhere(function ($eq) {
+                      $eq->whereNotNull('expired_at')->where('expired_at', '<=', now());
+                  });
+            });
+    }
+
+    /**
+     * Scope untuk kontrak dibatalkan manual oleh pengguna
+     */
+    public function scopeCancelledByUser($query)
+    {
+        return $query->where('status_contract', 'cancelled')
+            ->whereHas('cancellation', function ($cq) {
+                $cq->whereNotNull('dibatalkan_oleh')
+                   ->where('alasan', 'not like', '%kadaluarsa%')
+                   ->where('alasan', 'not like', '%terlewati%')
+                   ->where('alasan', 'not like', '%habis%');
+            });
     }
 }

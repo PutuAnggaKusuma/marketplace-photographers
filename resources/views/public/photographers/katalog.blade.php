@@ -19,7 +19,7 @@
 </section>
 
 <!-- Filter & Catalog Section -->
-<section class="py-12 bg-white dark:bg-gray-900/50 min-h-screen"
+<section class="py-8 sm:py-12 bg-white dark:bg-gray-900/50 min-h-screen"
          x-data="{
            loginModal: false,
            loginModalMessage: '',
@@ -36,8 +36,8 @@
          @open-login-modal.window="openLoginModal($event.detail.message, $event.detail.redirectUrl)">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
     
-    <!-- Filter Panel Container (Spacious Card Padding p-8 sm:p-9 lg:p-10) -->
-    <div class="bg-white dark:bg-gray-800 p-8 sm:p-9 lg:p-10 rounded-3xl shadow-xs border border-gray-200/80 dark:border-gray-700/80 space-y-6">
+    <!-- Filter Panel Container -->
+    <div class="bg-white dark:bg-gray-800 p-5 sm:p-8 lg:p-10 rounded-3xl shadow-xs border border-gray-200/80 dark:border-gray-700/80 space-y-6">
       <form id="filterForm" action="{{ route('public.photographers.katalog') }}" method="GET" class="space-y-6">
         <input type="hidden" name="sort" id="sortInput" value="{{ $selectedSort }}">
         @if($locationKeyword)
@@ -213,13 +213,13 @@
           </div>
 
           <!-- Submit & Reset Button Row -->
-          <div class="flex items-center justify-end gap-3 shrink-0">
+          <div class="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto shrink-0 pt-2 sm:pt-0">
             @if($searchKeyword || $selectedProvince || $selectedCity || $selectedCategory || $priceMin || $priceMax || $ratingMin || $locationKeyword || ($selectedSort && $selectedSort !== 'rekomendasi'))
-              <a href="{{ route('public.photographers.katalog') }}" class="text-xs font-bold text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white px-4 py-2.5 transition">
+              <a href="{{ route('public.photographers.katalog') }}" class="text-xs font-bold text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white px-3 py-2.5 transition text-center">
                 Reset filter
               </a>
             @endif
-            <button type="submit" class="px-7 py-3 bg-amber-400 hover:bg-amber-500 text-gray-900 font-extrabold text-xs sm:text-sm rounded-xl shadow-xs transition duration-200">
+            <button type="submit" class="flex-1 sm:flex-none px-7 py-3 bg-amber-400 hover:bg-amber-500 text-gray-900 font-extrabold text-xs sm:text-sm rounded-xl shadow-xs transition duration-200 text-center cursor-pointer">
               Terapkan Filter
             </button>
           </div>
@@ -279,7 +279,7 @@
       @forelse($photographers as $photographer)
         @php
           $lowestPrice = $photographer->services->where('tarif_harga', '>', 0)->min('tarif_harga');
-          $coverPortfolio = $photographer->portfolios->first()?->medias?->first()?->media;
+          $coverPortfolio = $photographer->foto_sampul_url;
           $avatarUrl = $photographer->foto ? (str_starts_with($photographer->foto, 'http') ? $photographer->foto : asset('storage/' . $photographer->foto)) : null;
           $rating = $photographer->rating_average;
           $reviewCount = $photographer->testimonials->count();
@@ -296,7 +296,7 @@
               @else
                 <div class="w-full h-full flex flex-col items-center justify-center bg-gray-100 dark:bg-gray-800 text-gray-400">
                   <svg class="w-10 h-10 mb-1" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>
-                  <span class="text-[10px] font-semibold">Belum ada portofolio</span>
+                  <span class="text-[10px] font-semibold">Belum ada foto sampul</span>
                 </div>
               @endif
 
@@ -571,7 +571,7 @@
          aria-modal="true">
       <div class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm transition-opacity" @click="closeLoginModal()"></div>
       <div class="flex min-h-full items-center justify-center p-4">
-        <div class="relative transform overflow-hidden rounded-2xl bg-white dark:bg-gray-800 text-center shadow-xl transition-all sm:my-8 w-full max-w-[420px] border border-gray-200 dark:border-gray-700 p-7 sm:p-8 flex flex-col gap-4" @click.stop>
+        <div class="relative transform max-h-[85vh] overflow-y-auto rounded-2xl bg-white dark:bg-gray-800 text-center shadow-xl transition-all sm:my-8 w-full max-w-[420px] border border-gray-200 dark:border-gray-700 p-7 sm:p-8 flex flex-col gap-4" @click.stop>
           
           <!-- Plain Close Button Absolute Top Right (SVG Vector per Rule #6 & #59) -->
           <button type="button" @click="closeLoginModal()" class="absolute top-5 right-5 text-gray-400 hover:text-gray-600 dark:hover:text-white transition cursor-pointer p-1" aria-label="Tutup">

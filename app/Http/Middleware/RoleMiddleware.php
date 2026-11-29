@@ -31,6 +31,27 @@ class RoleMiddleware
 
         $user = Auth::user();
 
+        // Cek apakah akun pengguna sedang dibekukan oleh admin
+        if ($user->is_suspended) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            $reason = $user->suspension_reason ? " Alasan: {$user->suspension_reason}." : '';
+            $msg = "Akun Anda sedang dibekukan oleh admin.{$reason} Silakan hubungi admin untuk bantuan lebih lanjut.";
+
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'suspended' => true,
+                    'message' => $msg,
+                    'redirect' => route('login'),
+                ], 403);
+            }
+
+            return redirect()->route('login')->with('error', $msg);
+        }
+
         // Check if user's role is in the allowed roles list
         if (!in_array($user->role, $roles)) {
             if ($request->expectsJson() || $request->ajax()) {

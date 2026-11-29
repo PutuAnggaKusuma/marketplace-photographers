@@ -160,7 +160,7 @@
                                 {{ $log->created_at->format('d M Y') }}
                             </div>
                             <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                                {{ $log->created_at->format('H:i') }} WIB ({{ $log->created_at->diffForHumans() }})
+                                {{ $log->created_at->format('H:i') }} {{ \App\Services\BookingScheduleService::getTimezoneLabel() }} ({{ $log->created_at->diffForHumans() }})
                             </div>
                         </td>
 
@@ -254,10 +254,9 @@
          x-transition:leave="transition ease-in duration-150" 
          x-transition:leave-start="opacity-100" 
          x-transition:leave-end="opacity-0" 
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs" 
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs overflow-y-auto" 
          style="display: none;">
-        <div @click.away="detailModalOpen = false" class="bg-white dark:bg-gray-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative border border-gray-200 dark:border-gray-700 flex flex-col gap-5">
-
+        <div @click.away="detailModalOpen = false" class="bg-white dark:bg-gray-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative border border-gray-200 dark:border-gray-700 flex flex-col gap-5 my-auto">
 
             <!-- Centered Title without icons (Rule #59) -->
             <h3 class="text-lg font-bold text-center text-gray-900 dark:text-white">Detail Metadata Aktivitas</h3>

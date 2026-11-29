@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id" class="h-full">
+<html lang="id" class="min-h-full">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,9 +8,9 @@
     <link rel="shortcut icon" href="{{ asset('favicon.ico') }}" />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
   </head>
-  <body class="min-h-screen bg-gradient-to-b from-amber-50/80 via-[#f6f4f0] to-[#edf0f4] text-gray-900 font-sans antialiased flex items-center justify-center p-4 sm:p-6 lg:p-8 relative">
+  <body class="min-h-screen bg-white lg:bg-[#f6f4f0] lg:bg-gradient-to-b lg:from-amber-50/80 lg:via-[#f6f4f0] lg:to-[#edf0f4] lg:bg-fixed text-gray-900 font-sans antialiased flex items-center justify-center p-0 lg:p-8 relative">
 
-    <div class="max-w-2xl w-full space-y-8 bg-white dark:bg-gray-800 p-8 sm:p-12 lg:p-14 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-2xl relative z-10 animate-auth-card">
+    <div class="lg:max-w-2xl w-full min-h-screen lg:min-h-0 flex flex-col justify-center space-y-8 bg-white dark:bg-gray-800 px-6 py-10 sm:p-12 lg:p-14 rounded-none lg:rounded-3xl border-0 lg:border lg:border-gray-200/80 lg:dark:border-gray-700/80 shadow-none lg:shadow-2xl relative z-10 animate-auth-card">
       
       <!-- Logo & Header -->
       <div class="text-center space-y-3.5">
@@ -96,10 +96,12 @@
           <p x-show="touched.password_confirmation && errors.password_confirmation" x-text="errors.password_confirmation" x-cloak class="text-[11px] font-bold text-red-500 mt-1"></p>
         </div>
 
-        <button type="submit" 
-                class="w-full py-3.5 bg-amber-400 hover:bg-amber-500 text-gray-900 font-extrabold text-xs sm:text-sm rounded-xl shadow-xs transition duration-150 active:scale-98 cursor-pointer text-center mt-2">
-          Perbaharui Data
-        </button>
+        <div class="pt-2">
+          <button type="submit" 
+                  class="w-full py-3.5 px-6 bg-[#222222] hover:bg-amber-400 text-white hover:text-gray-900 font-extrabold text-sm rounded-xl transition duration-200 shadow-md text-center cursor-pointer">
+            Perbaharui Data
+          </button>
+        </div>
       </form>
 
       <script>
@@ -159,9 +161,10 @@
       </script>
 
       <!-- Back to Signin -->
-      <div class="text-center pt-2 border-t border-gray-100 dark:border-gray-700/60">
-        <a href="{{ route('login') }}" class="text-xs font-bold text-gray-600 dark:text-gray-400 hover:text-amber-600 dark:hover:text-amber-400 transition inline-flex items-center gap-1.5">
-          Batal & Kembali ke Halaman Masuk
+      <div class="text-center text-xs sm:text-sm text-gray-500 font-medium pt-2">
+        Sudah ingat kata sandi? 
+        <a href="{{ route('login') }}" class="font-extrabold text-amber-500 hover:text-amber-600 underline underline-offset-4 transition cursor-pointer">
+          Kembali ke Halaman Masuk
         </a>
       </div>
 

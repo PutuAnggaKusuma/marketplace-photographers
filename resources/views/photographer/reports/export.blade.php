@@ -94,7 +94,7 @@
                     No: STMT/{{ $selectedYear }}/{{ str_pad($photographer->id, 4, '0', STR_PAD_LEFT) }}
                 </p>
                 <p class="text-[10px] text-gray-500">
-                    Periode: <strong class="font-bold text-gray-800">Tahun Buku {{ $selectedYear }}</strong> | Diterbitkan: {{ date('d/m/Y H:i') }} WIB
+                    Periode: <strong class="font-bold text-gray-800">Tahun Buku {{ $selectedYear }}</strong> | Diterbitkan: {{ date('d/m/Y H:i') }} {{ \App\Services\BookingScheduleService::getTimezoneLabel() }}
                 </p>
             </div>
         </header>
@@ -172,7 +172,7 @@
                 <span class="text-[10px] text-gray-400 font-mono">Total Transaksi: {{ $contracts->count() }} Sesi</span>
             </div>
 
-            <div class="border border-gray-200 rounded-xl overflow-hidden">
+            <div class="border border-gray-200 rounded-xl overflow-x-auto">
                 <table class="w-full text-left border-collapse text-[11px]">
                     <thead>
                         <tr class="bg-gray-100/90 border-b border-gray-200 text-[10px] font-black uppercase tracking-wider text-gray-700">
@@ -199,11 +199,11 @@
                                 <td class="py-2.5 px-3 text-center text-gray-400 font-mono text-[10px]">{{ $index + 1 }}</td>
                                 <td class="py-2.5 px-3 font-mono font-bold text-gray-900 whitespace-nowrap">{{ $invCode }}</td>
                                 <td class="py-2.5 px-3 text-center font-mono text-gray-600 whitespace-nowrap">
-                                    {{ \Carbon\Carbon::parse($c->bookingDetail->booking_date ?? $c->created_at)->format('d/m/Y') }}
+                                    {{ \Carbon\Carbon::parse($c->bookingDetail?->booking_date ?? $c->created_at)->format('d/m/Y') }}
                                 </td>
                                 <td class="py-2.5 px-3">
                                     <span class="font-bold text-gray-900 block">{{ $c->client->nama ?? ($c->client->user->nama ?? '-') }}</span>
-                                    <span class="text-[10px] text-gray-500 block truncate max-w-xs">{{ $c->bookingDetail->service->nama_layanan ?? 'Paket Layanan Fotografi' }}</span>
+                                    <span class="text-[10px] text-gray-500 block truncate max-w-xs">{{ $c->bookingDetail?->service_title ?? ($c->service_name ?? 'Paket Layanan Fotografi') }}</span>
                                 </td>
                                 <td class="py-2.5 px-3 text-right font-mono text-gray-700 whitespace-nowrap">
                                     {{ number_format($c->jumlah, 0, ',', '.') }}
@@ -225,7 +225,7 @@
                                         </span>
                                     @else
                                         <span class="inline-block text-[9px] font-mono font-bold text-gray-700 bg-gray-100 px-2 py-0.5 rounded border border-gray-200">
-                                            {{ strtoupper($c->status_payout) }}
+                                            {{ $c->status_payout ? strtoupper($c->status_payout) : 'BELUM BAYAR' }}
                                         </span>
                                     @endif
                                 </td>
@@ -250,7 +250,7 @@
                                 {{ number_format($totalMarketplaceFee, 0, ',', '.') }}
                             </td>
                             <td class="py-3 px-3 text-right font-mono text-xs whitespace-nowrap text-gray-900">
-                                {{ number_format($contracts->sum(function($c) { return $c->payout_amount > 0 ? $c->payout_amount : ($c->jumlah * 0.9); }), 0, ',', '.') }}
+                                {{ number_format($totalNetIncome + $totalEscrowPending, 0, ',', '.') }}
                             </td>
                             <td class="py-3 px-3 text-center text-[10px] text-gray-500 font-mono">
                                 {{ $contracts->where('status_payout', 'paid')->count() }}/{{ $contracts->count() }} Payout

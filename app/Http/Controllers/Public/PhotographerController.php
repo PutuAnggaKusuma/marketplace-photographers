@@ -172,9 +172,13 @@ class PhotographerController extends Controller
             });
         }
 
-        // Filter by Price Range
+        // Filter by Price Range (hanya layanan valid yang tarif > 0 dan deskripsi terisi)
         if ($priceMin || $priceMax) {
             $query->whereHas('services', function ($q) use ($priceMin, $priceMax) {
+                $q->whereNotNull('tarif_harga')
+                  ->where('tarif_harga', '>', 0)
+                  ->whereNotNull('deskripsi_layanan')
+                  ->where('deskripsi_layanan', '!=', '');
                 if ($priceMin) {
                     $q->where('tarif_harga', '>=', $priceMin);
                 }
@@ -300,11 +304,12 @@ class PhotographerController extends Controller
         $starDistribution = $starCounts;
 
         // Real-Time Calendar Availability Data (Blocked & Booked Dates)
+        $tzLabel = \App\Services\BookingScheduleService::getTimezoneLabel();
         $blockedDates = $photographer->availabilities
             ->where('tanggal', '>=', date('Y-m-d'))
-            ->mapWithKeys(function ($item) {
+            ->mapWithKeys(function ($item) use ($tzLabel) {
                 $timeInfo = ($item->jam_mulai && $item->jam_selesai && ($item->jam_mulai != '00:00:00' || $item->jam_selesai != '23:59:59'))
-                    ? substr($item->jam_mulai, 0, 5) . ' - ' . substr($item->jam_selesai, 0, 5) . ' WIB'
+                    ? substr($item->jam_mulai, 0, 5) . ' - ' . substr($item->jam_selesai, 0, 5) . ' ' . $tzLabel
                     : 'Seharian Penuh';
                 return [$item->tanggal => [
                     'keterangan' => $item->keterangan ?: 'Libur / Tidak Menerima Sesi',
@@ -348,7 +353,7 @@ class PhotographerController extends Controller
 
         $bookedDates = [];
         foreach ($contractBookings as $b) {
-            $serviceName = $b->service->nama_layanan ?? ($b->is_multi_day ? 'Booking Custom Multi-Hari' : 'Sesi Foto Terjadwal');
+            $serviceName = $b->service?->nama_layanan ?? ($b->is_multi_day ? 'Booking Custom Multi-Hari' : 'Sesi Foto Terjadwal');
             $jamMulai = substr($b->jam_mulai ?: '08:00', 0, 5);
             $jamSelesai = substr($b->jam_selesai ?: '17:00', 0, 5);
             $durasiHours = $b->effective_duration_hours;
@@ -370,8 +375,8 @@ class PhotographerController extends Controller
                     'durasi' => $durasi,
                     'service_name' => $serviceName,
                     'time_formatted' => $b->is_multi_day
-                        ? "Multi-Hari ({$b->date_range_label}, {$jamMulai} - {$jamSelesai} WIB)"
-                        : "{$jamMulai} - {$jamSelesai} WIB",
+                        ? "Multi-Hari ({$b->date_range_label}, {$jamMulai} - {$jamSelesai} {$tzLabel})"
+                        : "{$jamMulai} - {$jamSelesai} {$tzLabel}",
                 ];
             }
         }

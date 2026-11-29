@@ -56,6 +56,11 @@ class BookingController extends Controller
             }
         }
 
+        if (auth()->check() && (int) $photographer->id_user === (int) auth()->id()) {
+            return redirect()->route('public.photographers.show', $photographer->id)
+                ->with('error', 'Anda tidak dapat memesan layanan fotografi milik Anda sendiri.');
+        }
+
 
 
         $allServices = $photographer->services()->with('details')->get();
@@ -199,6 +204,10 @@ class BookingController extends Controller
         $photographerId = (int) $request->input('photographer_id');
 
         $targetPhotographer = RolePhotographer::findOrFail($photographerId);
+        if (auth()->check() && (int) $targetPhotographer->id_user === (int) auth()->id()) {
+            return redirect()->back()->withInput()->with('error', 'Anda tidak dapat memesan layanan fotografi milik Anda sendiri.');
+        }
+
         if (!$targetPhotographer->isPublishedToCatalog()) {
             return redirect()->back()->withInput()->with('error', 'Etalase fotografer belum aktif untuk menerima pemesanan.');
         }
@@ -224,18 +233,6 @@ class BookingController extends Controller
             'latitude' => $lat,
             'longitude' => $lng,
         ];
-
-        $conflictError = BookingScheduleService::validateRegularBookingSlot(
-            $photographerId,
-            $tanggalSesi,
-            $startMin,
-            $endMin,
-            $targetOptions
-        );
-
-        if ($conflictError !== null) {
-            return redirect()->back()->withInput()->with('error', $conflictError);
-        }
 
         $durasi = (int) (($endMin - $startMin) / 60);
         if ($durasi < 1) {
@@ -287,53 +284,99 @@ class BookingController extends Controller
             $draftExpired = now()->addDays(2);
         }
 
-        $contract = Contract::create([
-            'id_client' => $clientProfile->id,
-            'id_photographer' => $photographerId,
-            'jumlah' => $totalAmount,
-            'payment_type' => $paymentType,
-            'jumlah_dp' => $jumlahDp,
-            'fee_marketplace' => $feeMarketplace,
-            'payout_amount' => $payoutAmount,
-            'is_validated_photographer' => false,
-            'is_validated_client' => false,
-            'expired_at' => $draftExpired,
-            'status_contract' => 'draft',
-            'status_payout' => null,
-        ]);
+        $txResult = DB::transaction(function () use (
+            $photographerId,
+            $tanggalSesi,
+            $startMin,
+            $endMin,
+            $targetOptions,
+            $clientProfile,
+            $totalAmount,
+            $paymentType,
+            $jumlahDp,
+            $feeMarketplace,
+            $payoutAmount,
+            $draftExpired,
+            $service,
+            $request,
+            $lat,
+            $lng,
+            $durasi,
+            $initialPaymentAmount,
+            $paymentExternalId
+        ) {
+            RolePhotographer::where('id', $photographerId)->lockForUpdate()->firstOrFail();
 
-        ContractBooking::create([
-            'id_contract' => $contract->id,
-            'id_service' => $service->id,
-            'booking_date' => $tanggalSesi,
-            'booking_end_date' => $tanggalSesi,
-            'jam_mulai' => BookingScheduleService::formatMinutesToDbTime($startMin),
-            'jam_selesai' => BookingScheduleService::formatMinutesToDbTime($endMin),
-            'lokasi' => $request->input('lokasi_acara'),
-            'latitude' => $lat,
-            'longitude' => $lng,
-            'province_code' => $request->input('province_code'),
-            'city_code' => $request->input('city_code'),
-            'catatan_khusus' => $request->input('catatan_khusus'),
-            'durasi' => $durasi,
-            'spare_before_minutes' => $service->getEffectiveSpareBeforeMinutes(),
-            'spare_after_minutes' => $service->getEffectiveSpareAfterMinutes(),
-            'allow_same_location_bypass' => (bool) $service->allow_same_location_bypass,
-            'status_booking' => 'pending',
-        ]);
+            $conflictError = BookingScheduleService::validateRegularBookingSlot(
+                $photographerId,
+                $tanggalSesi,
+                $startMin,
+                $endMin,
+                $targetOptions
+            );
 
-        Payment::create([
-            'id_contract' => $contract->id,
-            'payment_amount' => $initialPaymentAmount,
-            'payment_status' => 'pending',
-            'contract_payment_type' => $paymentType,
-            'payment_type' => 'transfer',
-            'external_id' => $paymentExternalId,
-        ]);
+            if ($conflictError !== null) {
+                return ['error' => $conflictError];
+            }
+
+            $contract = Contract::create([
+                'id_client' => $clientProfile->id,
+                'id_photographer' => $photographerId,
+                'jumlah' => $totalAmount,
+                'payment_type' => $paymentType,
+                'jumlah_dp' => $jumlahDp,
+                'fee_marketplace' => $feeMarketplace,
+                'payout_amount' => $payoutAmount,
+                'is_validated_photographer' => false,
+                'is_validated_client' => false,
+                'expired_at' => $draftExpired,
+                'status_contract' => 'draft',
+                'status_payout' => null,
+            ]);
+
+            ContractBooking::create([
+                'id_contract' => $contract->id,
+                'id_service' => $service->id,
+                'booking_date' => $tanggalSesi,
+                'booking_end_date' => $tanggalSesi,
+                'jam_mulai' => BookingScheduleService::formatMinutesToDbTime($startMin),
+                'jam_selesai' => BookingScheduleService::formatMinutesToDbTime($endMin),
+                'lokasi' => $request->input('lokasi_acara'),
+                'latitude' => $lat,
+                'longitude' => $lng,
+                'province_code' => $request->input('province_code'),
+                'city_code' => $request->input('city_code'),
+                'catatan_khusus' => $request->input('catatan_khusus'),
+                'durasi' => $durasi,
+                'spare_before_minutes' => $service->getEffectiveSpareBeforeMinutes(),
+                'spare_after_minutes' => $service->getEffectiveSpareAfterMinutes(),
+                'allow_same_location_bypass' => (bool) $service->allow_same_location_bypass,
+                'status_booking' => 'pending',
+            ]);
+
+            Payment::create([
+                'id_contract' => $contract->id,
+                'payment_amount' => $initialPaymentAmount,
+                'payment_status' => 'pending',
+                'contract_payment_type' => $paymentType,
+                'payment_type' => 'transfer',
+                'external_id' => $paymentExternalId,
+            ]);
+
+            return ['contract' => $contract];
+        });
+
+        if (isset($txResult['error'])) {
+            return redirect()->back()->withInput()->with('error', $txResult['error']);
+        }
+
+        $contract = $txResult['contract'];
+
+        $tzLabel = \App\Services\BookingScheduleService::getTimezoneLabel();
 
         \App\Models\ActivityLog::record(
             'booking_created',
-            "Klien {$clientProfile->nama} mengajukan reservasi sesi KTRK-" . str_pad($contract->id, 5, '0', STR_PAD_LEFT) . " ({$bookingStart}-{$bookingEnd} WIB, {$durasi} jam) untuk layanan '{$service->nama_layanan}' (" . ($paymentType === 'dp' ? 'DP 30%' : 'Bayar Penuh') . ")",
+            "Klien {$clientProfile->nama} mengajukan reservasi sesi KTRK-" . str_pad($contract->id, 5, '0', STR_PAD_LEFT) . " ({$bookingStart}-{$bookingEnd} {$tzLabel}, {$durasi} jam) untuk layanan '{$service->nama_layanan}' (" . ($paymentType === 'dp' ? 'DP 30%' : 'Bayar Penuh') . ")",
             $contract,
             [
                 'total_amount' => $totalAmount,
@@ -348,7 +391,7 @@ class BookingController extends Controller
             Notification::send(
                 $targetPhotographer->id_user,
                 'Permintaan Reservasi Baru',
-                "Klien {$clientProfile->nama} mengajukan reservasi untuk {$tanggalSesi} ({$bookingStart}-{$bookingEnd} WIB). Mohon tinjau jadwal dan lokasi acara.",
+                "Klien {$clientProfile->nama} mengajukan reservasi untuk {$tanggalSesi} ({$bookingStart}-{$bookingEnd} {$tzLabel}). Mohon tinjau jadwal dan lokasi acara.",
                 'booking_new_request',
                 url('/photographer/bookings')
             );
@@ -379,17 +422,19 @@ class BookingController extends Controller
         $openingMessage = "Halo {$targetPhotographer->nama}, saya telah mengajukan reservasi sesi foto:\n"
             . "• Layanan: {$service->nama_layanan}\n"
             . "• Tanggal: {$formattedDate}\n"
-            . "• Jam: {$bookingStart} - {$bookingEnd} WIB ({$durasi} Jam)\n"
+            . "• Jam: {$bookingStart} - {$bookingEnd} {$tzLabel} ({$durasi} Jam)\n"
             . "• Lokasi: " . trim($request->input('lokasi_acara')) . "\n"
             . "• Petunjuk Arah: {$mapsUrl}"
             . $catatanText;
 
-        ChatMessage::create([
+        $chatMsg = ChatMessage::create([
             'id_chat_booking' => $thread->id,
             'id_sender' => auth()->id(),
             'message' => $openingMessage,
             'is_read' => false,
         ]);
+
+        \App\Http\Controllers\Public\ChatController::broadcastChatMessage($chatMsg, $thread, auth()->user());
 
         return redirect()->route('client.bookings')
             ->with('success', 'Permintaan reservasi berhasil diajukan. Menunggu konfirmasi fotografer.');
@@ -452,10 +497,12 @@ class BookingController extends Controller
             ? $startCarbon->translatedFormat('d M Y')
             : $startCarbon->translatedFormat('d M Y') . ' s/d ' . $endCarbon->translatedFormat('d M Y') . " ({$dayCount} hari)";
 
+        $tzLabel = \App\Services\BookingScheduleService::getTimezoneLabel();
+
         $timeLine = ($request->filled('jam_mulai') && $request->filled('jam_selesai'))
-            ? $request->input('jam_mulai') . ' - ' . $request->input('jam_selesai') . ' WIB'
+            ? $request->input('jam_mulai') . ' - ' . $request->input('jam_selesai') . ' ' . $tzLabel
             : ($request->filled('jam_mulai')
-                ? 'Mulai ' . $request->input('jam_mulai') . ' WIB'
+                ? 'Mulai ' . $request->input('jam_mulai') . ' ' . $tzLabel
                 : 'Menyesuaikan kesepakatan');
 
         $openingMessage = "Permintaan Booking Custom\n"
@@ -464,12 +511,14 @@ class BookingController extends Controller
             . "Lokasi: " . trim($request->input('lokasi')) . "\n"
             . "Kebutuhan: " . trim($request->input('kebutuhan'));
 
-        ChatMessage::create([
+        $chatMsg = ChatMessage::create([
             'id_chat_booking' => $thread->id,
             'id_sender' => auth()->id(),
             'message' => $openingMessage,
             'is_read' => false,
         ]);
+
+        \App\Http\Controllers\Public\ChatController::broadcastChatMessage($chatMsg, $thread, auth()->user());
 
         $thread->touch();
 
@@ -634,6 +683,10 @@ class BookingController extends Controller
         $isDraftWaitingApproval = $contract->status_contract === 'draft' && !$contract->is_validated_photographer;
         $isCancelled = $contract->status_contract === 'cancelled';
 
+        if ($request->query('paid') && !session()->has('success') && $payment && $payment->payment_status === 'completed') {
+            session()->now('success', 'Pembayaran berhasil diselesaikan. Jadwal sesi foto telah aktif.');
+        }
+
         // Jika meminta invoice eksplisit, semua pembayaran sudah lunas (tidak ada pending), masih draft, atau dibatalkan:
         // Tampilkan dokumen invoice formal (read-only tanpa form pembayaran)
         if ($wantsInvoiceView || !$hasPendingPayment || $isDraftWaitingApproval || $isCancelled) {
@@ -683,24 +736,6 @@ class BookingController extends Controller
 
 
 
-        $paymentId = $request->input('payment_id');
-
-        $payment = $paymentId 
-
-            ? $contract->payments->where('id', $paymentId)->first()
-
-            : $contract->payments->where('payment_status', 'pending')->first();
-
-
-
-        if (!$payment) {
-
-            $payment = $contract->payments->first();
-
-        }
-
-
-
         if (!$request->hasFile('bukti_transfer')) {
             return redirect()->back()->with('error', 'Silakan pilih dan unggah berkas bukti transfer Anda.');
         }
@@ -717,35 +752,75 @@ class BookingController extends Controller
         $path = $request->file('bukti_transfer')->store('booking_payment_proofs', 'public');
         $buktiUrl = asset('storage/' . $path);
 
-        if ($payment) {
-            if ($payment->bukti_transfer) {
-                if (str_contains($payment->bukti_transfer, '/storage/booking_payment_proofs/')) {
-                    $oldProof = str_replace(asset('storage/'), '', $payment->bukti_transfer);
-                    Storage::disk('public')->delete(ltrim($oldProof, '/'));
-                } elseif (str_starts_with($payment->bukti_transfer, 'booking_payment_proofs/') && Storage::disk('public')->exists($payment->bukti_transfer)) {
-                    Storage::disk('public')->delete($payment->bukti_transfer);
-                }
+        $txResult = DB::transaction(function () use ($request, $id, $clientProfile, $buktiUrl) {
+            $lockedContract = Contract::with(['client.user', 'photographer.user', 'payments'])
+                ->where('id_client', $clientProfile->id)
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            $paymentId = $request->input('payment_id');
+            $payment = $paymentId
+                ? $lockedContract->payments->firstWhere('id', (int) $paymentId)
+                : $lockedContract->payments->where('payment_status', 'pending')->first();
+
+            if ($payment && $payment->payment_status === 'completed') {
+                return ['error' => 'Tagihan ini sudah berstatus lunas dan tidak dapat ditimpa.'];
             }
 
-            $payment->update([
-                'payment_status' => 'pending',
-                'bukti_transfer' => $buktiUrl,
-                'payment_type' => 'transfer',
-            ]);
-        } else {
-            $payment = $contract->payments()->create([
-                'payment_amount' => $contract->jumlah ?? 0,
-                'payment_status' => 'pending',
-                'contract_payment_type' => $contract->payment_type ?? 'full',
-                'bukti_transfer' => $buktiUrl,
-                'payment_type' => 'transfer',
-                'external_id' => 'INV-LM-' . date('Y') . '-' . str_pad($contract->id, 4, '0', STR_PAD_LEFT),
-            ]);
+            if (!$payment) {
+                $totalPaid = (float) $lockedContract->payments->where('payment_status', 'completed')->sum('payment_amount');
+                $totalContract = (float) ($lockedContract->jumlah ?? 0);
+
+                if ($totalContract > 0 && $totalPaid >= $totalContract) {
+                    return ['error' => 'Seluruh pembayaran untuk pesanan ini sudah lunas.'];
+                }
+
+                $hasPaidDp = $lockedContract->payment_type === 'dp' && $totalPaid > 0;
+                $remainingAmount = $hasPaidDp
+                    ? max(0, $totalContract - $totalPaid)
+                    : (($lockedContract->payment_type === 'dp' && $lockedContract->jumlah_dp > 0) ? (float) $lockedContract->jumlah_dp : $totalContract);
+
+                $payment = $lockedContract->payments()->create([
+                    'payment_amount' => $remainingAmount,
+                    'payment_status' => 'pending',
+                    'contract_payment_type' => $hasPaidDp ? 'full' : ($lockedContract->payment_type ?? 'full'),
+                    'bukti_transfer' => $buktiUrl,
+                    'payment_type' => 'transfer',
+                    'external_id' => 'INV-LM-' . date('Y') . '-' . str_pad($lockedContract->id, 4, '0', STR_PAD_LEFT) . ($hasPaidDp ? '-PELUNASAN' : ''),
+                ]);
+            } else {
+                if ($payment->bukti_transfer) {
+                    if (str_contains($payment->bukti_transfer, '/storage/booking_payment_proofs/')) {
+                        $oldProof = str_replace(asset('storage/'), '', $payment->bukti_transfer);
+                        Storage::disk('public')->delete(ltrim($oldProof, '/'));
+                    } elseif (str_starts_with($payment->bukti_transfer, 'booking_payment_proofs/') && Storage::disk('public')->exists($payment->bukti_transfer)) {
+                        Storage::disk('public')->delete($payment->bukti_transfer);
+                    }
+                }
+
+                $payment->update([
+                    'payment_status' => 'pending',
+                    'bukti_transfer' => $buktiUrl,
+                    'payment_type' => 'transfer',
+                ]);
+            }
+
+            if ($lockedContract->status_contract !== 'active') {
+                $lockedContract->update([
+                    'status_contract' => 'pending_payment',
+                ]);
+            }
+
+            return ['contract' => $lockedContract, 'payment' => $payment];
+        });
+
+        if (isset($txResult['error'])) {
+            Storage::disk('public')->delete($path);
+            return redirect()->back()->with('error', $txResult['error']);
         }
 
-        $contract->update([
-            'status_contract' => 'pending_payment',
-        ]);
+        $contract = $txResult['contract'];
+        $payment = $txResult['payment'];
 
         $paidAmount = $payment ? $payment->payment_amount : $contract->jumlah;
         $formattedPaidAmount = 'Rp ' . number_format($paidAmount, 0, ',', '.');

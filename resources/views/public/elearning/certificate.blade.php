@@ -31,6 +31,13 @@
       .no-print {
         display: none !important;
       }
+      .cert-scroll-wrapper {
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+      }
       .cert-container {
         box-shadow: none !important;
         border: none !important;
@@ -39,6 +46,7 @@
         height: 100vh !important;
         max-width: 100vw !important;
         max-height: 100vh !important;
+        min-width: 0 !important;
         page-break-inside: avoid !important;
         page-break-after: avoid !important;
       }
@@ -89,8 +97,9 @@
     </div>
   </div>
 
-  <!-- Certificate Canvas (A4 Landscape 297mm x 210mm Ratio) -->
-  <div class="cert-container cert-bg relative w-full max-w-[1050px] aspect-[1.414/1] bg-white rounded-2xl sm:rounded-3xl border border-gray-300 shadow-2xl overflow-hidden p-8 sm:p-12 flex flex-col justify-between">
+  <!-- Certificate Canvas Scrollable Wrapper for Mobile -->
+  <div class="cert-scroll-wrapper w-full max-w-[1050px] overflow-x-auto pb-4">
+    <div class="cert-container cert-bg relative w-full max-w-[1050px] min-w-[700px] sm:min-w-0 aspect-[1.414/1] bg-white rounded-2xl sm:rounded-3xl border border-gray-300 shadow-2xl overflow-hidden p-8 sm:p-12 flex flex-col justify-between">
     
     <!-- Geometric Luxury Corner Accents (Cyan/Teal & Rich Burgundy/Magenta Ribbons) -->
     <!-- Top Left Accent Wave -->
@@ -232,6 +241,7 @@
 
     </div>
   </div>
+</div>
 
 </body>
 </html>

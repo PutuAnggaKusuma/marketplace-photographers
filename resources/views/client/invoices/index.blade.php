@@ -69,7 +69,7 @@
     </div>
 
     <!-- 4 Clean Summary Metric Cards (Matching Dashboard Standard) -->
-    <div id="dashboard-stats-container" class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+    <div id="dashboard-stats-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
       <!-- Card 1: Total Semua Invoice -->
       <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700/80 shadow-sm space-y-2">
         <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider block">Total Tagihan</span>
@@ -184,7 +184,7 @@
 
       <!-- 1. Table Container: Sesi Booking Fotografer -->
       <div x-show="activeTab === 'booking'" class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
+        <table class="w-full min-w-[760px] text-left border-collapse">
           <thead>
             <tr class="border-b border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400">
               <th class="py-3.5 px-4 sm:px-6">Nomor Invoice</th>
@@ -221,7 +221,7 @@
                 <td class="py-4 px-4 sm:px-6 align-middle">
                   <div class="space-y-0.5">
                     <span class="font-bold text-gray-900 dark:text-white block text-xs">
-                      {{ $c->bookingDetail->service->nama_layanan ?? 'Paket Kustom' }}
+                      {{ $c->bookingDetail?->service_title ?? ($c->service_name ?? 'Paket Layanan Fotografi') }}
                     </span>
                     <span class="text-xs text-gray-500 dark:text-gray-400 block">
                       Jadwal: {{ $c->bookingDetail ? $c->bookingDetail->date_range_label : '-' }}
@@ -255,7 +255,7 @@
                 <td class="py-4 px-4 sm:px-6 align-middle text-center whitespace-nowrap">
                   @if($c->status_contract === 'cancelled')
                     <span class="text-xs font-bold text-rose-600 dark:text-rose-400">
-                      {{ $c->cancellation ? 'Dibatalkan' : 'Kadaluarsa' }}
+                      {{ $c->is_expired ? 'Kadaluarsa' : 'Dibatalkan' }}
                     </span>
                   @elseif($isFullySettled)
                     <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">
@@ -278,20 +278,19 @@
 
                 <!-- Aksi -->
                 <td class="py-4 px-4 sm:px-6 align-middle text-center whitespace-nowrap">
-                  <a href="{{ route('booking.invoice', ['id' => $c->id, 'view' => 'invoice', 'from' => 'invoices']) }}" class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300 transition group cursor-pointer">
-                    <span>Rincian</span>
-                    <svg class="w-4 h-4 transition-transform duration-150 group-hover:translate-x-1" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"></path>
-                    </svg>
+                  <a href="{{ route('booking.invoice', ['id' => $c->id, 'view' => 'invoice', 'from' => 'invoices']) }}" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/80 font-bold text-xs transition min-w-[60px] text-center inline-block cursor-pointer">
+                    Lihat
                   </a>
                 </td>
 
               </tr>
             @empty
               <tr>
-                <td colspan="6" class="py-12 text-center space-y-3">
-                  <h3 class="text-xs font-extrabold text-gray-900 dark:text-white">Belum Ada Tagihan Pembayaran</h3>
-                  <p class="text-xs text-gray-500">Semua riwayat tagihan invoice sesi booking Anda akan ditampilkan di sini.</p>
+                <td colspan="6" class="py-12 px-4">
+                  <div class="sticky left-0 w-[calc(100vw-4rem)] max-w-full sm:w-full sm:static mx-auto text-center space-y-3">
+                    <h3 class="text-xs font-extrabold text-gray-900 dark:text-white">Belum Ada Tagihan Pembayaran</h3>
+                    <p class="text-xs text-gray-500">Semua riwayat tagihan invoice sesi booking Anda akan ditampilkan di sini.</p>
+                  </div>
                 </td>
               </tr>
             @endforelse
@@ -308,7 +307,7 @@
 
       <!-- 2. Table Container: Kursus E-Learning -->
       <div x-show="activeTab === 'elearning'" class="overflow-x-auto" style="display: none;">
-        <table class="w-full text-left border-collapse">
+        <table class="w-full min-w-[760px] text-left border-collapse">
           <thead>
             <tr class="border-b border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400">
               <th class="py-3.5 px-4 sm:px-6">Nomor Invoice</th>
@@ -369,16 +368,13 @@
 
                 <!-- Aksi -->
                 <td class="py-4 px-4 sm:px-6 align-middle text-center whitespace-nowrap">
-                  <div class="inline-flex items-center gap-3">
-                    <a href="{{ route('elearning.invoice.print', $el->id) }}" class="text-xs font-bold text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 transition">
-                      Cetak Struk
+                  <div class="inline-flex items-center gap-1.5 justify-center">
+                    <a href="{{ route('elearning.invoice.print', $el->id) }}" class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300 font-bold text-xs transition min-w-[60px] text-center inline-block cursor-pointer">
+                      Cetak
                     </a>
                     @if($el->elearning)
-                      <a href="{{ route('public.elearning.show', $el->elearning->slug) }}" class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300 transition group">
-                        <span>Buka Kelas</span>
-                        <svg class="w-4 h-4 transition-transform duration-150 group-hover:translate-x-1" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"></path>
-                        </svg>
+                      <a href="{{ route('public.elearning.show', $el->elearning->slug) }}" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/80 font-bold text-xs transition min-w-[60px] text-center inline-block cursor-pointer">
+                        Buka
                       </a>
                     @endif
                   </div>
@@ -386,9 +382,11 @@
               </tr>
             @empty
               <tr>
-                <td colspan="6" class="py-12 text-center space-y-3">
-                  <h3 class="text-xs font-extrabold text-gray-900 dark:text-white">Belum Ada Transaksi E-Learning</h3>
-                  <p class="text-xs text-gray-500">Materi e-learning berbayar yang telah Anda beli akan tercatat rapi di sini.</p>
+                <td colspan="6" class="py-12 px-4">
+                  <div class="sticky left-0 w-[calc(100vw-4rem)] max-w-full sm:w-full sm:static mx-auto text-center space-y-3">
+                    <h3 class="text-xs font-extrabold text-gray-900 dark:text-white">Belum Ada Transaksi E-Learning</h3>
+                    <p class="text-xs text-gray-500">Materi e-learning berbayar yang telah Anda beli akan tercatat rapi di sini.</p>
+                  </div>
                 </td>
               </tr>
             @endforelse
@@ -398,7 +396,7 @@
 
       <!-- 3. Table Container: Pendaftaran Lomba Foto -->
       <div x-show="activeTab === 'contest'" class="overflow-x-auto" style="display: none;">
-        <table class="w-full text-left border-collapse">
+        <table class="w-full min-w-[760px] text-left border-collapse">
           <thead>
             <tr class="border-b border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400">
               <th class="py-3.5 px-4 sm:px-6">Kode Registrasi</th>
@@ -460,11 +458,8 @@
                 <!-- Aksi -->
                 <td class="py-4 px-4 sm:px-6 align-middle text-center whitespace-nowrap">
                   @if($cr->contest)
-                    <a href="{{ route('public.contests.show', ['id' => $cr->contest->id, 'from' => 'invoices']) }}" class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300 transition group">
-                      <span>Detail Event</span>
-                      <svg class="w-4 h-4 transition-transform duration-150 group-hover:translate-x-1" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"></path>
-                      </svg>
+                    <a href="{{ route('public.contests.show', ['id' => $cr->contest->id, 'from' => 'invoices']) }}" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/80 font-bold text-xs transition min-w-[60px] text-center inline-block cursor-pointer">
+                      Lihat
                     </a>
                   @else
                     <span class="text-xs text-gray-400">-</span>
@@ -473,9 +468,11 @@
               </tr>
             @empty
               <tr>
-                <td colspan="6" class="py-12 text-center space-y-3">
-                  <h3 class="text-xs font-extrabold text-gray-900 dark:text-white">Belum Ada Pendaftaran Lomba Berbayar</h3>
-                  <p class="text-xs text-gray-500">Seluruh struk pembayaran pendaftaran event lomba foto Anda akan muncul di tab ini.</p>
+                <td colspan="6" class="py-12 px-4">
+                  <div class="sticky left-0 w-[calc(100vw-4rem)] max-w-full sm:w-full sm:static mx-auto text-center space-y-3">
+                    <h3 class="text-xs font-extrabold text-gray-900 dark:text-white">Belum Ada Pendaftaran Lomba Berbayar</h3>
+                    <p class="text-xs text-gray-500">Seluruh struk pembayaran pendaftaran event lomba foto Anda akan muncul di tab ini.</p>
+                  </div>
                 </td>
               </tr>
             @endforelse

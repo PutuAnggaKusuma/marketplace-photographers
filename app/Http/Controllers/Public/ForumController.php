@@ -67,7 +67,7 @@ class ForumController extends Controller
     {
         $commentSort = $request->query('comment_sort', 'newest');
 
-        $post = ForumPost::withCount('comments')
+        $post = ForumPost::withCount(['comments' => fn ($q) => $q->whereNull('parent_id')])
             ->with([
                 'user', 
                 'medias',
@@ -82,9 +82,38 @@ class ForumController extends Controller
                 }
             ])->findOrFail($id);
 
-        $post->increment('views');
+        // Catat views secara kredibel: kecualikan author sendiri & cegah manipulasi spam F5 per sesi browser
+        $sessionKey = 'viewed_forum_topic_' . $post->id;
+        $isAuthor = Auth::check() && ((int) Auth::id() === (int) $post->id_user);
+
+        if (!$isAuthor && !session()->has($sessionKey)) {
+            $post->increment('views');
+            session()->put($sessionKey, true);
+        }
         
-        $relatedPosts = ForumPost::with('medias')->where('id', '!=', $post->id)->latest()->take(5)->get();
+        $isLikedByCurrentUser = Auth::check() ? $post->isLikedBy(Auth::user()) : false;
+
+        // Rekomendasi Topik Forum: Kategori Serupa Terlebih Dahulu, Fallback Topik Terbaru
+        $limit = 5;
+        $relatedPosts = ForumPost::with('medias')
+            ->where('id', '!=', $post->id)
+            ->where('kategori', $post->kategori)
+            ->latest()
+            ->take($limit)
+            ->get();
+
+        if ($relatedPosts->count() < $limit) {
+            $needed = $limit - $relatedPosts->count();
+            $excludeIds = $relatedPosts->pluck('id')->push($post->id)->all();
+
+            $fallbackPosts = ForumPost::with('medias')
+                ->whereNotIn('id', $excludeIds)
+                ->latest()
+                ->take($needed)
+                ->get();
+
+            $relatedPosts = $relatedPosts->concat($fallbackPosts);
+        }
 
         $categoriesList = [
             ['name' => 'Teknik Fotografi', 'slug' => 'teknis', 'count' => ForumPost::where('kategori', 'teknis')->count()],
@@ -93,7 +122,7 @@ class ForumController extends Controller
             ['name' => 'Diskusi Umum', 'slug' => 'lainnya', 'count' => ForumPost::where('kategori', 'lainnya')->count()],
         ];
 
-        return view('public.forum.show', compact('post', 'relatedPosts', 'categoriesList', 'commentSort'));
+        return view('public.forum.show', compact('post', 'relatedPosts', 'categoriesList', 'commentSort', 'isLikedByCurrentUser'));
     }
 
     /**
@@ -151,6 +180,12 @@ class ForumController extends Controller
     {
         $user = Auth::user();
         if (!$user) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Silakan masuk ke akun Anda untuk memberikan komentar.'
+                ], 401);
+            }
             return redirect()->guest(route('login'))->with('error', 'Silakan login untuk membalas diskusi.');
         }
 
@@ -161,6 +196,8 @@ class ForumController extends Controller
             'parent_id' => 'nullable|exists:forum_comments,id',
         ], [
             'comment.required' => 'Tuliskan balasan komentar Anda.',
+            'comment.min' => 'Komentar minimal 3 karakter.',
+            'comment.max' => 'Komentar maksimal 1000 karakter.',
         ]);
 
         $parentId = null;
@@ -174,7 +211,7 @@ class ForumController extends Controller
             }
         }
 
-        ForumComment::create([
+        $comment = ForumComment::create([
             'id_forum_post' => $post->id,
             'id_user' => $user->id,
             'parent_id' => $parentId,
@@ -184,14 +221,127 @@ class ForumController extends Controller
         if ($post->id_user && (int) $post->id_user !== (int) $user->id) {
             \App\Models\Notification::send(
                 $post->id_user,
-                'Balasan Baru di Forum',
-                "{$user->nama} membalas topik diskusi Anda: '{$post->judul}'.",
+                $parentId ? 'Tanggapan Baru di Topik Forum' : 'Balasan Baru di Forum',
+                "{$user->nama} menanggapi topik diskusi Anda: '{$post->judul}'.",
                 'forum_reply',
                 route('public.forum.show', $post->id)
             );
         }
 
+        if ($parentId) {
+            $parent = ForumComment::find($parentId);
+            if ($parent && $parent->id_user && (int) $parent->id_user !== (int) $user->id && (int) $parent->id_user !== (int) $post->id_user) {
+                \App\Models\Notification::send(
+                    $parent->id_user,
+                    'Balasan Komentar di Forum',
+                    "{$user->nama} membalas komentar Anda pada topik: '{$post->judul}'.",
+                    'forum_reply',
+                    route('public.forum.show', $post->id)
+                );
+            }
+        }
+
+        if ($request->expectsJson() || $request->ajax()) {
+            $comment->load(['user', 'replies.user']);
+            $isHoldPhotographer = $user->isHoldPhotographer();
+            $isClientUser = $user->isClient();
+            $totalCommentsCount = $post->comments()->whereNull('parent_id')->count();
+
+            if ($parentId) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Balasan komentar berhasil dikirimkan.',
+                    'is_reply' => true,
+                    'parent_id' => $parentId,
+                    'reply_html' => view('public.forum._reply_item', [
+                        'reply' => $comment,
+                        'isHoldPhotographer' => $isHoldPhotographer,
+                    ])->render(),
+                    'comments_count' => $totalCommentsCount,
+                ]);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Komentar berhasil dikirimkan.',
+                'is_reply' => false,
+                'comment_html' => view('public.forum._comment_item', [
+                    'comment' => $comment,
+                    'post' => $post,
+                    'isHoldPhotographer' => $isHoldPhotographer,
+                    'isClientUser' => $isClientUser,
+                ])->render(),
+                'comments_count' => $totalCommentsCount,
+            ]);
+        }
+
         return redirect()->back()->with('success', 'Balasan komentar berhasil dikirimkan.');
+    }
+
+    public function likePost($id)
+    {
+        if (!Auth::check()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Silakan masuk ke akun Anda terlebih dahulu.'
+            ], 401);
+        }
+
+        $userId = Auth::id();
+
+        $result = \Illuminate\Support\Facades\DB::transaction(function () use ($id, $userId) {
+            $post = ForumPost::where('id', $id)->lockForUpdate()->firstOrFail();
+
+            $existingLike = \App\Models\ForumPostLike::where('id_forum_post', $post->id)
+                ->where('id_user', $userId)
+                ->first();
+
+            if ($existingLike) {
+                $existingLike->delete();
+                $isLiked = false;
+                $message = 'Batal menyukai diskusi.';
+            } else {
+                \App\Models\ForumPostLike::firstOrCreate([
+                    'id_forum_post' => $post->id,
+                    'id_user' => $userId,
+                ]);
+                $isLiked = true;
+                $message = 'Diskusi berhasil disukai.';
+            }
+
+            $likesCount = \App\Models\ForumPostLike::where('id_forum_post', $post->id)->count();
+            $post->update(['likes' => $likesCount]);
+
+            return [
+                'post' => $post,
+                'isLiked' => $isLiked,
+                'message' => $message,
+                'likesCount' => $likesCount,
+            ];
+        });
+
+        $post = $result['post'];
+        $isLiked = $result['isLiked'];
+        $message = $result['message'];
+
+        // Notifikasi hanya saat menyukai postingan (bukan unlike), dan bukan postingan sendiri
+        if ($isLiked && $post->id_user && (int) $post->id_user !== (int) $userId) {
+            $user = Auth::user();
+            \App\Models\Notification::send(
+                $post->id_user,
+                'Suka Baru pada Diskusi',
+                "{$user->nama} menyukai topik diskusi Anda: '{$post->judul}'.",
+                'forum_like',
+                route('public.forum.show', $post->id)
+            );
+        }
+
+        return response()->json([
+            'success' => true,
+            'is_liked' => $isLiked,
+            'likes_count' => (int) $result['likesCount'],
+            'message' => $message,
+        ]);
     }
 
     public function likeComment($id)
@@ -200,27 +350,28 @@ class ForumController extends Controller
             return response()->json(['success' => false, 'message' => 'Silakan login terlebih dahulu.'], 401);
         }
 
-        $comment = ForumComment::findOrFail($id);
         $userId = Auth::id();
-        $voteKey = "forum_comment_vote_{$userId}_{$id}";
-        $existingVote = Cache::get($voteKey);
+        $result = $this->toggleCommentVote((int) $id, $userId, 'like');
+        $comment = $result['comment'];
+        $userVote = $result['user_vote'];
 
-        if ($existingVote === 'like') {
-            if ($comment->likes > 0) $comment->decrement('likes');
-            Cache::forget($voteKey);
-            $userVote = null;
-        } elseif ($existingVote === 'dislike') {
-            if ($comment->dislikes > 0) $comment->decrement('dislikes');
-            $comment->increment('likes');
-            Cache::put($voteKey, 'like', now()->addYear());
-            $userVote = 'like';
-        } else {
-            $comment->increment('likes');
-            Cache::put($voteKey, 'like', now()->addYear());
-            $userVote = 'like';
+        // Notifikasi hanya saat menyukai komentar/balasan (bukan unlike atau dislike), dan bukan komentar sendiri
+        if ($userVote === 'like' && $comment->id_user && (int) $comment->id_user !== (int) $userId) {
+            $user = Auth::user();
+            $post = $comment->post;
+            $postTitle = $post ? $post->judul : 'diskusi';
+            $isReply = !empty($comment->parent_id);
+
+            \App\Models\Notification::send(
+                $comment->id_user,
+                $isReply ? 'Suka Baru pada Balasan' : 'Suka Baru pada Komentar',
+                $isReply 
+                    ? "{$user->nama} menyukai balasan komentar Anda di topik: '{$postTitle}'."
+                    : "{$user->nama} menyukai komentar Anda di topik: '{$postTitle}'.",
+                'forum_like',
+                $post ? route('public.forum.show', $post->id) : null
+            );
         }
-
-        $comment->refresh();
 
         return response()->json([
             'success' => true,
@@ -236,34 +387,57 @@ class ForumController extends Controller
             return response()->json(['success' => false, 'message' => 'Silakan login terlebih dahulu.'], 401);
         }
 
-        $comment = ForumComment::findOrFail($id);
-        $userId = Auth::id();
-        $voteKey = "forum_comment_vote_{$userId}_{$id}";
-        $existingVote = Cache::get($voteKey);
-
-        if ($existingVote === 'dislike') {
-            if ($comment->dislikes > 0) $comment->decrement('dislikes');
-            Cache::forget($voteKey);
-            $userVote = null;
-        } elseif ($existingVote === 'like') {
-            if ($comment->likes > 0) $comment->decrement('likes');
-            $comment->increment('dislikes');
-            Cache::put($voteKey, 'dislike', now()->addYear());
-            $userVote = 'dislike';
-        } else {
-            $comment->increment('dislikes');
-            Cache::put($voteKey, 'dislike', now()->addYear());
-            $userVote = 'dislike';
-        }
-
-        $comment->refresh();
+        $result = $this->toggleCommentVote((int) $id, (int) Auth::id(), 'dislike');
+        $comment = $result['comment'];
 
         return response()->json([
             'success' => true,
-            'user_vote' => $userVote,
+            'user_vote' => $result['user_vote'],
             'likes' => (int) $comment->likes,
             'dislikes' => (int) $comment->dislikes
         ]);
+    }
+
+    /**
+     * Toggle vote like/dislike komentar secara atomik untuk mencegah race condition.
+     */
+    private function toggleCommentVote(int $commentId, int $userId, string $targetVote): array
+    {
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($commentId, $userId, $targetVote) {
+            $comment = ForumComment::where('id', $commentId)->lockForUpdate()->firstOrFail();
+            $voteKey = "forum_comment_vote_{$userId}_{$commentId}";
+            $existingVote = Cache::get($voteKey);
+
+            $oppositeVote = $targetVote === 'like' ? 'dislike' : 'like';
+            $targetCol = $targetVote === 'like' ? 'likes' : 'dislikes';
+            $oppositeCol = $targetVote === 'like' ? 'dislikes' : 'likes';
+
+            if ($existingVote === $targetVote) {
+                if ($comment->{$targetCol} > 0) {
+                    $comment->decrement($targetCol);
+                }
+                Cache::forget($voteKey);
+                $userVote = null;
+            } elseif ($existingVote === $oppositeVote) {
+                if ($comment->{$oppositeCol} > 0) {
+                    $comment->decrement($oppositeCol);
+                }
+                $comment->increment($targetCol);
+                Cache::put($voteKey, $targetVote, now()->addYear());
+                $userVote = $targetVote;
+            } else {
+                $comment->increment($targetCol);
+                Cache::put($voteKey, $targetVote, now()->addYear());
+                $userVote = $targetVote;
+            }
+
+            $comment->refresh();
+
+            return [
+                'comment' => $comment,
+                'user_vote' => $userVote,
+            ];
+        });
     }
 
     /**
@@ -276,20 +450,6 @@ class ForumController extends Controller
             return redirect()->guest(route('login'))->with('error', 'Silakan login untuk melaporkan komentar.');
         }
 
-        $comment = ForumComment::findOrFail($id);
-
-        if ($comment->id_user === $user->id) {
-            return redirect()->back()->with('error', 'Anda tidak dapat melaporkan komentar Anda sendiri.');
-        }
-
-        $alreadyReported = \App\Models\ForumCommentReport::where('id_comment', $comment->id)
-            ->where('id_user', $user->id)
-            ->exists();
-
-        if ($alreadyReported) {
-            return redirect()->back()->with('error', 'Anda sudah pernah melaporkan komentar ini sebelumnya.');
-        }
-
         $request->validate([
             'kategori' => 'required|string|in:spam,harassment,inappropriate,misinformation,other',
             'alasan' => 'nullable|string|max:500',
@@ -298,20 +458,51 @@ class ForumController extends Controller
             'kategori.in' => 'Kategori pelanggaran tidak valid.',
         ]);
 
-        \App\Models\ForumCommentReport::create([
-            'id_comment' => $comment->id,
-            'id_user' => $user->id,
-            'kategori' => $request->kategori,
-            'alasan' => trim($request->alasan),
-            'status' => 'pending',
-        ]);
+        $txResult = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $id, $user) {
+            $comment = ForumComment::lockForUpdate()->findOrFail($id);
 
-        // Auto-flagging / Soft-hide jika mencapai threshold >= 3 laporan unik
-        $totalReports = \App\Models\ForumCommentReport::where('id_comment', $comment->id)->count();
-        if ($totalReports >= 3 && !$comment->is_hidden) {
-            $comment->update(['is_hidden' => true]);
+            if ((int) $comment->id_user === (int) $user->id) {
+                return ['error' => 'Anda tidak dapat melaporkan komentar Anda sendiri.'];
+            }
 
-            // Kirim notifikasi peringatan ke seluruh admin
+            $alreadyReported = \App\Models\ForumCommentReport::where('id_comment', $comment->id)
+                ->where('id_user', $user->id)
+                ->where('status', 'pending')
+                ->exists();
+
+            if ($alreadyReported) {
+                return ['error' => 'Anda sudah pernah melaporkan komentar ini sebelumnya.'];
+            }
+
+            \App\Models\ForumCommentReport::create([
+                'id_comment' => $comment->id,
+                'id_user' => $user->id,
+                'kategori' => $request->kategori,
+                'alasan' => trim((string) $request->alasan),
+                'status' => 'pending',
+            ]);
+
+            // Auto-flagging / Soft-hide jika mencapai threshold >= 3 laporan pending aktif
+            $totalReports = \App\Models\ForumCommentReport::where('id_comment', $comment->id)
+                ->where('status', 'pending')
+                ->count();
+
+            $justHidden = false;
+            if ($totalReports >= 3 && !$comment->is_hidden) {
+                $comment->update(['is_hidden' => true]);
+                $justHidden = true;
+            }
+
+            return ['ok' => true, 'comment' => $comment, 'totalReports' => $totalReports, 'justHidden' => $justHidden];
+        });
+
+        if (isset($txResult['error'])) {
+            return redirect()->back()->with('error', $txResult['error']);
+        }
+
+        if (!empty($txResult['justHidden'])) {
+            $comment = $txResult['comment'];
+            $totalReports = $txResult['totalReports'];
             $admins = \App\Models\User::whereIn('role', ['admin', 'super_admin'])->get();
             foreach ($admins as $adm) {
                 \App\Models\Notification::create([
@@ -339,15 +530,54 @@ class ForumController extends Controller
         $user = Auth::user();
         $comment = ForumComment::findOrFail($id);
 
-        if ($comment->id_user !== $user->id && !in_array($user->role, ['admin', 'super_admin'])) {
+        if ((int) $comment->id_user !== (int) $user->id && !in_array($user->role, ['admin', 'super_admin'])) {
             abort(403, 'Aksi tidak diizinkan.');
         }
 
-        $comment->replies()->delete();
-        \App\Models\ForumCommentReport::where('id_comment', $comment->id)
+        $targetIds = $comment->replies()->pluck('id')->push($comment->id)->all();
+        \App\Models\ForumCommentReport::whereIn('id_comment', $targetIds)
             ->where('status', 'pending')
             ->update(['status' => 'dismissed']);
+
+        $comment->replies()->delete();
         $comment->delete();
         return redirect()->back()->with('success', 'Komentar Anda berhasil dihapus.');
+    }
+
+    /**
+     * Hapus Topik Diskusi oleh Pembuat Topik Sendiri.
+     */
+    public function deletePost($id)
+    {
+        $user = Auth::user();
+        $post = ForumPost::with('medias')->findOrFail($id);
+
+        if ((int) $post->id_user !== (int) $user->id && !in_array($user->role, ['admin', 'super_admin'])) {
+            abort(403, 'Aksi tidak diizinkan.');
+        }
+
+        foreach ($post->medias as $media) {
+            if ($media->foto) {
+                $storagePath = str_contains($media->foto, '/storage/')
+                    ? ltrim(str_replace(asset('storage/'), '', $media->foto), '/')
+                    : ltrim($media->foto, '/');
+
+                if ($storagePath && \Illuminate\Support\Facades\Storage::disk('public')->exists($storagePath)) {
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete($storagePath);
+                }
+            }
+        }
+
+        $commentIds = $post->comments()->pluck('id');
+        if ($commentIds->isNotEmpty()) {
+            \App\Models\ForumCommentReport::whereIn('id_comment', $commentIds)->delete();
+        }
+        \App\Models\ForumPostLike::where('id_forum_post', $post->id)->delete();
+
+        $post->medias()->delete();
+        $post->comments()->delete();
+        $post->delete();
+
+        return redirect()->route('public.forum.index')->with('success', 'Topik diskusi berhasil dihapus.');
     }
 }

@@ -162,13 +162,13 @@
                                         align="right"
                                         trigger-class="w-[104px] px-3.5 py-2 rounded-xl border bg-white dark:bg-gray-900 text-xs flex items-center justify-between gap-2 shadow-2xs outline-none transition cursor-pointer"
                                     />
-                                    <span class="text-[11px] text-gray-400 font-semibold">WIB</span>
+                                    <span class="text-[11px] text-gray-400 font-semibold">{{ \App\Services\BookingScheduleService::getTimezoneLabel() }}</span>
                                 </div>
 
                                 <p x-show="isOpen && !is24h && touched && timeError" x-text="timeError" style="display: none;" class="text-[11px] font-bold text-red-500 mt-1.5"></p>
 
                                 <span x-show="isOpen && is24h" @if(!($isOpenVal && $is24hVal)) style="display: none;" @endif class="text-xs font-semibold text-gray-500 dark:text-gray-400 tabular-nums">
-                                    00:00 - 24:00 WIB
+                                    00:00 - 24:00 {{ \App\Services\BookingScheduleService::getTimezoneLabel() }}
                                 </span>
 
                                 <span x-show="!isOpen" @if($isOpenVal) style="display: none;" @endif class="text-xs font-medium text-gray-400 dark:text-gray-500">
@@ -197,7 +197,7 @@
         <div class="space-y-6">
             <!-- Metric Stat Cards -->
             <div id="dashboard-stats-container">
-                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
                     <!-- Card 1: Total Tanggal Diblokir -->
                     <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700/80 shadow-sm space-y-2">
                         <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider block">Libur Aktif</span>
@@ -330,7 +330,7 @@
 
                 <div id="dashboard-table-container" class="transition-opacity duration-200" :class="isLoading ? 'opacity-40 pointer-events-none' : 'opacity-100'">
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
+                        <table class="w-full min-w-[760px] text-left border-collapse">
                             <thead>
                                 <tr class="border-b border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                                     <th class="py-3.5 px-4 sm:px-6 whitespace-nowrap">Tanggal Libur</th>
@@ -349,7 +349,7 @@
                                                 {{ date('d M Y', strtotime($av->tanggal)) }}
                                             </div>
                                             <div class="text-xs font-medium text-gray-500 dark:text-gray-400 mt-0.5">
-                                                {{ ($av->jam_mulai && $av->jam_selesai && ($av->jam_mulai != '00:00:00' || $av->jam_selesai != '23:59:59')) ? substr($av->jam_mulai, 0, 5) . ' - ' . substr($av->jam_selesai, 0, 5) . ' WIB' : 'Libur Seharian Penuh' }}
+                                                {{ ($av->jam_mulai && $av->jam_selesai && ($av->jam_mulai != '00:00:00' || $av->jam_selesai != '23:59:59')) ? substr($av->jam_mulai, 0, 5) . ' - ' . substr($av->jam_selesai, 0, 5) . ' ' . \App\Services\BookingScheduleService::getTimezoneLabel() : 'Libur Seharian Penuh' }}
                                             </div>
                                         </td>
                                         <td class="py-4 px-4 sm:px-6 align-top text-gray-600 dark:text-gray-400">
@@ -395,7 +395,7 @@
                                                             method: 'POST'
                                                         })"
                                                         class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/80 font-bold text-xs transition min-w-[60px] text-center cursor-pointer">
-                                                    Buka Jadwal
+                                                    Buka
                                                 </button>
                                             @endif
                                         </td>

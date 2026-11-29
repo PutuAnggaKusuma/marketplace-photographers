@@ -32,15 +32,25 @@ class DashboardController extends Controller
               ->orWhereIn('status_payout', ['holding', 'ready', 'paid']);
         })->whereHas('payments', function ($p) {
             $p->where('payment_status', 'completed');
-        })->get();
+        })->with('payments')->get();
 
-        $grossRevenue = $settledContracts->sum('jumlah') + $elearningRevenue + $contestRevenue;
-        $platformFee = $settledContracts->sum(fn($c) => $c->fee_marketplace > 0 ? $c->fee_marketplace : ($c->jumlah * 0.10)) + $elearningRevenue + $contestRevenue;
+        $realizedAmount = fn($c) => $c->actual_paid_amount > 0 ? (float) $c->actual_paid_amount : (float) $c->jumlah;
+        $realizedFee = function ($c) use ($realizedAmount) {
+            $paid = $realizedAmount($c);
+            if ($c->payment_type === 'dp' && $paid < (float) $c->jumlah) {
+                return $paid * 0.10;
+            }
+            return $c->fee_marketplace > 0 ? (float) $c->fee_marketplace : ($paid * 0.10);
+        };
+
+        $grossRevenue = $settledContracts->sum($realizedAmount) + $elearningRevenue + $contestRevenue;
+        $platformFee = $settledContracts->sum($realizedFee) + $elearningRevenue + $contestRevenue;
         $escrowHolding = Contract::where('status_payout', 'holding')
             ->where('status_contract', '!=', 'cancelled')
             ->whereHas('payments', function ($p) {
                 $p->where('payment_status', 'completed');
-            })->sum('payout_amount');
+            })->with('payments')->get()
+            ->sum(fn($c) => $c->actual_escrow_holding);
         
         // 2. Actionable Operational Alerts (100% Dynamic)
         $pendingVerifications = RolePhotographer::where(function ($q) {
@@ -62,9 +72,8 @@ class DashboardController extends Controller
         foreach ($settledContracts as $c) {
             if ($c->created_at && (int) $c->created_at->format('Y') === $currentYear) {
                 $mIdx = (int) $c->created_at->format('n') - 1;
-                $monthlyRevenue[$mIdx] += ($c->jumlah / 1000000); // Dalam Juta Rupiah
-                $fee = $c->fee_marketplace > 0 ? $c->fee_marketplace : ($c->jumlah * 0.10);
-                $monthlyCommission[$mIdx] += ($fee / 1000000);
+                $monthlyRevenue[$mIdx] += ($realizedAmount($c) / 1000000); // Dalam Juta Rupiah
+                $monthlyCommission[$mIdx] += ($realizedFee($c) / 1000000);
             }
         }
 

@@ -45,6 +45,7 @@
     selectedEndTime: '{{ old('jam_selesai', '') }}',
     openStartDropdown: false,
     openEndDropdown: false,
+    tzLabel: '{{ \App\Services\BookingScheduleService::getTimezoneLabel() }}',
 
     workingHours: {{ Illuminate\Support\Js::from($workingHours ?? []) }},
     blockedDates: {{ Illuminate\Support\Js::from($blockedDates ?? []) }},
@@ -896,6 +897,9 @@
     },
 
     submitBookingForm(e) {
+      if (e.target && e.target.dataset.confirmed === 'true') {
+        return true;
+      }
       this.touched.service = true;
       this.touched.date = true;
       this.touched.province = true;
@@ -1002,7 +1006,15 @@
     </div>
 
     <!-- Booking Form Container (2-Column Grid) -->
-    <form action="{{ route('booking.store') }}" method="POST" @submit="submitBookingForm($event)" novalidate class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+    <form action="{{ route('booking.store') }}" 
+          method="POST" 
+          @submit="submitBookingForm($event)" 
+          data-confirm="true"
+          data-confirm-title="Konfirmasi Reservasi Jadwal"
+          data-confirm-message="Pastikan paket layanan, tanggal, lokasi, dan jam sesi foto Anda sudah sesuai sebelum diajukan ke fotografer."
+          data-confirm-btn="Ya, Ajukan Reservasi"
+          novalidate 
+          class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
       @csrf
       <input type="hidden" name="photographer_id" value="{{ $photographer->id }}">
       <input type="hidden" name="service_id" :value="selectedServiceId || ''">
@@ -1016,7 +1028,7 @@
       <div class="lg:col-span-7 space-y-6 lg:space-y-7">
 
         <!-- 1. Pilih Paket Layanan (/ jam) -->
-        <div x-ref="serviceSection" tabindex="-1" class="bg-white dark:bg-gray-800 p-6 sm:p-7 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs space-y-5 outline-none">
+        <div x-ref="serviceSection" tabindex="-1" class="bg-white dark:bg-gray-800 p-4 sm:p-6 lg:p-7 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs space-y-5 outline-none">
           <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               <div class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-500 flex items-center justify-center shrink-0">
@@ -1097,7 +1109,7 @@
         <div x-ref="dateSection"
              tabindex="-1"
              :class="{ 'opacity-50 pointer-events-none select-none': !step2Unlocked }"
-             class="bg-white dark:bg-gray-800 p-6 sm:p-7 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs space-y-5 outline-none transition-opacity duration-200">
+             class="bg-white dark:bg-gray-800 p-4 sm:p-6 lg:p-7 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs space-y-5 outline-none transition-opacity duration-200">
           <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors"
@@ -1151,10 +1163,10 @@
                      }">
                   <span class="text-xs font-black leading-none" x-text="day.dayNumber"></span>
                   <template x-if="day.isCurrentMonth && day.isToday && !day.isFullDayBlocked && selectedDate !== day.dateStr">
-                    <span class="text-[9px] font-extrabold text-amber-600 dark:text-amber-400 mt-0.5">Hari Ini</span>
+                    <span class="text-[9px] font-extrabold text-amber-600 dark:text-amber-400 mt-0.5 truncate max-w-full px-0.5 whitespace-nowrap">Hari Ini</span>
                   </template>
                   <template x-if="day.isCurrentMonth && !day.isPast && day.isFullDayBlocked">
-                    <span class="text-[9px] font-bold text-rose-500 dark:text-rose-400 mt-0.5">Tutup</span>
+                    <span class="text-[9px] font-bold text-rose-500 dark:text-rose-400 mt-0.5 truncate max-w-full px-0.5 whitespace-nowrap">Tutup</span>
                   </template>
                 </div>
               </template>
@@ -1171,7 +1183,7 @@
                'opacity-50 pointer-events-none select-none': !step3Unlocked,
                'ring-2 ring-rose-400/40': (touched.province && errors.province) || (touched.city && errors.city) || (touched.lokasi && errors.lokasi)
              }"
-             class="bg-white dark:bg-gray-800 p-6 sm:p-7 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs space-y-5 outline-none transition duration-200">
+             class="bg-white dark:bg-gray-800 p-4 sm:p-6 lg:p-7 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs space-y-5 outline-none transition duration-200">
           <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors"
@@ -1387,7 +1399,7 @@
         <div x-ref="timeSection"
              tabindex="-1"
              :class="{ 'opacity-50 pointer-events-none select-none': !step4Unlocked }"
-             class="bg-white dark:bg-gray-800 p-6 sm:p-7 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs space-y-5 outline-none transition duration-200">
+             class="bg-white dark:bg-gray-800 p-4 sm:p-6 lg:p-7 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs space-y-5 outline-none transition duration-200">
           <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors"
@@ -1425,7 +1437,7 @@
                           :disabled="!step4Unlocked"
                           class="w-full px-4 py-2.5 text-xs font-bold text-left bg-gray-50 dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400 flex items-center justify-between transition cursor-pointer disabled:cursor-not-allowed"
                           :class="selectedStartTime ? 'text-gray-900 dark:text-white' : 'text-gray-400 dark:text-gray-500 font-medium'">
-                    <span x-text="selectedStartTime ? selectedStartTime + ' WIB' : 'Pilih Jam Mulai'"></span>
+                    <span x-text="selectedStartTime ? selectedStartTime + ' ' + tzLabel : 'Pilih Jam Mulai'"></span>
                     <svg class="w-4 h-4 text-gray-400 shrink-0 transition-transform" :class="openStartDropdown ? 'rotate-180 text-amber-500' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                   </button>
 
@@ -1458,7 +1470,7 @@
                             (!step4Unlocked || !selectedStartTime || validEndOptions.length === 0) ? 'opacity-60 cursor-not-allowed' : 'hover:border-amber-400 cursor-pointer',
                             selectedEndTime ? 'text-gray-900 dark:text-white' : 'text-gray-400 dark:text-gray-500 font-medium'
                           ]">
-                    <span x-text="selectedEndTime ? (selectedEndTime + ' WIB (' + selectedDurationHours + ' Jam)') : 'Pilih Jam Selesai'"></span>
+                    <span x-text="selectedEndTime ? (selectedEndTime + ' ' + tzLabel + ' (' + selectedDurationHours + ' Jam)') : 'Pilih Jam Selesai'"></span>
                     <svg class="w-4 h-4 text-gray-400 shrink-0 transition-transform" :class="openEndDropdown ? 'rotate-180 text-amber-500' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                   </button>
 
@@ -1476,7 +1488,7 @@
               </div>
 
               <p x-show="selectedStartTime && selectedEndTime && selectedDurationHours > 0" x-cloak class="text-xs text-gray-600 dark:text-gray-300">
-                Durasi pemotretan: <strong class="font-black text-gray-900 dark:text-white" x-text="selectedStartTime + ' - ' + selectedEndTime + ' WIB (' + selectedDurationHours + ' Jam)'"></strong>
+                Durasi pemotretan: <strong class="font-black text-gray-900 dark:text-white" x-text="selectedStartTime + ' - ' + selectedEndTime + ' ' + tzLabel + ' (' + selectedDurationHours + ' Jam)'"></strong>
               </p>
             </div>
           </template>
@@ -1488,7 +1500,7 @@
         <div x-ref="noteSection"
              tabindex="-1"
              :class="{ 'opacity-50 pointer-events-none select-none': !step5Unlocked }"
-             class="bg-white dark:bg-gray-800 p-6 sm:p-7 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs space-y-4 outline-none transition duration-200">
+             class="bg-white dark:bg-gray-800 p-4 sm:p-6 lg:p-7 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs space-y-4 outline-none transition duration-200">
           <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors"
@@ -1509,7 +1521,7 @@
 
       <!-- Kolom Kanan (5 Kolom): Ringkasan Pesanan -->
       <div class="lg:col-span-5 space-y-6 sticky top-28">
-        <div class="bg-white dark:bg-gray-800 p-6 sm:p-7 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 shadow-sm space-y-6">
+        <div class="bg-white dark:bg-gray-800 p-4 sm:p-6 lg:p-7 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 shadow-sm space-y-6">
           <h2 class="text-sm font-black text-gray-900 dark:text-white">Ringkasan Pesanan</h2>
 
           <div class="flex items-center gap-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-900/60 border border-gray-100 dark:border-gray-700/60">
@@ -1541,7 +1553,7 @@
             <div class="flex items-center justify-between text-xs gap-2">
               <span class="text-gray-500 dark:text-gray-400">Jadwal Sesi:</span>
               <span class="font-bold text-gray-700 dark:text-gray-300 font-medium truncate"
-                    x-text="(selectedStartTime && selectedEndTime) ? (selectedStartTime + ' - ' + selectedEndTime + ' WIB') : 'Pilih jam sesi'"></span>
+                    x-text="(selectedStartTime && selectedEndTime) ? (selectedStartTime + ' - ' + selectedEndTime + ' ' + tzLabel) : 'Pilih jam sesi'"></span>
             </div>
             <p class="text-[11px] text-gray-700 dark:text-gray-300 font-medium truncate" x-text="formatDateIndo(selectedDate)"></p>
           </div>
@@ -1642,9 +1654,9 @@
     <div x-show="customModalOpen"
          x-cloak
          @keydown.escape.window="customModalOpen = false"
-         class="fixed inset-0 z-[9990] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+         class="fixed inset-0 z-[9990] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
       <div @click.away="customModalOpen = false"
-           class="bg-white dark:bg-gray-800 max-w-lg w-full p-6 sm:p-7 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl space-y-5 overflow-visible">
+           class="bg-white dark:bg-gray-800 max-w-lg w-full max-h-[85vh] overflow-y-auto my-auto p-6 sm:p-7 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl space-y-5">
         <div class="text-center space-y-1.5">
           <h3 class="text-base sm:text-lg font-black text-gray-900 dark:text-white tracking-tight">Ajukan Booking Custom</h3>
           <p class="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">

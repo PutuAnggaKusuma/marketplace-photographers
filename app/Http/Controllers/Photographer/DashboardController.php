@@ -61,7 +61,8 @@ class DashboardController extends Controller
         // Card 1: Total Omzet Bersih Fotografer (90% Payout yang telah dicairkan)
         $totalNetRevenue = Contract::where('id_photographer', $photographerId)
             ->where('status_payout', 'paid')
-            ->sum('payout_amount');
+            ->get()
+            ->sum(fn($c) => $c->net_payout_amount);
 
         // Card 2: Total Order Booking Masuk & Selesai (Tervalidasi Klien)
         $totalBookingsCount = Contract::where('id_photographer', $photographerId)->count();
@@ -99,7 +100,7 @@ class DashboardController extends Controller
         foreach ($settledContracts as $c) {
             if ($c->created_at && $c->created_at->format('Y') == date('Y')) {
                 $mIdx = (int) $c->created_at->format('n') - 1;
-                $net = $c->payout_amount > 0 ? $c->payout_amount : ($c->jumlah * 0.9);
+                $net = $c->actual_escrow_holding;
                 $monthlyRevenue[$mIdx] += ($net / 1000000); // dalam juta rupiah
             }
         }
@@ -117,7 +118,9 @@ class DashboardController extends Controller
         $totalBookingsForShare = 0;
         $srvBookingCounts = [];
         foreach ($services as $srv) {
-            $cnt = ContractBooking::where('id_service', $srv->id)->count();
+            $cnt = ContractBooking::where('id_service', $srv->id)
+                ->whereHas('contract', fn($q) => $q->where('status_contract', '!=', 'cancelled'))
+                ->count();
             $srvBookingCounts[$srv->id] = $cnt;
             $totalBookingsForShare += $cnt;
         }

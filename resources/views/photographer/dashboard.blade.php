@@ -111,15 +111,16 @@
       </div>
 
       @if(!$photographer->isStorefrontPending())
-        <div class="flex flex-wrap items-center justify-end gap-3 pt-1">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3 pt-1">
           @if(!$storefrontChecklist['is_ready'])
-            <span class="text-xs text-gray-400 dark:text-gray-500">
+            <span class="text-xs text-gray-400 dark:text-gray-500 text-center sm:text-left sm:mr-auto">
               Lengkapi {{ implode(', ', $storefrontChecklist['missing_labels']) }} sebelum mengajukan tayang.
             </span>
           @endif
 
           <form action="{{ route('photographer.storefront.submit') }}"
                 method="POST"
+                class="w-full sm:w-auto"
                 @if($storefrontChecklist['is_ready'])
                   data-confirm="true"
                   data-confirm-title="Ajukan Tayang Etalase?"
@@ -129,7 +130,7 @@
             @csrf
             <button type="submit"
                     @if(!$storefrontChecklist['is_ready']) disabled @endif
-                    class="{{ $storefrontChecklist['is_ready'] ? 'px-5 py-2.5 bg-amber-400 hover:bg-amber-500 text-gray-950 font-extrabold text-xs rounded-xl shadow-xs transition cursor-pointer' : 'px-5 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-500 font-bold text-xs rounded-xl cursor-not-allowed' }}">
+                    class="w-full sm:w-auto text-center {{ $storefrontChecklist['is_ready'] ? 'px-5 py-2.5 bg-amber-400 hover:bg-amber-500 text-gray-950 font-extrabold text-xs rounded-xl shadow-xs transition cursor-pointer' : 'px-5 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-500 font-bold text-xs rounded-xl cursor-not-allowed' }}">
               {{ $photographer->isStorefrontRejected() ? 'Ajukan Ulang Tayang' : 'Ajukan Tayang' }}
             </button>
           </form>
@@ -144,23 +145,23 @@
 
 
   <!-- 2. Actionable Operational Queue (Compact Status Chips) -->
-  <div class="flex flex-wrap items-center gap-2.5">
-    <span class="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mr-1">Antrean Kerja:</span>
+  <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-2.5">
+    <span class="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider sm:mr-1">Antrean Kerja:</span>
 
     <!-- Chip 1: Booking Masuk Perlu Konfirmasi -->
-    <a href="{{ route('photographer.bookings', ['status' => 'pending']) }}" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl border border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 shadow-2xs transition text-xs font-bold">
+    <a href="{{ route('photographer.bookings', ['status' => 'pending']) }}" class="w-full sm:w-auto flex sm:inline-flex items-center justify-between sm:justify-start gap-1 px-3.5 py-2 sm:py-1.5 rounded-xl border border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 shadow-2xs transition text-xs font-bold">
       <span>Konfirmasi Order</span>
       <span class="{{ $pendingBookingsCount > 0 ? 'text-amber-500 dark:text-amber-400' : '' }}">({{ $pendingBookingsCount }})</span>
     </a>
 
     <!-- Chip 2: Galeri Foto Perlu Diunggah -->
-    <a href="{{ route('photographer.bookings', ['status' => 'confirmed']) }}" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl border border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 shadow-2xs transition text-xs font-bold">
+    <a href="{{ route('photographer.bookings', ['status' => 'confirmed']) }}" class="w-full sm:w-auto flex sm:inline-flex items-center justify-between sm:justify-start gap-1 px-3.5 py-2 sm:py-1.5 rounded-xl border border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 shadow-2xs transition text-xs font-bold">
       <span>Kirim Hasil Foto</span>
       <span class="{{ $needGalleryUploadCount > 0 ? 'text-amber-500 dark:text-amber-400' : '' }}">({{ $needGalleryUploadCount }})</span>
     </a>
 
     <!-- Chip 3: Dana Siap Dicairkan (Rule #70) -->
-    <a href="{{ route('photographer.reports') }}" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl border border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 shadow-2xs transition text-xs font-bold">
+    <a href="{{ route('photographer.reports') }}" class="w-full sm:w-auto flex sm:inline-flex items-center justify-between sm:justify-start gap-1 px-3.5 py-2 sm:py-1.5 rounded-xl border border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 shadow-2xs transition text-xs font-bold">
       <span>Pencairan Dana</span>
       <span class="{{ $readyPayoutCount > 0 ? 'text-amber-500 dark:text-amber-400' : '' }}">({{ $readyPayoutCount }})</span>
     </a>
@@ -384,7 +385,7 @@
       </div>
       
       <!-- Summary Bar Bottom Stats (Clean Whitespace without Top Border) -->
-      <div class="grid grid-cols-3 gap-2 pt-4 text-center">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-2 pt-4 text-center">
         <div>
           <span class="text-xs font-bold text-gray-400 uppercase">Rata-Rata Bulanan</span>
           <p class="text-xs font-black text-gray-900 dark:text-white mt-0.5">Rp {{ $avgMonthlyRevenue }} Juta</p>
@@ -478,7 +479,7 @@
                 </td>
                 <td class="py-3.5 px-3 sm:px-4">
                   <div class="space-y-0.5">
-                    <span class="font-bold text-gray-800 dark:text-gray-200 block truncate max-w-[140px] sm:max-w-none">{{ $detail->service->nama_layanan ?? 'Paket Kustom' }}</span>
+                    <span class="font-bold text-gray-800 dark:text-gray-200 block truncate max-w-[140px] sm:max-w-none">{{ $detail?->service?->nama_layanan ?? 'Paket Kustom' }}</span>
                     <span class="text-xs text-gray-500 dark:text-gray-400 block">{{ $detail ? $detail->date_range_label : '-' }}</span>
                   </div>
                 </td>
@@ -494,6 +495,7 @@
                   @php
                     $hasPhotos = !empty($detail?->hasil_foto_url);
                     $isValidated = (bool) $b->is_validated_client;
+                    $isRevision = $hasPhotos && !$isValidated && str_starts_with($detail?->catatan_fotografer ?? '', 'Klien meminta revisi:');
                   @endphp
                   @if($b->status_contract === 'cancelled')
                     @php
@@ -502,6 +504,8 @@
                     <span class="text-xs font-bold text-rose-600 dark:text-rose-400">{{ $isExpired ? 'Kadaluarsa' : 'Dibatalkan' }}</span>
                   @elseif($b->status_contract === 'completed' && $isValidated)
                     <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">Selesai</span>
+                  @elseif($isRevision)
+                    <span class="text-xs font-bold text-amber-600 dark:text-amber-400">Menunggu Revisi Fotografer</span>
                   @elseif($hasPhotos && !$isValidated)
                     <span class="text-xs font-bold text-blue-600 dark:text-blue-400">Menunggu Konfirmasi Klien</span>
                   @elseif($b->status_contract === 'active')
@@ -550,7 +554,7 @@
                 {{ $sched->date_range_label }}
               </span>
               <span class="text-[10px] font-bold text-gray-500">
-                {{ substr((string) $sched->jam_mulai, 0, 5) }} - {{ substr((string) $sched->jam_selesai, 0, 5) }} WIB
+                {{ substr((string) $sched->jam_mulai, 0, 5) }} - {{ substr((string) $sched->jam_selesai, 0, 5) }} {{ \App\Services\BookingScheduleService::getTimezoneLabel() }}
               </span>
             </div>
             <p class="text-xs font-black text-gray-900 dark:text-white">{{ $sched->contract->client->nama ?? 'Klien' }}</p>

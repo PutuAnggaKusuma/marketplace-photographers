@@ -66,7 +66,8 @@
                    :class="step >= 1 ? 'bg-amber-400' : 'bg-gray-200 dark:bg-gray-700'"></div>
               <p class="text-[10px] font-extrabold uppercase tracking-wider"
                  :class="step === 1 ? 'text-amber-600 dark:text-amber-400' : 'text-gray-400'">
-                1. Domisili & Kategori
+                <span class="sm:hidden">1. Domisili</span>
+                <span class="hidden sm:inline">1. Domisili & Kategori</span>
               </p>
             </div>
 
@@ -76,7 +77,8 @@
                    :class="step >= 2 ? 'bg-amber-400' : 'bg-gray-200 dark:bg-gray-700'"></div>
               <p class="text-[10px] font-extrabold uppercase tracking-wider"
                  :class="step === 2 ? 'text-amber-600 dark:text-amber-400' : 'text-gray-400'">
-                2. Portofolio & Layanan
+                <span class="sm:hidden">2. Portofolio</span>
+                <span class="hidden sm:inline">2. Portofolio & Layanan</span>
               </p>
             </div>
 
@@ -86,7 +88,8 @@
                    :class="step >= 3 ? 'bg-amber-400' : 'bg-gray-200 dark:bg-gray-700'"></div>
               <p class="text-[10px] font-extrabold uppercase tracking-wider"
                  :class="step === 3 ? 'text-amber-600 dark:text-amber-400' : 'text-gray-400'">
-                3. Rekening Bank
+                <span class="sm:hidden">3. Rekening</span>
+                <span class="hidden sm:inline">3. Rekening Bank</span>
               </p>
             </div>
           </div>

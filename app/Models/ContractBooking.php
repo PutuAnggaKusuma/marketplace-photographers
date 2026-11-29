@@ -126,6 +126,33 @@ class ContractBooking extends Model
     }
 
     /**
+     * Resolusi Nama Layanan / Judul Penawaran Khusus yang Aman (Rule #70 Anti-AI Slop)
+     */
+    public function getServiceTitleAttribute(): string
+    {
+        if ($this->service && $this->service->nama_layanan) {
+            return $this->service->nama_layanan;
+        }
+
+        // Cek jika pesanan berasal dari penawaran khusus chat
+        if ($this->contract && $this->contract->payout_notes && str_starts_with($this->contract->payout_notes, 'Pemesanan Penawaran Khusus Chat: ')) {
+            $customTitle = trim(substr($this->contract->payout_notes, strlen('Pemesanan Penawaran Khusus Chat: ')));
+            if ($customTitle) {
+                return $customTitle;
+            }
+        }
+
+        if ($this->catatan_khusus && preg_match('/Penawaran Khusus Chat:\s*([^.]+)/', $this->catatan_khusus, $matches)) {
+            $customTitle = trim($matches[1]);
+            if ($customTitle) {
+                return $customTitle;
+            }
+        }
+
+        return 'Paket Layanan Fotografi';
+    }
+
+    /**
      * Scope untuk mengambil sesi foto terdekat dalam batas waktu mendesak (H-1 & Hari-H).
      */
     public function scopeUpcomingUrgent($query)

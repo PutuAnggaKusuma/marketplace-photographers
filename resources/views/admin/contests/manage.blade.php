@@ -398,6 +398,86 @@
 
 
 
+    @if($contest->isCommunityContest())
+      @php
+        $escrow = $contest->calculateEscrowSummary();
+      @endphp
+      <div class="bg-white dark:bg-gray-800 p-5 rounded-3xl border border-gray-200 dark:border-gray-700/80 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-black text-gray-900 dark:text-white">Pengawasan Lomba Komunitas</h3>
+            <p class="text-xs text-gray-500 dark:text-gray-400">Seleksi peserta dan penjurian dikelola oleh penyelenggara ({{ $contest->creator->nama ?? $contest->penyelenggara }}). Admin berwenang melakukan intervensi pelanggaran dan pencairan escrow.</p>
+          </div>
+          @if($contest->status !== 'ditutup')
+            <form action="{{ route('admin.contests.force_close', $contest->id) }}" method="POST" class="flex items-center gap-2 shrink-0">
+              @csrf
+              <input type="text" name="reason" required placeholder="Alasan tutup paksa..." class="px-3 py-1.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs text-gray-800 dark:text-white">
+              <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold cursor-pointer">
+                Tutup Paksa
+              </button>
+            </form>
+          @endif
+        </div>
+
+        @if((float) $contest->biaya_pendaftaran > 0)
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="p-3 rounded-2xl bg-gray-50 dark:bg-gray-900/50 space-y-0.5">
+              <span class="text-xs font-bold text-gray-500 uppercase block">Dana Terkumpul</span>
+              <span class="text-xs font-black text-gray-900 dark:text-white block">Rp {{ number_format($escrow['gross_amount'], 0, ',', '.') }}</span>
+            </div>
+            <div class="p-3 rounded-2xl bg-gray-50 dark:bg-gray-900/50 space-y-0.5">
+              <span class="text-xs font-bold text-gray-500 uppercase block">Komisi Platform (10%)</span>
+              <span class="text-xs font-black text-gray-900 dark:text-white block">Rp {{ number_format($escrow['platform_fee'], 0, ',', '.') }}</span>
+            </div>
+            <div class="p-3 rounded-2xl bg-gray-50 dark:bg-gray-900/50 space-y-0.5">
+              <span class="text-xs font-bold text-gray-500 uppercase block">Hak Penyelenggara (90%)</span>
+              <span class="text-xs font-black text-gray-900 dark:text-white block">Rp {{ number_format($escrow['net_payout'], 0, ',', '.') }}</span>
+            </div>
+            <div class="p-3 rounded-2xl bg-gray-50 dark:bg-gray-900/50 space-y-0.5">
+              <span class="text-xs font-bold text-gray-500 uppercase block">Rekening Tujuan</span>
+              <span class="text-xs font-black text-gray-900 dark:text-white block truncate">{{ $contest->bank_name }} {{ $contest->bank_account_number }}</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs font-bold text-gray-600 dark:text-gray-300">
+              Status Payout:
+              @if($contest->payout_status === 'paid')
+                <span class="text-emerald-600 dark:text-emerald-400">Sudah Dicairkan</span>
+              @elseif($contest->payout_status === 'ready')
+                <span class="text-amber-600 dark:text-amber-400">Siap Dicairkan</span>
+              @elseif($contest->payout_status === 'held_by_admin')
+                <span class="text-rose-600 dark:text-rose-400">Ditahan Admin</span>
+              @else
+                <span class="text-gray-500">Menunggu Penjurian</span>
+              @endif
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              @if($contest->payout_status !== 'paid')
+                <form action="{{ route('admin.contests.toggle_hold_payout', $contest->id) }}" method="POST">
+                  @csrf
+                  <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold cursor-pointer">
+                    {{ $contest->payout_status === 'held_by_admin' ? 'Lepas Tahan' : 'Tahan Payout' }}
+                  </button>
+                </form>
+              @endif
+
+              @if($contest->payout_status === 'ready' && $escrow['net_payout'] > 0)
+                <form action="{{ route('admin.contests.payout', $contest->id) }}" method="POST" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">
+                  @csrf
+                  <input type="file" name="payout_proof" accept="image/*" required class="text-xs text-gray-600">
+                  <button type="submit" class="px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-gray-950 text-xs font-extrabold cursor-pointer">
+                    Cairkan 90%
+                  </button>
+                </form>
+              @endif
+            </div>
+          </div>
+        @endif
+      </div>
+    @endif
+
     <!-- TAB 1: PENDAFTAR -->
 
     <div x-show="activeTab === 'pendaftar'" 
@@ -1220,17 +1300,35 @@
                                 <!-- Col 5: Aksi -->
 
                                 <td class="py-4 px-4 sm:px-6 align-top text-center whitespace-nowrap">
-
-                                    <button type="button" 
-
-                                            @click="openSubmissionReview({{ json_encode($subPayload) }}, '{{ route('admin.contests.submission.winner', $sub->id) }}')" 
-
-                                            class="px-3.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/80 dark:border-amber-900/60 font-bold text-xs transition cursor-pointer shadow-2xs">
-
-                                        Nilai
-
-                                    </button>
-
+                                    @if($contest->isCommunityContest())
+                                        <div class="inline-flex items-center gap-1.5">
+                                            @if(in_array($sub->status_submission, ['winner_1', 'winner_2', 'winner_3']))
+                                                <form action="{{ route('admin.contests.submission.revoke_winner', $sub->id) }}" method="POST">
+                                                    @csrf
+                                                    <input type="hidden" name="reason" value="Status juara dicabut oleh Admin akibat pelanggaran ketentuan lomba.">
+                                                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs transition cursor-pointer">
+                                                        Cabut Juara
+                                                    </button>
+                                                </form>
+                                            @elseif($sub->status_submission !== 'rejected')
+                                                <form action="{{ route('admin.contests.submission.disqualify', $sub->id) }}" method="POST">
+                                                    @csrf
+                                                    <input type="hidden" name="reason" value="Karya didiskualifikasi oleh Admin karena melanggar ketentuan lomba.">
+                                                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs transition cursor-pointer">
+                                                        Diskualifikasi
+                                                    </button>
+                                                </form>
+                                            @else
+                                                <span class="text-xs text-gray-400">-</span>
+                                            @endif
+                                        </div>
+                                    @else
+                                        <button type="button" 
+                                                @click="openSubmissionReview({{ json_encode($subPayload) }}, '{{ route('admin.contests.submission.winner', $sub->id) }}')" 
+                                                class="px-3.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/80 dark:border-amber-900/60 font-bold text-xs transition cursor-pointer shadow-2xs">
+                                            Nilai
+                                        </button>
+                                    @endif
                                 </td>
 
                             </tr>

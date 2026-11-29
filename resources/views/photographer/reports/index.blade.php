@@ -157,7 +157,7 @@
 
         <!-- Table -->
         <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
+            <table class="w-full min-w-[760px] text-left border-collapse">
                 <thead>
                     <tr class="border-b border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                         <th class="py-3.5 px-4 sm:px-6">Kode Invoice</th>
@@ -188,13 +188,13 @@
                             <td class="py-4 px-4 sm:px-6">
                                 <div class="font-bold text-gray-900 dark:text-white">{{ $c->client->nama ?? 'Klien' }}</div>
                                 <div class="text-xs text-gray-500 dark:text-gray-400 font-medium">
-                                    {{ $c->bookingDetail->service->nama_layanan ?? 'Paket Foto Custom' }}
+                                    {{ $c->bookingDetail?->service_title ?? ($c->service_name ?? 'Paket Layanan Fotografi') }}
                                 </div>
                             </td>
 
                             <!-- Tanggal Sesi -->
                             <td class="py-4 px-4 sm:px-6 font-semibold text-gray-700 dark:text-gray-300">
-                                {{ \Carbon\Carbon::parse($c->bookingDetail->booking_date ?? $c->created_at)->format('d M Y') }}
+                                {{ \Carbon\Carbon::parse($c->bookingDetail?->booking_date ?? $c->created_at)->format('d M Y') }}
                             </td>
 
                             <!-- Total Tarif -->
@@ -291,8 +291,10 @@
          x-transition:leave-end="opacity-0"
          class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
          style="display: none;">
-        <div class="relative bg-white dark:bg-gray-800 rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-gray-100 dark:border-gray-700 flex flex-col gap-5"
+        <div class="relative bg-white dark:bg-gray-800 rounded-2xl max-w-md w-full max-h-[85vh] overflow-y-auto p-6 sm:p-7 shadow-2xl border border-gray-100 dark:border-gray-700 flex flex-col gap-5"
              @click.away="closePayoutModal()">
+            
+
             
             <!-- Modal Title & Subtitle (Centered, No Icon on Title - Rule #59) -->
             <div class="text-center flex flex-col gap-1">

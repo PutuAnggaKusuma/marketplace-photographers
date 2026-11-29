@@ -267,7 +267,7 @@
 
     <!-- Metric Stat Cards -->
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
 
         <!-- Card 1 -->
 
@@ -452,7 +452,7 @@
 
             <div class="overflow-x-auto min-h-[300px]" style="min-height: 300px;">
 
-                <table class="w-full text-left border-collapse">
+                <table class="w-full min-w-[760px] text-left border-collapse">
 
                     <thead>
 
@@ -514,6 +514,14 @@
 
                                     'end_date_formatted' => $c->end_date ? $c->end_date->translatedFormat('d M Y') : '-',
 
+                                    'registration_range' => ($c->registration_start && $c->registration_end) ? $c->registration_start->translatedFormat('d M') . ' - ' . $c->registration_end->translatedFormat('d M Y') : '-',
+
+                                    'submission_range' => ($c->submission_start && $c->submission_end) ? $c->submission_start->translatedFormat('d M') . ' - ' . $c->submission_end->translatedFormat('d M Y') : '-',
+
+                                    'judging_range' => ($c->judging_start && $c->judging_end) ? $c->judging_start->translatedFormat('d M') . ' - ' . $c->judging_end->translatedFormat('d M Y') : '-',
+
+                                    'announcement_formatted' => $c->announcement_date ? $c->announcement_date->translatedFormat('d M Y') : '-',
+
                                     'banner_url' => $bannerSrc,
 
                                     'deskrpisi_lomba' => $c->deskrpisi_lomba,
@@ -568,7 +576,7 @@
 
                                                 <span class="text-gray-300 dark:text-gray-600">|</span>
 
-                                                <span>Oleh: {{ $c->creator->nama ?? 'Admin' }}</span>
+                                                <span>Pengaju: {{ $c->creator->nama ?? 'Admin' }}</span>
 
                                             </div>
 
@@ -1077,6 +1085,46 @@
 
 
 
+                <!-- Timeline Tahapan Lomba -->
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+
+                    <div class="p-3 rounded-2xl bg-gray-50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700/50 space-y-0.5">
+
+                        <span class="text-[10px] font-bold text-gray-400 uppercase">Pendaftaran</span>
+
+                        <p class="text-xs font-bold text-gray-900 dark:text-white truncate" x-text="currentProposal.registration_range || '-'"></p>
+
+                    </div>
+
+                    <div class="p-3 rounded-2xl bg-gray-50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700/50 space-y-0.5">
+
+                        <span class="text-[10px] font-bold text-gray-400 uppercase">Submisi Karya</span>
+
+                        <p class="text-xs font-bold text-gray-900 dark:text-white truncate" x-text="currentProposal.submission_range || '-'"></p>
+
+                    </div>
+
+                    <div class="p-3 rounded-2xl bg-gray-50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700/50 space-y-0.5">
+
+                        <span class="text-[10px] font-bold text-gray-400 uppercase">Penjurian</span>
+
+                        <p class="text-xs font-bold text-gray-900 dark:text-white truncate" x-text="currentProposal.judging_range || '-'"></p>
+
+                    </div>
+
+                    <div class="p-3 rounded-2xl bg-gray-50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700/50 space-y-0.5">
+
+                        <span class="text-[10px] font-bold text-gray-400 uppercase">Pengumuman</span>
+
+                        <p class="text-xs font-bold text-gray-900 dark:text-white truncate" x-text="currentProposal.announcement_formatted || '-'"></p>
+
+                    </div>
+
+                </div>
+
+
+
                 <!-- Section: Deskripsi & Konsep -->
 
                 <div class="space-y-1.5">
@@ -1214,13 +1262,13 @@
 
          x-cloak 
 
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto"
 
          style="display: none;">
 
-        
+        <div class="relative bg-white dark:bg-gray-800 rounded-3xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-6 sm:p-8 flex flex-col gap-5 border border-gray-200 dark:border-gray-700 shadow-2xl text-left my-auto" @click.stop>
 
-        <div class="bg-white dark:bg-gray-800 rounded-3xl max-w-lg w-full p-6 sm:p-8 flex flex-col gap-5 border border-gray-200 dark:border-gray-700 shadow-2xl text-left" @click.stop>
+
 
             <div class="text-center flex flex-col gap-1">
 

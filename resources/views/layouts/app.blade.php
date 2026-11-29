@@ -38,7 +38,7 @@
     @stack('styles')
 </head>
   <body
-    x-data="{ page: 'public', loaded: true, darkMode: false, classroomSidebarOpen: true }"
+    x-data="{ page: 'public', loaded: true, darkMode: false, classroomSidebarOpen: window.innerWidth >= 1024 }"
     @sidebar-toggle.window="classroomSidebarOpen = $event.detail.open; if ($store.classroom) { $store.classroom.sidebarOpen = $event.detail.open; }"
     x-init="
       darkMode = JSON.parse(localStorage.getItem('darkMode'));
@@ -84,6 +84,7 @@
     @include('partials.shared.confirm-modal')
     @include('partials.shared.access-notice-modal')
   @include('partials.shared.toast-notification')
+  @include('partials.shared.chat-notifier')
   @include('partials.shared.ajax-pagination-engine')
 </body>
 </html>

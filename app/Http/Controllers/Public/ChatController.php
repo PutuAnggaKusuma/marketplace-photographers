@@ -198,9 +198,11 @@ class ChatController extends Controller
                 $dateLabel = $startDate ? $startDate->translatedFormat('d F Y') : '-';
             }
 
+            $tzLabel = \App\Services\BookingScheduleService::getTimezoneLabel();
+
             $timeRangeLabel = ($startTimeStr && $endTimeStr)
-                ? "{$startTimeStr} - {$endTimeStr} WIB"
-                : ($startTimeStr ? "{$startTimeStr} WIB" : '-');
+                ? "{$startTimeStr} - {$endTimeStr} {$tzLabel}"
+                : ($startTimeStr ? "{$startTimeStr} {$tzLabel}" : '-');
 
             $dpAmount = (float) round((float) $offer->harga * 0.30);
 
@@ -213,8 +215,8 @@ class ChatController extends Controller
                 'booking_end_date_raw' => $endDate ? $endDate->format('Y-m-d') : null,
                 'is_multi_day' => $isMultiDay,
                 'day_count' => $dayCount,
-                'booking_time' => $startTimeStr ? "{$startTimeStr} WIB" : '-',
-                'jam_selesai' => $endTimeStr ? "{$endTimeStr} WIB" : null,
+                'booking_time' => $startTimeStr ? "{$startTimeStr} {$tzLabel}" : '-',
+                'jam_selesai' => $endTimeStr ? "{$endTimeStr} {$tzLabel}" : null,
                 'booking_time_range' => $timeRangeLabel,
                 'durasi_jam' => $offer->durasi_jam,
                 'lokasi' => $offer->lokasi,
@@ -288,8 +290,10 @@ class ChatController extends Controller
             // Check if activeThreadId belongs to a ChatBooking
             $exists = ChatBooking::where('id_client', $client->id)->where('id', $activeThreadId)->exists();
             if (!$exists) {
-                // Fallback: check if it was passed as a contract ID
-                $contract = \App\Models\Contract::where('id', $activeThreadId)->first();
+                // Fallback: check if it was passed as a contract ID belonging to this client
+                $contract = \App\Models\Contract::where('id', $activeThreadId)
+                    ->where('id_client', $client->id)
+                    ->first();
                 if ($contract && $contract->id_photographer) {
                     $threadByContract = ChatBooking::firstOrCreate([
                         'id_client' => $client->id,
@@ -360,10 +364,7 @@ class ChatController extends Controller
         $user = Auth::user();
         $user->update(['last_seen_at' => now()]);
 
-        $photographer = RolePhotographer::where('id_user', $user->id)->first();
-        if (!$photographer) {
-            $photographer = RolePhotographer::first();
-        }
+        $photographer = RolePhotographer::where('id_user', $user->id)->firstOrFail();
 
         $rawThreads = ChatBooking::where('id_photographer', $photographer->id)
             ->with(['client.user', 'lastMessage'])
@@ -425,10 +426,7 @@ class ChatController extends Controller
     public function photographerStartChat(Request $request, $clientId)
     {
         $user = Auth::user();
-        $photographer = RolePhotographer::where('id_user', $user->id)->first();
-        if (!$photographer) {
-            $photographer = RolePhotographer::first();
-        }
+        $photographer = RolePhotographer::where('id_user', $user->id)->firstOrFail();
 
         $client = RoleClient::findOrFail($clientId);
 
@@ -647,11 +645,8 @@ class ChatController extends Controller
 
         \Illuminate\Support\Facades\Cache::forget("chat_typing_{$thread->id}_{$user->id}");
 
-        // Broadcast Real-Time via Laravel Reverb WebSocket
-        \App\Services\RealtimeBroadcastService::broadcastSafely(
-            new \App\Events\MessageSent($msg->fresh(['sender', 'replyTo.sender']), $user),
-            true
-        );
+        // Broadcast Real-Time via Laravel Reverb WebSocket (Thread & Recipient User)
+        self::broadcastChatMessage($msg, $thread, $user);
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -661,6 +656,53 @@ class ChatController extends Controller
         }
 
         return redirect()->back();
+    }
+
+    /**
+     * Broadcast real-time message to active chat thread AND to recipient's private user channel.
+     */
+    public static function broadcastChatMessage(ChatMessage $msg, ChatBooking $thread, User $sender)
+    {
+        // 1. Broadcast to the active thread channel (chat.{threadId})
+        \App\Services\RealtimeBroadcastService::broadcastSafely(
+            new \App\Events\MessageSent($msg->fresh(['sender', 'replyTo.sender']), $sender),
+            true
+        );
+
+        // 2. Broadcast to recipient's personal channel (user.{recipientId}) for navbar badge & toast popup
+        $thread->loadMissing(['client.user', 'photographer.user']);
+        $recipientUserId = null;
+        $senderName = $sender->nama;
+        $senderAvatar = null;
+        $chatUrl = route('client.chat', ['thread' => $thread->id]);
+
+        if ((int) $sender->id === (int) ($thread->client?->id_user ?? 0)) {
+            // Sender is Client -> recipient is Photographer
+            $recipientUserId = $thread->photographer?->id_user;
+            $senderName = $thread->client?->nama ?? $sender->nama;
+            $senderAvatar = self::resolveAvatarUrl($thread->client?->foto ?? null);
+            $chatUrl = route('photographer.chat', ['thread' => $thread->id]);
+        } else {
+            // Sender is Photographer -> recipient is Client
+            $recipientUserId = $thread->client?->id_user;
+            $senderName = $thread->photographer?->nama ?? $sender->nama;
+            $senderAvatar = self::resolveAvatarUrl($thread->photographer?->foto ?? null);
+            $chatUrl = route('client.chat', ['thread' => $thread->id]);
+        }
+
+        if ($recipientUserId) {
+            \App\Services\RealtimeBroadcastService::broadcastSafely(
+                new \App\Events\RealtimeChatMessageSent(
+                    $msg,
+                    (int) $recipientUserId,
+                    $senderName,
+                    $senderAvatar,
+                    (int) $thread->id,
+                    $chatUrl
+                ),
+                false
+            );
+        }
     }
 
     /**
@@ -834,6 +876,10 @@ class ChatController extends Controller
             return response()->json(['success' => false, 'message' => 'Hanya fotografer pemilik obrolan yang dapat membuat penawaran khusus.'], 403);
         }
 
+        if (!$photographer->isFeatureUnlocked()) {
+            return response()->json(['success' => false, 'message' => 'Profil fotografer harus lengkap dan diverifikasi Admin terlebih dahulu.'], 403);
+        }
+
         $startDate = $request->booking_date;
         $endDate = $request->filled('booking_end_date') ? $request->booking_end_date : $startDate;
         $startTime = substr($request->booking_time, 0, 5);
@@ -849,13 +895,22 @@ class ChatController extends Controller
             ], 422);
         }
 
-        // Jika pemotretan pada hari yang sama, jam selesai wajib lebih besar dari jam mulai
-        if ($startDate === $endDate && $startMin >= $endMin) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Jam selesai harus lebih akhir daripada jam mulai.',
-                'errors' => ['jam_selesai' => ['Jam selesai harus lebih akhir daripada jam mulai.']],
-            ], 422);
+        // Jika pemotretan pada hari yang sama, jam selesai wajib minimal 1 jam (60 menit) setelah jam mulai
+        if ($startDate === $endDate) {
+            if ($startMin >= $endMin) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Jam selesai harus lebih akhir daripada jam mulai.',
+                    'errors' => ['jam_selesai' => ['Jam selesai harus lebih akhir daripada jam mulai.']],
+                ], 422);
+            }
+            if (($endMin - $startMin) < 60) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Durasi sesi penawaran khusus minimal 1 jam (60 menit).',
+                    'errors' => ['jam_selesai' => ['Durasi sesi pemotretan minimal 1 jam (60 menit).']],
+                ], 422);
+            }
         }
 
         if ($startDate === Carbon::now()->toDateString()) {
@@ -921,6 +976,8 @@ class ChatController extends Controller
         ]);
 
         $thread->touch();
+
+        self::broadcastChatMessage($msg, $thread, $user);
 
         // Notifikasi In-App ke Klien
         if ($thread->client && $thread->client->id_user) {
@@ -1090,10 +1147,7 @@ class ChatController extends Controller
 
         $offer->chatBooking->touch();
 
-        \App\Services\RealtimeBroadcastService::broadcastSafely(
-            new \App\Events\MessageSent($chatMsg->fresh(['sender', 'replyTo.sender']), $user),
-            true
-        );
+        self::broadcastChatMessage($chatMsg, $offer->chatBooking, $user);
 
         // 6. Notifikasi ke Fotografer
         if ($offer->photographer && $offer->photographer->id_user) {
@@ -1128,32 +1182,47 @@ class ChatController extends Controller
     public function rejectCustomOffer(Request $request, $id)
     {
         $user = Auth::user();
-        $offer = \App\Models\ChatCustomOffer::with(['chatBooking', 'photographer.user', 'client'])->findOrFail($id);
-
         $client = RoleClient::where('id_user', $user->id)->first();
-        if (!$client || $offer->id_client !== $client->id) {
-            return response()->json(['success' => false, 'message' => 'Hanya klien penerima yang berhak menolak penawaran ini.'], 403);
+
+        $txResult = DB::transaction(function () use ($id, $user, $client) {
+            $offer = \App\Models\ChatCustomOffer::with(['chatBooking', 'photographer.user', 'client'])
+                ->where('id', $id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (!$client || $offer->id_client !== $client->id) {
+                return ['error' => 'Hanya klien penerima yang berhak menolak penawaran ini.', 'code' => 403];
+            }
+
+            if ($offer->status !== 'pending') {
+                return ['error' => 'Penawaran ini sudah diproses sebelumnya.', 'code' => 400];
+            }
+
+            $offer->update(['status' => 'rejected']);
+
+            $chatMsg = ChatMessage::create([
+                'id_chat_booking' => $offer->id_chat_booking,
+                'id_sender' => $user->id,
+                'message' => "Mohon maaf, saya belum dapat menyetujui penawaran khusus '{$offer->judul_penawaran}' saat ini.",
+                'is_read' => false,
+            ]);
+
+            $offer->chatBooking->touch();
+
+            return [
+                'offer' => $offer,
+                'chatMsg' => $chatMsg,
+            ];
+        });
+
+        if (isset($txResult['error'])) {
+            return response()->json(['success' => false, 'message' => $txResult['error']], $txResult['code']);
         }
 
-        if ($offer->status !== 'pending') {
-            return response()->json(['success' => false, 'message' => 'Penawaran ini sudah diproses sebelumnya.'], 400);
-        }
+        $offer = $txResult['offer'];
+        $chatMsg = $txResult['chatMsg'];
 
-        $offer->update(['status' => 'rejected']);
-
-        $chatMsg = ChatMessage::create([
-            'id_chat_booking' => $offer->id_chat_booking,
-            'id_sender' => $user->id,
-            'message' => "Mohon maaf, saya belum dapat menyetujui penawaran khusus '{$offer->judul_penawaran}' saat ini.",
-            'is_read' => false,
-        ]);
-
-        $offer->chatBooking->touch();
-
-        \App\Services\RealtimeBroadcastService::broadcastSafely(
-            new \App\Events\MessageSent($chatMsg->fresh(['sender', 'replyTo.sender']), $user),
-            true
-        );
+        self::broadcastChatMessage($chatMsg, $offer->chatBooking, $user);
 
         if ($offer->photographer && $offer->photographer->id_user) {
             \App\Models\Notification::send(

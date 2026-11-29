@@ -5,6 +5,15 @@
 @section('content')
 @php
   $stage = $contest->current_stage;
+  $now = now();
+  $isContestOpen = $contest->status === 'buka' && (!$contest->end_date || !\Carbon\Carbon::parse($contest->end_date)->endOfDay()->isPast());
+  $regTooEarly = $contest->registration_start && $now->lt(\Carbon\Carbon::parse($contest->registration_start)->startOfDay());
+  $regTooLate = $contest->registration_end && $now->gt(\Carbon\Carbon::parse($contest->registration_end)->endOfDay());
+  $canRegisterNow = $isContestOpen && !$regTooEarly && !$regTooLate;
+
+  $subTooEarly = $contest->submission_start && $now->lt(\Carbon\Carbon::parse($contest->submission_start)->startOfDay());
+  $subTooLate = $contest->submission_end && $now->gt(\Carbon\Carbon::parse($contest->submission_end)->endOfDay());
+  $canSubmitNow = $isContestOpen && !$subTooEarly && !$subTooLate;
 @endphp
 <section class="py-12 bg-white dark:bg-gray-900 min-h-screen"
          x-data="{
@@ -61,10 +70,10 @@
       }
     @endphp
     <div class="space-y-2">
-      <nav class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
-        <a href="{{ $contestBackUrl }}" class="hover:text-amber-500 transition">Informasi Lomba</a>
+      <nav class="flex items-center gap-1.5 min-w-0 overflow-hidden text-xs text-gray-500 dark:text-gray-400">
+        <a href="{{ $contestBackUrl }}" class="hover:text-amber-500 transition whitespace-nowrap shrink-0">Informasi Lomba</a>
         <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
-        <span class="text-gray-400 dark:text-gray-500 font-bold truncate max-w-md">{{ $contest->judul_lomba }}</span>
+        <span class="text-gray-400 dark:text-gray-500 font-bold truncate min-w-0 max-w-[150px] sm:max-w-xs md:max-w-md">{{ $contest->judul_lomba }}</span>
       </nav>
       <div>
         <a href="{{ $contestBackUrl }}" class="text-xs font-bold text-gray-500 hover:text-amber-500 transition inline-flex items-center gap-1.5 cursor-pointer">
@@ -121,7 +130,7 @@
       </div>
 
       <!-- Banner Image (Frame with Blurred Ambient Cover Backdrop + Full Centered Image) -->
-      <div class="relative rounded-2xl overflow-hidden h-72 sm:h-80 lg:h-[420px] border border-gray-200 dark:border-gray-700 bg-gray-900 flex items-center justify-center">
+      <div class="relative rounded-2xl overflow-hidden h-52 sm:h-80 lg:h-[420px] border border-gray-200 dark:border-gray-700 bg-gray-900 flex items-center justify-center">
         <!-- Blurred Background Cover Layer -->
         <img 
           src="{{ $contest->banner_url }}" 
@@ -162,34 +171,34 @@
           <h3 class="text-base font-extrabold text-gray-900 dark:text-white">Informasi Lomba</h3>
           
           <div class="space-y-3.5 text-sm">
-            <div class="flex items-center gap-3">
-              <span class="w-36 font-medium text-gray-500 dark:text-gray-400 shrink-0">Total Hadiah</span>
+            <div class="flex items-baseline gap-2.5 sm:gap-3">
+              <span class="w-32 sm:w-36 font-medium text-gray-500 dark:text-gray-400 shrink-0">Total Hadiah</span>
               <span class="font-medium text-gray-400 dark:text-gray-500 shrink-0">:</span>
               <span class="font-bold text-gray-900 dark:text-white">{{ $contest->hadiah }}</span>
             </div>
 
-            <div class="flex items-center gap-3">
-              <span class="w-36 font-medium text-gray-500 dark:text-gray-400 shrink-0">Biaya Registrasi</span>
+            <div class="flex items-baseline gap-2.5 sm:gap-3">
+              <span class="w-32 sm:w-36 font-medium text-gray-500 dark:text-gray-400 shrink-0">Biaya Registrasi</span>
               <span class="font-medium text-gray-400 dark:text-gray-500 shrink-0">:</span>
               <span class="font-bold text-gray-900 dark:text-white">
                 {{ $contest->biaya_pendaftaran > 0 ? 'Rp ' . number_format($contest->biaya_pendaftaran, 0, ',', '.') : '100% Gratis' }}
               </span>
             </div>
 
-            <div class="flex items-center gap-3">
-              <span class="w-36 font-medium text-gray-500 dark:text-gray-400 shrink-0">Batas Karya / Peserta</span>
+            <div class="flex items-baseline gap-2.5 sm:gap-3">
+              <span class="w-32 sm:w-36 font-medium text-gray-500 dark:text-gray-400 shrink-0">Batas Karya / Peserta</span>
               <span class="font-medium text-gray-400 dark:text-gray-500 shrink-0">:</span>
               <span class="font-bold text-gray-900 dark:text-white">Maksimal {{ $contest->max_submissions ?? 2 }} Karya Foto</span>
             </div>
 
-            <div class="flex items-center gap-3">
-              <span class="w-36 font-medium text-gray-500 dark:text-gray-400 shrink-0">Tautan Eksternal</span>
+            <div class="flex items-baseline gap-2.5 sm:gap-3">
+              <span class="w-32 sm:w-36 font-medium text-gray-500 dark:text-gray-400 shrink-0">Tautan Eksternal</span>
               <span class="font-medium text-gray-400 dark:text-gray-500 shrink-0">:</span>
               <span class="font-bold text-gray-900 dark:text-white">{{ $contest->allow_link ? 'Diizinkan (Drive / YouTube)' : 'Hanya Upload File Langsung' }}</span>
             </div>
 
-            <div class="flex items-center gap-3">
-              <span class="w-36 font-medium text-gray-500 dark:text-gray-400 shrink-0">Total Karya Terkirim</span>
+            <div class="flex items-baseline gap-2.5 sm:gap-3">
+              <span class="w-32 sm:w-36 font-medium text-gray-500 dark:text-gray-400 shrink-0">Total Karya Terkirim</span>
               <span class="font-medium text-gray-400 dark:text-gray-500 shrink-0">:</span>
               <span class="font-bold text-gray-900 dark:text-white">{{ $contest->submissions_count ?? $submissions->count() }} Karya</span>
             </div>
@@ -312,7 +321,31 @@
             $isHoldPhotographer = auth()->check() && auth()->user()->isHoldPhotographer();
           @endphp
           <!-- Logged-in User States -->
-          @if(!$userRegistration)
+          @if($contest->isOwnedBy(auth()->user()))
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 sm:p-8 rounded-3xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60">
+              <div class="space-y-1">
+                <h4 class="text-base font-extrabold text-gray-900 dark:text-white">Anda Penyelenggara Lomba Ini</h4>
+                <p class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">Penyelenggara tidak dapat mendaftar sebagai peserta. Kelola seleksi peserta dan penjurian karya melalui halaman pengelola.</p>
+              </div>
+              <a href="{{ route('public.contests.manage', $contest->id) }}" class="px-6 py-3 bg-amber-400 hover:bg-amber-500 text-gray-950 font-black text-xs rounded-xl shadow-xs transition shrink-0 text-center">
+                Kelola Lomba
+              </a>
+            </div>
+          @elseif(!$userRegistration)
+            @if(!$canRegisterNow)
+              <div class="p-6 sm:p-8 rounded-3xl bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 space-y-1">
+                <h4 class="text-sm sm:text-base font-extrabold text-gray-900 dark:text-white">
+                  {{ $regTooEarly ? 'Pendaftaran Belum Dibuka' : 'Pendaftaran Peserta Ditutup' }}
+                </h4>
+                <p class="text-xs text-gray-500 dark:text-gray-400">
+                  @if($regTooEarly && $contest->registration_start)
+                    Pendaftaran calon peserta akan dibuka mulai {{ \Carbon\Carbon::parse($contest->registration_start)->translatedFormat('d M Y') }}.
+                  @else
+                    Masa pendaftaran calon peserta untuk lomba ini telah berakhir.
+                  @endif
+                </p>
+              </div>
+            @else
             <!-- CASE 1: Belum Mendaftar -->
             @php
               $regHasErrors = isset($errors) && $errors->hasAny([
@@ -639,6 +672,7 @@
               </div>
               @endif
             </div>
+            @endif
 
           @elseif($userRegistration->status_pendaftaran === 'pending')
             <!-- CASE 2: Menunggu Review Admin -->
@@ -706,15 +740,15 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                   <div>
                     <span class="text-gray-400 block text-[11px]">Bank Tujuan:</span>
-                    <span class="font-black text-gray-900 dark:text-white">{{ $contest->bank_name ?? 'BCA' }}</span>
+                    <span class="font-black text-gray-900 dark:text-white">{{ $contest->isCommunityContest() ? 'BCA (Escrow Platform)' : ($contest->bank_name ?? 'BCA') }}</span>
                   </div>
                   <div>
                     <span class="text-gray-400 block text-[11px]">Nomor Rekening:</span>
-                    <span class="font-black font-mono text-gray-900 dark:text-white">{{ $contest->bank_account_number ?? '-' }}</span>
+                    <span class="font-black font-mono text-gray-900 dark:text-white">{{ $contest->isCommunityContest() ? '8830-1928-4410' : ($contest->bank_account_number ?? '-') }}</span>
                   </div>
                   <div>
                     <span class="text-gray-400 block text-[11px]">Atas Nama:</span>
-                    <span class="font-bold text-gray-900 dark:text-white">{{ $contest->bank_account_holder ?? '-' }}</span>
+                    <span class="font-bold text-gray-900 dark:text-white">{{ $contest->isCommunityContest() ? 'PT LensMatch Indonesia' : ($contest->bank_account_holder ?? '-') }}</span>
                   </div>
                 </div>
               </div>
@@ -943,7 +977,20 @@
               @endif
 
               <!-- FORM UPLOAD KARYA FOTO (TAHAP 3) -->
-              @if($userSubmissions->count() < ($contest->max_submissions ?? 2))
+              @if($userSubmissions->count() < ($contest->max_submissions ?? 2) && !$canSubmitNow)
+                <div class="p-6 sm:p-8 rounded-3xl bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 space-y-1">
+                  <h4 class="text-sm font-extrabold text-gray-900 dark:text-white">
+                    {{ $subTooEarly ? 'Tahap Submisi Karya Belum Dibuka' : 'Tahap Submisi Karya Telah Berakhir' }}
+                  </h4>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    @if($subTooEarly && $contest->submission_start)
+                      Pengunggahan karya foto dibuka mulai {{ \Carbon\Carbon::parse($contest->submission_start)->translatedFormat('d M Y') }}.
+                    @else
+                      Batas waktu pengunggahan karya foto untuk lomba ini telah berakhir.
+                    @endif
+                  </p>
+                </div>
+              @elseif($userSubmissions->count() < ($contest->max_submissions ?? 2))
                 <div x-data="{
                   showUploadForm: {{ isset($errors) && $errors->hasAny(['judul_karya', 'foto_file', 'media_link', 'deskripsi_karya']) ? 'true' : 'false' }},
                   preview: null,
@@ -1316,7 +1363,7 @@
        aria-modal="true">
     <div class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm transition-opacity" @click="closeLoginModal()"></div>
     <div class="flex min-h-full items-center justify-center p-4">
-      <div class="relative transform overflow-hidden rounded-2xl bg-white dark:bg-gray-800 text-center shadow-xl transition-all sm:my-8 w-full max-w-[420px] border border-gray-200 dark:border-gray-700 p-7 sm:p-8 flex flex-col gap-4" @click.stop>
+      <div class="relative transform max-h-[85vh] overflow-y-auto rounded-2xl bg-white dark:bg-gray-800 text-center shadow-xl transition-all sm:my-8 w-full max-w-[420px] border border-gray-200 dark:border-gray-700 p-7 sm:p-8 flex flex-col gap-4" @click.stop>
         
         <!-- Plain Close Button Absolute Top Right (SVG Vector per Rule #6 & #59) -->
         <button type="button" @click="closeLoginModal()" class="absolute top-5 right-5 text-gray-400 hover:text-gray-600 dark:hover:text-white transition cursor-pointer p-1" aria-label="Tutup">

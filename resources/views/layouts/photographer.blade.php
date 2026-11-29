@@ -46,6 +46,21 @@
             };
             window.addEventListener('beforeunload', stopPolling);
             window.addEventListener('pagehide', stopPolling);
+
+            const listenChatEcho = () => {
+              if (window.Echo) {
+                window.Echo.private('user.{{ auth()->id() }}')
+                  .listen('.chat.received', (e) => {
+                    if (e && e.chat) {
+                      this.unreadCount++;
+                      window.dispatchEvent(new CustomEvent('show-chat-toast', { detail: e.chat }));
+                    }
+                  });
+              } else {
+                setTimeout(listenChatEcho, 600);
+              }
+            };
+            listenChatEcho();
           },
           async fetchUnread() {
             if (this._isUnloading) return;
@@ -95,6 +110,21 @@
             };
             window.addEventListener('beforeunload', stopPolling);
             window.addEventListener('pagehide', stopPolling);
+
+            const listenChatEcho = () => {
+              if (window.Echo) {
+                window.Echo.private('user.{{ auth()->id() }}')
+                  .listen('.chat.received', (e) => {
+                    if (e && e.chat) {
+                      this.unreadCount++;
+                      window.dispatchEvent(new CustomEvent('show-chat-toast', { detail: e.chat }));
+                    }
+                  });
+              } else {
+                setTimeout(listenChatEcho, 600);
+              }
+            };
+            listenChatEcho();
           },
           async fetchCount() {
             if (this._isUnloading) return;
@@ -215,6 +245,7 @@
     @include('partials.shared.file-upload-validator-js')
     @include('partials.shared.confirm-modal')
     @include('partials.shared.toast-notification')
+    @include('partials.shared.chat-toast')
     @include('partials.shared.dashboard-live-filter-js')
     @include('partials.shared.ajax-pagination-engine')
   </body>

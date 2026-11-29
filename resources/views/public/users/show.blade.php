@@ -7,10 +7,10 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
         <!-- Breadcrumb Navigation -->
-        <nav class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
-            <a href="{{ url('/') }}" class="hover:text-amber-500 transition">Beranda</a>
+        <nav class="flex items-center gap-1.5 min-w-0 overflow-hidden text-xs text-gray-500 dark:text-gray-400">
+            <a href="{{ url('/') }}" class="hover:text-amber-500 transition whitespace-nowrap shrink-0">Beranda</a>
             <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
-            <span class="text-gray-400 dark:text-gray-500 font-bold">Profil {{ $clientName }}</span>
+            <span class="text-gray-400 dark:text-gray-500 font-bold truncate min-w-0 max-w-[150px] sm:max-w-xs md:max-w-md">Profil {{ $clientName }}</span>
         </nav>
 
         <!-- Top Navigation / Back Button -->
