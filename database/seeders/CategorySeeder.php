@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class CategorySeeder extends Seeder
 {
@@ -15,44 +14,52 @@ class CategorySeeder extends Seeder
     {
         $categories = [
             [
-                'nama_kategori' => 'Holiday & Travel',
+                'nama_kategori' => 'Travel & Liburan',
                 'slug'          => 'vacation-travel',
-                'icon'          => 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=300&q=80',
+                'deskripsi'     => 'Dokumentasi perjalanan wisata, liburan keluarga, dan eksplorasi destinasi.',
+                'icon_url'      => asset('images/beranda/travel-4.jpg'),
             ],
             [
-                'nama_kategori' => 'Family',
+                'nama_kategori' => 'Keluarga',
                 'slug'          => 'family-gathering',
-                'icon'          => 'https://images.unsplash.com/photo-1511895426328-dc8714191300?w=300&q=80',
+                'deskripsi'     => 'Sesi foto hangat bersama keluarga di rumah atau ruang terbuka.',
+                'icon_url'      => asset('images/beranda/familiy-2.jpg'),
             ],
             [
-                'nama_kategori' => 'Marriage & Prewedding',
+                'nama_kategori' => 'Pernikahan & Prewedding',
                 'slug'          => 'wedding-prewedding',
-                'icon'          => 'https://images.unsplash.com/photo-1519741497674-611481863552?w=300&q=80',
+                'deskripsi'     => 'Dokumentasi akad, resepsi pernikahan, dan sesi prewedding.',
+                'icon_url'      => asset('images/beranda/wedding-3.jpg'),
             ],
             [
-                'nama_kategori' => 'Birthday',
-                'slug'          => 'birthday-celebration',
-                'icon'          => 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=300&q=80',
-            ],
-            [
-                'nama_kategori' => 'Graduation & Wisuda',
+                'nama_kategori' => 'Wisuda',
                 'slug'          => 'graduation-wisuda',
-                'icon'          => 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=600&q=80',
+                'deskripsi'     => 'Abadikan momen kelulusan bersama keluarga dan sahabat di kampus.',
+                'icon_url'      => asset('images/beranda/graduation-5.jpg'),
             ],
             [
-                'nama_kategori' => 'Baby & Maternity',
+                'nama_kategori' => 'Bayi & Maternity',
                 'slug'          => 'maternity-newborn',
-                'icon'          => 'https://images.unsplash.com/photo-1555252333-9f8e92e65df9?w=300&q=80',
+                'deskripsi'     => 'Potret kehamilan dan momen awal buah hati secara lembut dan aman.',
+                'icon_url'      => asset('images/beranda/born-1.jpg'),
             ],
             [
-                'nama_kategori' => 'Event & Music Concert',
+                'nama_kategori' => 'Acara & Konser',
                 'slug'          => 'event-concert',
-                'icon'          => 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=300&q=80',
+                'deskripsi'     => 'Liputan konser musik, seminar, peluncuran produk, dan acara perusahaan.',
+                'icon_url'      => asset('images/cari-fotografers/concert-moments.jpg'),
             ],
             [
-                'nama_kategori' => 'Studio & Personal Portrait',
+                'nama_kategori' => 'Produk & Kuliner',
+                'slug'          => 'commercial-product',
+                'deskripsi'     => 'Foto katalog produk komersial, makanan, dan kebutuhan promosi merek.',
+                'icon_url'      => asset('images/cari-fotografers/food-main.jpg'),
+            ],
+            [
+                'nama_kategori' => 'Potret Studio',
                 'slug'          => 'studio-portrait',
-                'icon'          => 'https://images.unsplash.com/photo-1768818928341-3b31b8965c6d?q=80&w=627&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
+                'deskripsi'     => 'Sesi potret personal, profil profesional, dan foto studio dengan tata cahaya terarah.',
+                'icon_url'      => asset('images/e-learning/lighting-portrait.jpg'),
             ],
         ];
 
@@ -61,7 +68,8 @@ class CategorySeeder extends Seeder
                 ['slug' => $cat['slug']],
                 [
                     'nama_kategori' => $cat['nama_kategori'],
-                    'icon_url'      => $cat['icon'],
+                    'deskripsi'     => $cat['deskripsi'],
+                    'icon_url'      => $cat['icon_url'],
                     'created_at'    => now(),
                     'updated_at'    => now(),
                 ]

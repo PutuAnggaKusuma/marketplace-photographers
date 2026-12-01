@@ -19,11 +19,11 @@ class PhotographerSeeder extends Seeder
 {
     public function run(): void
     {
-        $catWedding = Category::firstOrCreate(['nama_kategori' => 'Wedding & Prewedding']);
-        $catTravel  = Category::firstOrCreate(['nama_kategori' => 'Vacation & Travel']);
-        $catEvent   = Category::firstOrCreate(['nama_kategori' => 'Event & Konser']);
-        $catPortrait= Category::firstOrCreate(['nama_kategori' => 'Studio & Portrait'], ['icon_url' => 'https://images.unsplash.com/photo-1768818928341-3b31b8965c6d?q=80&w=627&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D', 'slug' => 'studio-portrait']);
-        $catProduct = Category::firstOrCreate(['nama_kategori' => 'Commercial & Produk']);
+        $catWedding  = Category::where('slug', 'wedding-prewedding')->firstOrFail();
+        $catTravel   = Category::where('slug', 'vacation-travel')->firstOrFail();
+        $catEvent    = Category::where('slug', 'event-concert')->firstOrFail();
+        $catPortrait = Category::where('slug', 'studio-portrait')->firstOrFail();
+        $catProduct  = Category::where('slug', 'commercial-product')->firstOrFail();
 
         $provBali = Province::where('name', 'LIKE', '%BALI%')->first();
         $cityDenpasar = City::where('name', 'LIKE', '%DENPASAR%')->first();
@@ -189,7 +189,7 @@ class PhotographerSeeder extends Seeder
             ['id_user' => $userClara->id],
             [
                 'nama' => 'Clara Commercial Studio',
-                'nomor_telepon' => '085712345678',
+                'nomor_telepon' => '085799881122',
                 'link_sosmed' => 'https://instagram.com/claracommercial',
                 'foto' => 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80',
                 'foto_sampul' => 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1200&q=80',
